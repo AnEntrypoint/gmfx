@@ -232,7 +232,7 @@ extern "C" int fx_edge_run_main(int argc, char** argv, const char* script) {
   std::string error;
   const std::vector<std::string> exec_argv;
   std::vector<std::string> script_argv;
-  for (int index = 0; index < argc; index += 1) script_argv.emplace_back(argv[index]);
+  for (int index = 2; index < argc; index += 1) script_argv.emplace_back(argv[index]);
   unofficial_napi_env_create_options create_options{};
   EdgeInitializeNapiEnvCreateOptions(&create_options);
   unofficial_napi_runtime_options runtime_options{};
