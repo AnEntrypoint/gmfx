@@ -1,5 +1,6 @@
 const fx = globalThis.fxHost
 const realFs = require('node:fs')
+globalThis.__fxNativeFetch = globalThis.fetch
 const nodeModule = require('node:module')
 const { pathToFileURL } = require('node:url')
 const realExit = process.exit.bind(process)

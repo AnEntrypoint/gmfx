@@ -21,6 +21,7 @@ pub const table = [_]Row{
     .{ .verb = "net_interfaces", .class = .none },
     .{ .verb = "signal_watch", .class = .none },
     .{ .verb = "signal_poll", .class = .none },
+    .{ .verb = "net_authorize", .class = .network },
     .{ .verb = "net_fetch", .class = .network },
     .{ .verb = "proc_spawn", .class = .execute },
     .{ .verb = "proc_write", .class = .none },

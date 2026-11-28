@@ -3185,6 +3185,8 @@ const openAiMessages = (system, messages) => {
       const calls = blocks.filter((block) => block.type === 'tool-call')
       const text = blocks.filter((block) => block.type === 'text').map((block) => block.text).join('\n\n')
       const entry = { role: 'assistant', content: text === '' ? null : text }
+      const reasoning = blocks.filter((block) => block.type === 'reasoning').map((block) => block.text).join('')
+      if (reasoning !== '') entry.reasoning_content = reasoning
       if (calls.length > 0) entry.tool_calls = calls.map((block) => ({ id: block.id, type: 'function', function: { name: block.name, arguments: typeof block.arguments === 'string' ? block.arguments : JSON.stringify(block.input ?? {}) } }))
       out.push(entry)
     } else {
@@ -3203,6 +3205,7 @@ const anthropicMessages = (messages) => {
     if (message.role === 'assistant') {
       const content = []
       for (const block of blocks) {
+        if (block.type === 'reasoning' && typeof block.signature === 'string') content.push({ type: 'thinking', thinking: block.text, signature: block.signature })
         if (block.type === 'text' && block.text !== '') content.push({ type: 'text', text: block.text })
         if (block.type === 'tool-call') content.push({ type: 'tool_use', id: block.id, name: block.name, input: typeof block.arguments === 'string' ? JSON.parse(block.arguments || '{}') : block.input ?? {} })
       }
@@ -3220,9 +3223,7 @@ const anthropicMessages = (messages) => {
 }
 
 const callOpenAi = (route, key, model, system, messages, tools, options) => {
-  const payload = { model, messages: openAiMessages(system, messages) }
-  if (tools.length > 0) payload.tools = tools.map((tool) => ({ type: 'function', function: { name: tool.name, description: tool.description ?? '', parameters: tool.inputSchema ?? { type: 'object', properties: {} } } }))
-  if (options.maxTokens !== undefined) payload.max_tokens = options.maxTokens
+  const payload = openAiBody(model, system, messages, tools, options, false)
   const headers = key ? { authorization: 'Bearer ' + key } : {}
   const reply = providerPost(String(route.baseUrl).replace(/\/+$/, '') + '/chat/completions', headers, payload, route.allowLoopback === true || options.allowLoopback === true)
   const choice = reply.choices[0]
@@ -3236,9 +3237,7 @@ const callOpenAi = (route, key, model, system, messages, tools, options) => {
 }
 
 const callAnthropic = (route, key, model, system, messages, tools, options) => {
-  const payload = { model, max_tokens: options.maxTokens ?? 8192, messages: anthropicMessages(messages) }
-  if (system) payload.system = system
-  if (tools.length > 0) payload.tools = tools.map((tool) => ({ name: tool.name, description: tool.description ?? '', input_schema: tool.inputSchema ?? { type: 'object', properties: {} } }))
+  const payload = anthropicBody(model, system, messages, tools, options, false)
   const base = String(route.baseUrl).replace(/\/+$/, '')
   const headers = { 'anthropic-version': '2023-06-01' }
   if (key) headers['x-api-key'] = key
@@ -3252,6 +3251,194 @@ const callAnthropic = (route, key, model, system, messages, tools, options) => {
     if (block.type === 'tool_use') calls.push({ id: block.id, name: block.name, input: block.input ?? {}, arguments: JSON.stringify(block.input ?? {}) })
   }
   return { text, reasoning, calls, truncated: reply.stop_reason === 'max_tokens' }
+}
+
+
+const effortBudget = { low: 2048, high: 8192, max: 24576 }
+
+const openAiBody = (model, system, messages, tools, options, stream) => {
+  const payload = { model, messages: openAiMessages(system, messages) }
+  if (stream) {
+    payload.stream = true
+    payload.stream_options = { include_usage: true }
+  }
+  if (tools.length > 0) payload.tools = tools.map((tool) => ({ type: 'function', function: { name: tool.name, description: tool.description ?? '', parameters: tool.inputSchema ?? { type: 'object', properties: {} } } }))
+  const effort = options.reasoningEffort
+  if (options.thinking !== undefined) payload.thinking = options.thinking
+  else if (effort === 'off') payload.thinking = { type: 'disabled' }
+  else if (effort !== undefined) payload.thinking = { type: 'enabled' }
+  if (effort !== undefined && effort !== 'off') payload.reasoning_effort = effort
+  if (options.temperature !== undefined) payload.temperature = options.temperature
+  if (options.maxTokens !== undefined) payload.max_tokens = options.maxTokens
+  if (options.stop !== undefined) payload.stop = options.stop
+  return Object.assign(payload, options.extraBody ?? {})
+}
+
+const anthropicBody = (model, system, messages, tools, options, stream) => {
+  const payload = { model, max_tokens: options.maxTokens ?? 8192, messages: anthropicMessages(messages) }
+  if (stream) payload.stream = true
+  if (system) payload.system = system
+  if (tools.length > 0) payload.tools = tools.map((tool) => ({ name: tool.name, description: tool.description ?? '', input_schema: tool.inputSchema ?? { type: 'object', properties: {} } }))
+  const effort = options.reasoningEffort
+  if (options.thinking !== undefined) payload.thinking = options.thinking
+  else if (effort !== undefined && effort !== 'off') payload.thinking = { type: 'enabled', budget_tokens: effortBudget[effort] ?? effortBudget.high }
+  if (options.temperature !== undefined) payload.temperature = options.temperature
+  if (options.stop !== undefined) payload.stop_sequences = Array.isArray(options.stop) ? options.stop : [options.stop]
+  return Object.assign(payload, options.extraBody ?? {})
+}
+
+const providerEndpoint = (route, key) => {
+  const base = String(route.baseUrl).replace(/\/+$/, '')
+  if (route.protocol === 'anthropic-messages') {
+    const headers = { 'anthropic-version': '2023-06-01' }
+    if (key) headers['x-api-key'] = key
+    return { url: base.endsWith('/v1') ? base + '/messages' : base + '/v1/messages', headers }
+  }
+  return { url: base + '/chat/completions', headers: key ? { authorization: 'Bearer ' + key } : {} }
+}
+
+async function* sseEvents(response, signal) {
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let pending = ''
+  const take = function* (flush) {
+    pending = pending.replace(/\r\n/g, '\n')
+    let cut = pending.indexOf('\n\n')
+    while (cut >= 0 || (flush && pending.trim() !== '')) {
+      const frame = cut >= 0 ? pending.slice(0, cut) : pending
+      pending = cut >= 0 ? pending.slice(cut + 2) : ''
+      let name = null
+      const data = []
+      for (const line of frame.split('\n')) {
+        if (line === '' || line.startsWith(':')) continue
+        if (line.startsWith('event:')) name = line.slice(6).trim()
+        else if (line.startsWith('data:')) data.push(line.slice(5).replace(/^ /, ''))
+      }
+      if (data.length > 0) yield { name, data: data.join('\n') }
+      cut = pending.indexOf('\n\n')
+      if (cut < 0 && !flush) break
+    }
+  }
+  for (;;) {
+    if (signal && signal.aborted) {
+      try { await reader.cancel() } catch (error) {}
+      return
+    }
+    const { done, value } = await reader.read()
+    if (done) break
+    pending += decoder.decode(value, { stream: true })
+    yield* take(false)
+  }
+  pending += decoder.decode()
+  yield* take(true)
+}
+
+const normalizeUsage = (raw) => {
+  if (raw === undefined || raw === null) return null
+  const cacheRead = raw.prompt_cache_hit_tokens ?? raw.prompt_tokens_details?.cached_tokens ?? raw.cache_read_input_tokens ?? 0
+  const input = raw.prompt_cache_miss_tokens ?? (raw.prompt_tokens !== undefined ? raw.prompt_tokens - cacheRead : raw.input_tokens ?? 0)
+  return { inputTokens: input, outputTokens: raw.completion_tokens ?? raw.output_tokens ?? 0, cacheReadTokens: cacheRead, cacheWriteTokens: raw.cache_creation_input_tokens ?? 0, reasoningTokens: raw.completion_tokens_details?.reasoning_tokens ?? 0, raw }
+}
+
+async function* streamOpenAi(response, signal) {
+  const reply = { text: '', reasoning: '', calls: [], truncated: false, refused: false, usage: null, finish: null }
+  const byIndex = new Map()
+  for await (const frame of sseEvents(response, signal)) {
+    if (frame.data === '[DONE]') break
+    let chunk
+    try { chunk = JSON.parse(frame.data) } catch (error) { throw new Error('provider sent a malformed stream payload') }
+    if (chunk.usage) reply.usage = normalizeUsage(chunk.usage)
+    const choice = chunk.choices && chunk.choices[0]
+    if (!choice) continue
+    const delta = choice.delta ?? {}
+    const reasoning = delta.reasoning_content ?? delta.reasoning
+    if (typeof reasoning === 'string' && reasoning !== '') {
+      reply.reasoning += reasoning
+      yield { type: 'reasoning_delta', text: reasoning }
+    }
+    if (typeof delta.content === 'string' && delta.content !== '') {
+      reply.text += delta.content
+      yield { type: 'text_delta', text: delta.content }
+    }
+    for (const part of delta.tool_calls ?? []) {
+      const index = part.index ?? 0
+      let call = byIndex.get(index)
+      if (call === undefined) {
+        call = { id: part.id ?? 'call_' + index, name: '', arguments: '' }
+        byIndex.set(index, call)
+      }
+      if (part.id) call.id = part.id
+      if (part.function?.name) call.name = part.function.name
+      if (part.function?.arguments) call.arguments += part.function.arguments
+    }
+    if (choice.finish_reason) reply.finish = choice.finish_reason
+  }
+  for (const call of [...byIndex.entries()].sort((a, b) => a[0] - b[0]).map((entry) => entry[1])) {
+    let input = {}
+    try { input = JSON.parse(call.arguments || '{}') } catch (error) { input = {} }
+    reply.calls.push({ id: call.id, name: call.name, input, arguments: call.arguments || '{}' })
+  }
+  reply.truncated = reply.finish === 'length'
+  reply.refused = reply.finish === 'content_filter'
+  return reply
+}
+
+async function* streamAnthropic(response, signal) {
+  const reply = { text: '', reasoning: '', calls: [], truncated: false, refused: false, usage: null, finish: null }
+  const blocks = new Map()
+  let inputTokens = 0
+  let outputTokens = 0
+  for await (const frame of sseEvents(response, signal)) {
+    let data
+    try { data = JSON.parse(frame.data) } catch (error) { throw new Error('provider sent a malformed stream payload') }
+    if (data.type === 'message_start') inputTokens = data.message?.usage?.input_tokens ?? 0
+    if (data.type === 'content_block_start') blocks.set(data.index, { type: data.content_block.type, id: data.content_block.id, name: data.content_block.name, json: '' })
+    if (data.type === 'content_block_delta') {
+      const delta = data.delta
+      if (delta.type === 'text_delta') {
+        reply.text += delta.text
+        yield { type: 'text_delta', text: delta.text }
+      } else if (delta.type === 'thinking_delta') {
+        reply.reasoning += delta.thinking
+        yield { type: 'reasoning_delta', text: delta.thinking }
+      } else if (delta.type === 'input_json_delta') {
+        const block = blocks.get(data.index)
+        if (block) block.json += delta.partial_json
+      }
+    }
+    if (data.type === 'message_delta') {
+      if (data.delta?.stop_reason) reply.finish = data.delta.stop_reason
+      outputTokens = data.usage?.output_tokens ?? outputTokens
+    }
+  }
+  for (const block of [...blocks.entries()].sort((a, b) => a[0] - b[0]).map((entry) => entry[1])) {
+    if (block.type !== 'tool_use') continue
+    let input = {}
+    try { input = JSON.parse(block.json || '{}') } catch (error) { input = {} }
+    reply.calls.push({ id: block.id, name: block.name, input, arguments: JSON.stringify(input) })
+  }
+  reply.usage = normalizeUsage({ input_tokens: inputTokens, output_tokens: outputTokens })
+  reply.truncated = reply.finish === 'max_tokens'
+  reply.refused = reply.finish === 'refusal'
+  return reply
+}
+
+async function* modelStream(route, key, model, system, messages, tools, options, signal) {
+  const anthropic = route.protocol === 'anthropic-messages'
+  const allowLoopback = route.allowLoopback === true || options.allowLoopback === true
+  const endpoint = providerEndpoint(route, key)
+  const nativeFetch = globalThis.__fxNativeFetch
+  if (options.stream === false || typeof nativeFetch !== 'function') {
+    const reply = (anthropic ? callAnthropic : callOpenAi)(route, key, model, system, messages, tools, options)
+    if (reply.reasoning !== '') yield { type: 'reasoning_delta', text: reply.reasoning }
+    if (reply.text !== '') yield { type: 'text_delta', text: reply.text }
+    return { ...reply, refused: false, finish: null, usage: reply.usage ?? null }
+  }
+  host('net_authorize', { url: endpoint.url, loopback: allowLoopback })
+  const payload = (anthropic ? anthropicBody : openAiBody)(model, system, messages, tools, options, true)
+  const response = await nativeFetch(endpoint.url, { method: 'POST', headers: { 'content-type': 'application/json', ...endpoint.headers }, body: JSON.stringify(payload), signal })
+  if (!response.ok) throw new Error('provider answered ' + response.status + ': ' + (await response.text()).slice(0, 300))
+  return yield* (anthropic ? streamAnthropic : streamOpenAi)(response, signal)
 }
 
 const builtInTools = (names) => {
@@ -3273,8 +3460,17 @@ const agentTurn = (options, sessionId, sessionOptions, input, promptOptions) => 
   let settle
   const result = new Promise((resolve) => { settle = resolve })
   result.catch(() => {})
+  const sampling = {}
+  for (const key of ['maxTokens', 'temperature', 'stop', 'reasoningEffort', 'thinking', 'extraBody', 'stream', 'allowLoopback']) {
+    const value = promptOptions?.[key] ?? sessionOptions?.[key] ?? options[key]
+    if (value !== undefined) sampling[key] = value
+  }
+  const totalUsage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, reasoningTokens: 0 }
+  const addUsage = (usage) => {
+    for (const key of Object.keys(totalUsage)) totalUsage[key] += usage[key] ?? 0
+  }
   const stream = async function* () {
-    const finish = (stopReason, error) => settle(error === undefined ? { stopReason } : { stopReason, error: { message: String(error && error.message ? error.message : error) } })
+    const finish = (stopReason, error) => settle(error === undefined ? { stopReason, usage: { ...totalUsage } } : { stopReason, usage: { ...totalUsage }, error: { message: String(error && error.message ? error.message : error) } })
     try {
       const route = customProvider.provider
       const credentials = customProvider.credentials ? await customProvider.credentials() : {}
@@ -3286,14 +3482,38 @@ const agentTurn = (options, sessionId, sessionOptions, input, promptOptions) => 
       const maxSteps = options.maxSteps ?? 32
       for (let step = 0; step < maxSteps; step += 1) {
         if (signal && signal.aborted) return finish('cancelled')
-        const callModel = route.protocol === 'anthropic-messages' ? callAnthropic : callOpenAi
-        const reply = callModel(route, credentials.apiKey, model, system, messages, tools, options)
-        if (reply.reasoning !== '') yield { type: 'reasoning_delta', text: reply.reasoning }
-        if (reply.text !== '') yield { type: 'text_delta', text: reply.text }
-        const assistant = [{ type: 'text', text: reply.text }, ...reply.calls.map((item) => ({ type: 'tool-call', id: item.id, name: item.name, arguments: item.arguments }))]
-        messages.push({ role: 'assistant', content: assistant.filter((block) => block.type !== 'text' || block.text !== '') })
+        const header = { step, sessionId, model, system, messageCount: messages.length, toolNames: tools.map((tool) => tool.name), options: sampling }
+        const before = call(hooks.beforeStep, { ...header, messages })
+        if (before && Array.isArray(before.messages)) messages.push(...before.messages)
+        if (before && before.stop) return finish(typeof before.stop === 'string' ? before.stop : 'end_turn')
+        yield { type: 'step_start', ...header, messageCount: messages.length }
+        const modelEvents = modelStream(route, credentials.apiKey, model, system, messages, tools, sampling, signal)
+        let reply
+        for (;;) {
+          const next = await modelEvents.next()
+          if (next.done) {
+            reply = next.value
+            break
+          }
+          yield next.value
+        }
+        if (reply.usage) {
+          addUsage(reply.usage)
+          yield { type: 'usage', usage: reply.usage }
+        }
+        yield { type: 'step_end', step, finishReason: reply.finish ?? null, usage: reply.usage ?? null, totalUsage: { ...totalUsage } }
+        const assistant = []
+        if (reply.reasoning !== '') assistant.push({ type: 'reasoning', text: reply.reasoning })
+        if (reply.text !== '') assistant.push({ type: 'text', text: reply.text })
+        for (const item of reply.calls) assistant.push({ type: 'tool-call', id: item.id, name: item.name, arguments: item.arguments })
+        messages.push({ role: 'assistant', content: assistant })
+        const after = (calls) => call(hooks.afterStep, { ...header, usage: reply.usage ?? null, totalUsage: { ...totalUsage }, finishReason: reply.finish ?? null, toolCalls: calls })
+        if (reply.refused) return finish('refused')
         if (reply.truncated) return finish('max_output_tokens')
-        if (reply.calls.length === 0) return finish('end_turn')
+        if (reply.calls.length === 0) {
+          after(0)
+          return finish('end_turn')
+        }
         for (const item of reply.calls) yield { type: 'tool_start', id: item.id, name: item.name, input: item.input }
         const results = []
         for (const item of reply.calls) {
@@ -3313,11 +3533,14 @@ const agentTurn = (options, sessionId, sessionOptions, input, promptOptions) => 
               outcome = { content: 'Error: ' + String(error && error.message ? error.message : error), isError: true }
             }
           }
-          const after = call(hooks.afterTool, { id: item.id, name: item.name, arguments: args, content: outcome.content })
-          if (after && after.result !== undefined) outcome = toolResultOf(after.result)
+          const afterTool = call(hooks.afterTool, { id: item.id, name: item.name, arguments: args, content: outcome.content })
+          if (afterTool && afterTool.result !== undefined) outcome = toolResultOf(afterTool.result)
           results.push({ type: 'tool-result', toolCallId: item.id, content: outcome.content, isError: outcome.isError })
         }
         messages.push({ role: 'user', content: results })
+        const verdictAfter = after(reply.calls.length)
+        if (verdictAfter && verdictAfter.messages) messages.push(...verdictAfter.messages)
+        if (verdictAfter && verdictAfter.stop) return finish(typeof verdictAfter.stop === 'string' ? verdictAfter.stop : 'end_turn')
       }
       return finish('end_turn')
     } catch (error) {

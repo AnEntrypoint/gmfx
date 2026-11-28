@@ -43,6 +43,17 @@ pub const verbs = [_]Verb{
         .description = "Return the watched signals that arrived since the last poll.",
     },
     .{
+        .name = "net_authorize",
+        .description = "Check that a URL may be fetched (the same guard and permission as net_fetch) without fetching it; a script that streams with its own fetch calls this first.",
+        .input_schema = .{
+            .properties = &.{
+                .{ .name = "url", .json_type = .string },
+                .{ .name = "loopback", .json_type = .boolean },
+            },
+            .required = &.{"url"},
+        },
+    },
+    .{
         .name = "net_fetch",
         .description = "Fetch an http(s) URL with an optional POST body; returns the status, final url and the body as base64. Loopback addresses need loopback: true.",
         .input_schema = .{
@@ -614,6 +625,7 @@ fn dispatch(alloc: Allocator, name: []const u8, args: std.json.ObjectMap) anyerr
     if (std.mem.eql(u8, name, "fs_link")) return fsLink(alloc, args);
     if (std.mem.eql(u8, name, "signal_watch")) return signalWatch(alloc, args);
     if (std.mem.eql(u8, name, "signal_poll")) return signalPoll(alloc);
+    if (std.mem.eql(u8, name, "net_authorize")) return netAuthorize(alloc, args);
     if (std.mem.eql(u8, name, "net_fetch")) return netFetch(alloc, args);
     if (std.mem.eql(u8, name, "dns_lookup")) return dnsLookup(alloc, args);
     if (std.mem.eql(u8, name, "watch_start")) return watchStart(alloc, args);
@@ -850,6 +862,20 @@ fn signalPoll(alloc: Allocator) anyerror![]u8 {
         count += 1;
     }
     return encode(alloc, .{ .ok = true, .signals = arrived[0..count] });
+}
+
+fn netAuthorize(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
+    const url_text = stringArg(args, "url") orelse return invalidField(alloc, "url", "a string");
+    const loopback = boolArg(args, "loopback", false);
+    var validated = url_policy.normalizeWith(alloc, url_text, loopback) catch |err| {
+        const message = switch (err) {
+            error.NonPublicAddress, error.SingleLabelHost => "web_fetch only fetches known public HTTP(S) URLs",
+            else => @errorName(err),
+        };
+        return encode(alloc, .{ .ok = false, .@"error" = message });
+    };
+    defer validated.deinit(alloc);
+    return encode(alloc, .{ .ok = true });
 }
 
 fn netFetch(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
