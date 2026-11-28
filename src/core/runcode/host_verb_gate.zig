@@ -270,7 +270,7 @@ test "ask mode refuses write and execute rows and admits read and none rows" {
     for (table) |row| {
         const reply = try refusal(ctx, builtin_tools.registry_with_tower, arena.allocator(), row.verb, sampleArgs(row.verb));
         switch (row.class) {
-            .read, .none => try std.testing.expect(reply == null),
+            .read, .none, .network => try std.testing.expect(reply == null),
             .write, .execute => {
                 try std.testing.expect(reply != null);
                 try std.testing.expect(std.mem.indexOf(u8, reply.?, permission_denied_code) != null);

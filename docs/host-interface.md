@@ -458,4 +458,6 @@ A live page where `fx ask` runs bash and a `run_code` body that calls `fx:host` 
 
 ## 9. Engine pin (shared with gm and thebird)
 
-One edge.js pin is recorded once for gm, fx and thebird. Today fx links the tree gm built for its spike: edge.js 0.2.5 (`VERSION.txt`), QuickJS-NG engine, tree at /workspace/tmp/gm/edgejs/src (no `.git`, so no commit id is available from it). The commit id and the archive sha256 belong to gm's pin file; fx adopts them unchanged and does not keep its own. Until gm records them, fx's build input is `-Dedgejs=<dir>` against that tree.
+One edge.js pin, recorded once by gm and adopted here unchanged: edge.js 0.2.5 at commit 57af3635598b30ab50fa163328c1ece5d373dc91 (source archive sha256 9921ef14...; the full digest is in gm's pin file), napi f33cd8af and quickjs fcf16049, QuickJS-NG engine. fx links the tree gm built from that pin through `-Dedgejs=<dir>`; `scripts/edgejs-libs.sh` prepares that directory from the edge.js cmake build directory (`EDGEJS_BUILD=<build dir> scripts/edgejs-libs.sh <dir>`). fx keeps no pin file of its own.
+
+Size: the txiki default binary was 20,480,016 bytes (docs/edgejs-engine.md, ReleaseSafe); the edge binary is 81,701,920 bytes at 03b93161 and 81,042,280 at a6d154af (stable channel, baseline cpu). An engine-free ReleaseSafe build of the same tree is 19,212,936 bytes, so the engine adds about 61.8 to 62.5 MB.
