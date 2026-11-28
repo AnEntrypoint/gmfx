@@ -30,3 +30,17 @@ export fn fx_terminal_initialize(bytes_ptr: [*]const u8, bytes_len: usize) i32 {
     terminal_host_tools.replaceActive(next);
     return @intCast(terminal_host_tools.active.tools.len);
 }
+
+const runcode = @import("core/runcode/runcode.zig");
+
+export fn fx_verb_call(handle: u32, name_ptr: [*]const u8, name_len: usize, args_ptr: [*]const u8, args_len: usize, out_ptr: [*]u8, out_cap: usize) i32 {
+    return runcode.wasmVerbCall(handle, name_ptr[0..name_len], args_ptr[0..args_len], out_ptr[0..out_cap]);
+}
+
+export fn fx_verb_reply_read(offset: usize, ptr: [*]u8, cap: usize) i32 {
+    return runcode.wasmVerbReplyRead(offset, ptr[0..cap]);
+}
+
+export fn fx_verb_reply_release() void {
+    runcode.wasmVerbReplyRelease();
+}

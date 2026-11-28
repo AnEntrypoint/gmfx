@@ -177,3 +177,17 @@ fn fastOverrideFromEnv(value: ?[]const u8) ?bool {
     if (std.ascii.eqlIgnoreCase(raw, "false") or std.mem.eql(u8, raw, "0")) return false;
     return null;
 }
+
+const runcode = @import("core/runcode/runcode.zig");
+
+export fn fx_verb_call(handle: u32, name_ptr: [*]const u8, name_len: usize, args_ptr: [*]const u8, args_len: usize, out_ptr: [*]u8, out_cap: usize) i32 {
+    return runcode.wasmVerbCall(handle, name_ptr[0..name_len], args_ptr[0..args_len], out_ptr[0..out_cap]);
+}
+
+export fn fx_verb_reply_read(offset: usize, ptr: [*]u8, cap: usize) i32 {
+    return runcode.wasmVerbReplyRead(offset, ptr[0..cap]);
+}
+
+export fn fx_verb_reply_release() void {
+    runcode.wasmVerbReplyRelease();
+}

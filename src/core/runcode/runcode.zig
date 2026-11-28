@@ -6,6 +6,7 @@ const resolve = @import("resolve.zig");
 const host_module = @import("host_module.zig");
 const script_args = @import("script_args.zig");
 const build_options = @import("build_options");
+const wasm_js = @import("wasm_js.zig");
 
 const bootstrap: []const u8 = @embedFile("runcode_bootstrap.js");
 
@@ -63,6 +64,56 @@ extern fn fx_runcode_execute_edge(
     out_error: *?[*:0]u8,
     out_exit_code: *c_int,
 ) c_int;
+
+var wasm_sessions: [16]?*Session = @splat(null);
+var wasm_pending_reply: ?[]u8 = null;
+
+fn wasmHandleFor(session: *Session) ?u32 {
+    for (&wasm_sessions, 0..) |*slot, index| {
+        if (slot.* == null) {
+            slot.* = session;
+            return @intCast(index);
+        }
+    }
+    return null;
+}
+
+fn wasmHandleRelease(handle: u32) void {
+    if (handle < wasm_sessions.len) wasm_sessions[handle] = null;
+}
+
+pub fn wasmVerbCall(handle: u32, name: []const u8, args: []const u8, out: []u8) i32 {
+    if (handle >= wasm_sessions.len) return -1;
+    const session = wasm_sessions[handle] orelse return -1;
+    const alloc = std.heap.c_allocator;
+    const name_z = dupeZ(alloc, name) catch return -1;
+    defer alloc.free(name_z);
+    const args_z = dupeZ(alloc, args) catch return -1;
+    defer alloc.free(args_z);
+    const reply = session.dispatch(name_z, args_z, std.math.maxInt(u32)) catch |err| (replyError(alloc, @errorName(err)) catch return -1);
+    if (wasm_pending_reply) |old| alloc.free(old);
+    wasm_pending_reply = null;
+    if (reply.len > out.len) {
+        wasm_pending_reply = reply;
+        return @intCast(reply.len);
+    }
+    @memcpy(out[0..reply.len], reply);
+    alloc.free(reply);
+    return @intCast(reply.len);
+}
+
+pub fn wasmVerbReplyRead(offset: usize, out: []u8) i32 {
+    const pending = wasm_pending_reply orelse return -1;
+    if (offset > pending.len) return -1;
+    const count = @min(out.len, pending.len - offset);
+    @memcpy(out[0..count], pending[offset .. offset + count]);
+    return @intCast(count);
+}
+
+pub fn wasmVerbReplyRelease() void {
+    if (wasm_pending_reply) |pending| std.heap.c_allocator.free(pending);
+    wasm_pending_reply = null;
+}
 
 pub const Outcome = struct {
     ok: bool,
@@ -278,6 +329,39 @@ fn openJournal(alloc: std.mem.Allocator, session: *Session, root: []const u8, ru
     try session.journal_text.appendSlice(alloc, text);
 }
 
+fn executeOnPage(alloc: std.mem.Allocator, session: *Session, source: []const u8, source_name: []const u8, catalog: []const u8, root: []const u8, options: Options) !Outcome {
+    const handle = wasmHandleFor(session) orelse return error.NoJavaScriptEngine;
+    defer wasmHandleRelease(handle);
+    const request = try wasm_js.requestJson(alloc, .{
+        .run_id = options.run_id orelse "",
+        .prelude = edge_prelude,
+        .bootstrap = bootstrap,
+        .verbs = catalog,
+        .root = root,
+        .source = source,
+        .source_name = source_name,
+        .is_module = options.format == .esm,
+        .budget_ms = options.deadline_ms,
+        .deny_node_io = options.verbs.deny_node_io,
+        .handle = handle,
+    });
+    defer alloc.free(request);
+    const text = wasm_js.run(alloc, request) catch |err| switch (err) {
+        error.NoEngine => return error.NoJavaScriptEngine,
+        else => return err,
+    };
+    defer alloc.free(text);
+    var parsed = try wasm_js.parseReport(alloc, text);
+    defer parsed.deinit();
+    const report = parsed.value;
+    try session.console.appendSlice(alloc, report.console);
+    const console = try alloc.dupe(u8, session.console.items);
+    errdefer alloc.free(console);
+    const ok = report.@"error" == null;
+    const body_text = try alloc.dupe(u8, if (ok) (report.value orelse "null") else report.@"error".?);
+    return .{ .ok = ok, .text = body_text, .console = console, .console_dropped = session.dropped, .exit_code = if (report.exit_code >= 0) @as(u8, @intCast(report.exit_code & 0xff)) else null };
+}
+
 pub fn execute(alloc: std.mem.Allocator, body: []const u8, options: Options) !Outcome {
     var session: Session = .{ .alloc = alloc, .verbs = options.verbs, .root = options.root };
     defer session.console.deinit(alloc);
@@ -296,6 +380,7 @@ pub fn execute(alloc: std.mem.Allocator, body: []const u8, options: Options) !Ou
     var value: ?[*:0]u8 = null;
     var error_text: ?[*:0]u8 = null;
     var exit_code: c_int = -1;
+    if (comptime wasm_js.is_wasm) return executeOnPage(alloc, &session, source, source_name, catalog, root, options);
     if (comptime !build_options.edgejs) return error.NoJavaScriptEngine;
     const status = fx_runcode_execute_edge(edge_prelude, bootstrap.ptr, bootstrap.len, catalog.ptr, root.ptr, source.ptr, source.len, source_name.ptr, @intFromBool(options.format == .esm), options.deadline_ms, @intFromBool(options.verbs.deny_node_io), host.context, host.call, host.sink, host.embedded, &value, &error_text, &exit_code);
     defer if (value) |text| std.c.free(@ptrCast(text));
