@@ -317,7 +317,7 @@ pub fn execute(alloc: std.mem.Allocator, body: []const u8, options: Options) !Ou
     var exit_code: c_int = -1;
     const status = if (comptime build_options.edgejs) edge: {
         if (!txikiRequested()) break :edge fx_runcode_execute_edge(edge_prelude, bootstrap.ptr, bootstrap.len, catalog.ptr, root.ptr, source.ptr, source.len, source_name.ptr, @intFromBool(options.format == .esm), options.deadline_ms, host.context, host.call, host.sink, host.embedded, &value, &error_text, &exit_code);
-        break :edge fx_runcode_execute(bootstrap.ptr, bootstrap.len, catalog.ptr, root.ptr, source.ptr, source.len, source_name.ptr, @intFromBool(options.format == .esm), options.deadline_ms, &host, &value, &error_text, &exit_code);;
+        break :edge fx_runcode_execute(bootstrap.ptr, bootstrap.len, catalog.ptr, root.ptr, source.ptr, source.len, source_name.ptr, @intFromBool(options.format == .esm), options.deadline_ms, &host, &value, &error_text, &exit_code);
     } else fx_runcode_execute(bootstrap.ptr, bootstrap.len, catalog.ptr, root.ptr, source.ptr, source.len, source_name.ptr, @intFromBool(options.format == .esm), options.deadline_ms, &host, &value, &error_text, &exit_code);
     defer if (value) |text| std.c.free(@ptrCast(text));
     defer if (error_text) |text| std.c.free(@ptrCast(text));
