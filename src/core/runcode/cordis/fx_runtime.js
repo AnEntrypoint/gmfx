@@ -2990,7 +2990,19 @@ const watchEvent = (name) => {
   if (name === 'unhandledRejection') bridgeRejections()
   else watchSignal(String(name))
 }
-const processEventApi = {
+const nativeProcess = typeof globalThis.process === 'object' && globalThis.process !== null && typeof globalThis.process.on === 'function' ? globalThis.process : null
+const processEventApi = nativeProcess !== null ? {
+  on(name, listener) { nativeProcess.on(name, listener); return processObject },
+  addListener(name, listener) { nativeProcess.addListener(name, listener); return processObject },
+  once(name, listener) { nativeProcess.once(name, listener); return processObject },
+  prependListener(name, listener) { nativeProcess.prependListener(name, listener); return processObject },
+  off(name, listener) { nativeProcess.off(name, listener); return processObject },
+  removeListener(name, listener) { nativeProcess.removeListener(name, listener); return processObject },
+  removeAllListeners(name) { nativeProcess.removeAllListeners(name); return processObject },
+  emit: (name, ...args) => nativeProcess.emit(name, ...args),
+  listeners: (name) => nativeProcess.listeners(name),
+  listenerCount: (name) => nativeProcess.listenerCount(name),
+} : {
   on(name, listener) { watchEvent(name); processEvents.on(name, listener); return processObject },
   addListener(name, listener) { watchEvent(name); processEvents.addListener(name, listener); return processObject },
   once(name, listener) { watchEvent(name); processEvents.once(name, listener); return processObject },

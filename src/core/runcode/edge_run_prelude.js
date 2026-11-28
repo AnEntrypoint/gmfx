@@ -34,6 +34,7 @@ const isPath = (specifier) => specifier.startsWith('/') || specifier.startsWith(
 nodeModule.registerHooks({
   resolve(specifier, context, nextResolve) {
     if (isVirtual(specifier)) return { url: specifier, format: 'module', shortCircuit: true }
+    if (nodeModule.isBuiltin(specifier) && !nodeIo.includes(String(specifier).replace(/^node:/, ''))) return nextResolve(specifier, context)
     if (isPath(specifier) && context.parentURL !== undefined && context.parentURL.startsWith('freddie:')) {
       const base = context.parentURL.slice('freddie:'.length)
       const dir = base.slice(0, base.lastIndexOf('/'))
