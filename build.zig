@@ -55,33 +55,6 @@ fn testAreaFilters(b: *std.Build, areas: []const u8) []const []const u8 {
     return filters.toOwnedSlice(b.allocator) catch @panic("out of memory");
 }
 
-fn addZigTxikiToolchain(b: *std.Build, configure: *std.Build.Step.Run, arch: std.Target.Cpu.Arch, os: std.Target.Os.Tag) void {
-    const zig = b.graph.zig_exe;
-    const triple = switch (os) {
-        .macos => b.fmt("{s}-macos", .{@tagName(arch)}),
-        .linux => b.fmt("{s}-linux-gnu", .{@tagName(arch)}),
-        else => unreachable,
-    };
-    const cwd = std.process.currentPathAlloc(b.graph.io, b.allocator) catch @panic("cannot read the working directory");
-    const dir = std.Io.Dir.path.join(b.allocator, &.{ cwd, ".zig-cache", "txiki-toolchain" }) catch @panic("out of memory");
-    const install = b.addSystemCommand(&.{
-        "sh",
-        "-c",
-        "mkdir -p \"$0\" && printf '%s\n' \"$1\" > \"$0/txiki-cc\" && printf '%s\n' \"$2\" > \"$0/txiki-c++\" && printf '%s\n' \"$3\" > \"$0/txiki-ar\" && printf '%s\n' \"$4\" > \"$0/txiki-ranlib\" && chmod +x \"$0/txiki-cc\" \"$0/txiki-c++\" \"$0/txiki-ar\" \"$0/txiki-ranlib\"",
-        dir,
-        b.fmt("#!/bin/sh\nexec \"{s}\" cc -target {s} \"$@\"", .{ zig, triple }),
-        b.fmt("#!/bin/sh\nexec \"{s}\" c++ -target {s} \"$@\"", .{ zig, triple }),
-        b.fmt("#!/bin/sh\nexec \"{s}\" ar \"$@\"", .{zig}),
-        b.fmt("#!/bin/sh\nexec \"{s}\" ranlib \"$@\"", .{zig}),
-    });
-    configure.step.dependOn(&install.step);
-    if (os == .macos) configure.addArg("-DCMAKE_SYSTEM_NAME=Darwin");
-    configure.addArg(b.fmt("-DCMAKE_C_COMPILER={s}/txiki-cc", .{dir}));
-    configure.addArg(b.fmt("-DCMAKE_CXX_COMPILER={s}/txiki-c++", .{dir}));
-    configure.addArg(b.fmt("-DCMAKE_AR={s}/txiki-ar", .{dir}));
-    configure.addArg(b.fmt("-DCMAKE_RANLIB={s}/txiki-ranlib", .{dir}));
-}
-
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
@@ -161,20 +134,6 @@ pub fn build(b: *std.Build) void {
     const session_manager = addSessionManager(b, exe.root_module, target, optimize, null, fuzz_corpora);
     session_manager.sanitize_thread = sanitize_thread;
 
-    const txiki_configure = b.addSystemCommand(&.{ "cmake", "-S" });
-    txiki_configure.addDirectoryArg(b.path("native/txiki"));
-    txiki_configure.addArg("-B");
-    const txiki_build_dir = txiki_configure.addOutputDirectoryArg("txiki-build");
-    txiki_configure.addArg("-DCMAKE_BUILD_TYPE=Release");
-    if (target.result.os.tag == .macos) addZigTxikiToolchain(b, txiki_configure, target.result.cpu.arch, .macos);
-    if (target.result.os.tag == .linux and !target.query.isNative()) addZigTxikiToolchain(b, txiki_configure, target.result.cpu.arch, .linux);
-    const txiki_build = b.addSystemCommand(&.{ "cmake", "--build" });
-    txiki_build.addDirectoryArg(txiki_build_dir);
-    txiki_build.addArgs(&.{ "--target", "fx_txiki" });
-    exe.step.dependOn(&txiki_build.step);
-    exe.root_module.addObjectFile(txiki_build_dir.path(b, "libfx_txiki.a"));
-    exe.root_module.addObjectFile(txiki_build_dir.path(b, "libfx_quickjs_ng.a"));
-    exe.root_module.addObjectFile(txiki_build_dir.path(b, "libuv/libuv.a"));
     exe.root_module.addCSourceFile(.{ .file = b.path("native/sqlite/sqlite3.c"), .flags = &.{ "-DSQLITE_THREADSAFE=0", "-DSQLITE_OMIT_LOAD_EXTENSION", "-DSQLITE_DQS=0" } });
     exe.root_module.addIncludePath(b.path("native/sqlite"));
     const sqlite_c = b.addTranslateC(.{ .root_source_file = b.path("native/sqlite/sqlite3.h"), .target = target, .optimize = optimize, .link_libc = true });
@@ -243,7 +202,6 @@ pub fn build(b: *std.Build) void {
 
     const pgso_tests = b.addTest(.{ .root_module = exe.root_module });
     pgso_tests.pie = true;
-    pgso_tests.step.dependOn(&txiki_build.step);
     const install_pgso_tests = b.addInstallArtifact(pgso_tests, .{ .dest_sub_path = "fx-test" });
     b.step("install-test", "Install the unit test executable without running it").dependOn(&install_pgso_tests.step);
 
@@ -469,22 +427,6 @@ pub fn build(b: *std.Build) void {
             output_name,
         );
         pgso_ir_step.dependOn(&install_ir.step);
-
-        if (artifact == .fx) {
-            const native_archives = [_]struct { source: []const u8, name: []const u8 }{
-                .{ .source = "libfx_txiki.a", .name = "libfx_txiki.a" },
-                .{ .source = "libfx_quickjs_ng.a", .name = "libfx_quickjs_ng.a" },
-                .{ .source = "libuv/libuv.a", .name = "libuv.a" },
-            };
-            for (native_archives) |archive| {
-                const install_archive = b.addInstallFile(
-                    txiki_build_dir.path(b, archive.source),
-                    b.fmt("pgso/native/{s}", .{archive.name}),
-                );
-                install_archive.step.dependOn(&txiki_build.step);
-                pgso_ir_step.dependOn(&install_archive.step);
-            }
-        }
 
         if (artifact == .unit_tests) pgso_ir_step.dependOn(b.getInstallStep());
     } else {

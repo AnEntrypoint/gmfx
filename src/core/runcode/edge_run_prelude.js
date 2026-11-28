@@ -2,6 +2,19 @@ const fx = globalThis.fxHost
 const nodeModule = require('node:module')
 const { pathToFileURL } = require('node:url')
 const realExit = process.exit.bind(process)
+const nodeIo = ['child_process', 'cluster', 'dgram', 'dns', 'fs', 'fs/promises', 'http', 'http2', 'https', 'inspector', 'net', 'tls', 'worker_threads']
+const refusedIo = new Set(fx.denyNodeIo ? nodeIo : [])
+const isRefusedIo = (specifier) => refusedIo.has(String(specifier).replace(/^node:/, ''))
+const refusal = (specifier) => new Error("'" + specifier + "' is refused by the fx permission gate; use the gm verbs")
+if (fx.denyNodeIo) {
+  const getBuiltinModule = process.getBuiltinModule
+  process.getBuiltinModule = function (specifier) {
+    return getBuiltinModule.call(process, specifier)
+  }
+  process.binding = function (specifier) {
+    throw refusal(specifier)
+  }
+}
 let finished = false
 const finish = (value, error, code) => {
   if (finished) return
@@ -18,6 +31,7 @@ const isPath = (specifier) => specifier.startsWith('/') || specifier.startsWith(
 nodeModule.registerHooks({
   resolve(specifier, context, nextResolve) {
     if (isVirtual(specifier)) return { url: specifier, format: 'module', shortCircuit: true }
+    if (isRefusedIo(specifier)) throw refusal(specifier)
     if (isPath(specifier) && context.parentURL !== undefined && context.parentURL.startsWith('freddie:')) {
       const base = context.parentURL.slice('freddie:'.length)
       const dir = base.slice(0, base.lastIndexOf('/'))

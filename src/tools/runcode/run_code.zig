@@ -453,18 +453,11 @@ pub fn runCli(alloc: std.mem.Allocator, args: []const []const u8, ctx_base: tool
     var ctx = ctx_base;
     var forwarded: std.ArrayList([]const u8) = .empty;
     defer forwarded.deinit(alloc);
-    var edge_engine = false;
     var index: usize = 0;
     while (index < args.len) : (index += 1) {
         if (std.mem.eql(u8, args[index], "--")) {
             try forwarded.appendSlice(alloc, args[index..]);
             break;
-        }
-        if (std.mem.eql(u8, args[index], "--engine") and index + 1 < args.len) {
-            index += 1;
-            edge_engine = std.mem.eql(u8, args[index], "edge");
-            if (!edge_engine and !std.mem.eql(u8, args[index], "txiki")) return error.UsageRunCode;
-            continue;
         }
         if (std.mem.eql(u8, args[index], "--permission-mode") and index + 1 < args.len) {
             index += 1;
@@ -479,11 +472,7 @@ pub fn runCli(alloc: std.mem.Allocator, args: []const []const u8, ctx_base: tool
     const catalog = try buildCatalog(alloc, ctx, registry, true);
     defer alloc.free(catalog);
     var bridge: Bridge = .{ .ctx = ctx, .registry = registry };
-    const verbs: runcode.Verbs = .{ .context = &bridge, .catalog = catalog, .invoke = invokeVerb };
-    if (edge_engine) {
-        if (comptime build_options.edgejs) return @import("../../core/runcode/edge.zig").runCommand(alloc, forwarded.items, verbs, ctx.permission_mode != .yolo);
-        return error.UsageRunCode;
-    }
+    const verbs: runcode.Verbs = .{ .context = &bridge, .catalog = catalog, .invoke = invokeVerb, .deny_node_io = ctx.permission_mode != .yolo };
     return runcode.runCommand(alloc, forwarded.items, verbs);
 }
 
@@ -502,7 +491,7 @@ pub fn rollbackCli(alloc: std.mem.Allocator, file: []const u8, ctx_base: tool_di
     const catalog = try buildCatalog(alloc, ctx, registry, true);
     defer alloc.free(catalog);
     var bridge: Bridge = .{ .ctx = ctx, .registry = registry };
-    const verbs: runcode.Verbs = .{ .context = &bridge, .catalog = catalog, .invoke = invokeVerb };
+    const verbs: runcode.Verbs = .{ .context = &bridge, .catalog = catalog, .invoke = invokeVerb, .deny_node_io = ctx.permission_mode != .yolo };
     const root = std.fs.path.dirname(absolute) orelse "/";
     const outcome = try runcode.execute(alloc, body, .{ .format = .esm, .deadline_ms = 60_000, .body_path = absolute, .root = root, .verbs = verbs });
     defer outcome.deinit(alloc);
@@ -521,8 +510,8 @@ pub fn call(ctx: tool_dispatch.DispatchContext, erased: tool_dispatch.ToolInput,
         .format = input.format,
         .deadline_ms = input.deadline_ms,
         .root = ctx.workspace_root,
-        .verbs = .{ .context = &ledger, .catalog = catalog, .invoke = call_ledger.Ledger.invoke },
-    }) catch return .{ .failure = try ctx.allocator.dupe(u8, "run_code could not start the txiki runtime") };
+        .verbs = .{ .context = &ledger, .catalog = catalog, .invoke = call_ledger.Ledger.invoke, .deny_node_io = ctx.permission_mode != .yolo },
+    }) catch return .{ .failure = try ctx.allocator.dupe(u8, "run_code could not start the JavaScript runtime") };
     defer outcome.deinit(ctx.allocator);
     const base = runcode.reportJson(ctx.allocator, outcome, batchingNotice(ctx.single_verb_bodies, bridge.calls)) catch return .{ .failure = try ctx.allocator.dupe(u8, "run_code could not format its result") };
     const report = ledger.report(ctx.allocator, base) catch return .{ .failure = try ctx.allocator.dupe(u8, "run_code could not format its result") };

@@ -298,7 +298,7 @@ pub const top_level_specs = [_]TopLevelSpec{
         .token = "run-code",
         .aliases = &.{"js"},
         .usage = "run-code|js --file <path> [--deadline-ms <n>] [--format <esm|cjs>]",
-        .summary = "Run a JavaScript body through the embedded txiki runtime",
+        .summary = "Run a JavaScript body through the embedded edge.js runtime",
         .options = &run_code_options,
         .details = &.{
             "The body receives gm (the leaf verbs, one per fx tool), require (relative files), and tjs as undefined.",
