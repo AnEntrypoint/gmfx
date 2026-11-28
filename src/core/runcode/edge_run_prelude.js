@@ -1,4 +1,5 @@
 const fx = globalThis.fxHost
+const realFs = require('node:fs')
 const nodeModule = require('node:module')
 const { pathToFileURL } = require('node:url')
 const realExit = process.exit.bind(process)
@@ -49,7 +50,9 @@ nodeModule.registerHooks({
     const reply = callHost('fx.resolve', 'import\n' + parent + '\n' + specifier)
     if (reply.startsWith('!')) throw new ReferenceError(reply.slice(1))
     if (isVirtual(reply)) return { url: reply, format: 'module', shortCircuit: true }
-    return { url: pathToFileURL(reply).href, shortCircuit: true }
+    let resolved = reply
+    try { resolved = realFs.realpathSync(reply) } catch (error) { resolved = reply }
+    return { url: pathToFileURL(resolved).href, shortCircuit: true }
   },
   load(url, context, nextLoad) {
     if (url === bodyUrl && fx.isModule) return { format: 'module', source: fx.source, shortCircuit: true }
