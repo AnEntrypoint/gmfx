@@ -182,7 +182,7 @@ pub fn prepareReadyCall(alloc: Allocator, call: ToolCall, config: Config) !Resul
         return .{ .terminal = .{ .kind = .unsupported } };
     };
 
-    if (!advertisedTool(config.advertised_tool_names, call.name)) {
+    if (tool.executor_kind != .host and !advertisedTool(config.advertised_tool_names, call.name)) {
         return .{ .terminal = .{ .kind = .unsupported } };
     }
 
@@ -299,8 +299,8 @@ fn advertisedTool(names: []const []const u8, name: []const u8) bool {
 /// keep their existing legacy path.
 pub fn unadvertisedRefusal(registry: tool_dispatch.Registry, advertised: []const []const u8, call: ToolCall) ?Result {
     if (call.provenance == .provider_executed or call.argument_integrity != .valid) return null;
-    if (registry.lookup(call.name) == null) return null;
-    if (advertisedTool(advertised, call.name)) return null;
+    const tool = registry.lookup(call.name) orelse return null;
+    if (tool.executor_kind == .host or advertisedTool(advertised, call.name)) return null;
     return .{ .terminal = .{ .kind = .unsupported } };
 }
 
@@ -580,6 +580,28 @@ test "the name-only gate refuses an unadvertised registered tool without prepara
     try std.testing.expect(unadvertisedRefusal(registry, &one_tool, code) == null);
     try std.testing.expect(unadvertisedRefusal(registry, &one_tool, unknown) == null);
     try std.testing.expect(unadvertisedRefusal(registry, &.{}, read) == null);
+}
+
+test "a host tool the page registered stays ready when only run_code is advertised to the model" {
+    const builtin_tools = @import("../../builtins/tools.zig");
+    const terminal_host_tools = @import("../tooling/terminal_host_tools.zig");
+    const alloc = std.testing.allocator;
+    var host = try terminal_host_tools.parseInitialize(alloc,
+        \\{"tools":[{"name":"thebird_ports","description":"Ports","inputSchema":{"type":"object"},"idempotent":true}]}
+    );
+    defer host.deinit();
+    var joined: [2]tool_dispatch.Tool = .{ builtin_tools.run_code, host.tools[0] };
+    const one_tool = [_][]const u8{"run_code"};
+    const call: ToolCall = .{ .id = "p", .name = "thebird_ports", .arguments_json = "{}" };
+    try std.testing.expect(unadvertisedRefusal(.{ .tools = &joined }, &one_tool, call) == null);
+    var ready = try prepareReadyCall(alloc, call, .{
+        .tool_registry = .{ .tools = &joined },
+        .workspace_root = "/tmp/workspace",
+        .advertised_tool_names = &one_tool,
+        .classifiers = no_classifiers,
+    });
+    defer ready.deinit(alloc);
+    try std.testing.expect(ready == .candidate);
 }
 
 test "an unadvertised registered tool is unsupported while run_code stays ready" {
