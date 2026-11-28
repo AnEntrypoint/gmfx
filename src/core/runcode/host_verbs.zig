@@ -798,6 +798,19 @@ fn processInfo(alloc: Allocator) anyerror![]u8 {
             try out.writer.writeByte(':');
             try std.json.Stringify.value(value, .{}, &out.writer);
         }
+    } else if (io_mod.rawEnviron()) |raw| {
+        var wrote = false;
+        var cursor: usize = 0;
+        while (raw[cursor]) |entry_z| : (cursor += 1) {
+            const entry = std.mem.sliceTo(entry_z, 0);
+            const split = std.mem.indexOfScalar(u8, entry, '=') orelse continue;
+            if (split == 0) continue;
+            if (wrote) try out.writer.writeByte(',');
+            wrote = true;
+            try std.json.Stringify.value(entry[0..split], .{}, &out.writer);
+            try out.writer.writeByte(':');
+            try std.json.Stringify.value(entry[split + 1 ..], .{}, &out.writer);
+        }
     }
     try out.writer.writeAll("}}");
     return out.toOwnedSlice();
@@ -950,6 +963,13 @@ fn stdioModeArg(args: std.json.ObjectMap, key: []const u8) std.process.SpawnOpti
     return .pipe;
 }
 
+fn keepFdAcrossExec(fd: std.c.fd_t) void {
+    if (comptime builtin.os.tag == .windows or !builtin.link_libc) return;
+    const flags = std.c.fcntl(fd, std.c.F.GETFD);
+    if (flags < 0 or flags & std.c.FD_CLOEXEC == 0) return;
+    _ = std.c.fcntl(fd, std.c.F.SETFD, flags & ~@as(c_int, std.c.FD_CLOEXEC));
+}
+
 fn procSpawn(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     const file = stringArg(args, "file") orelse return invalidField(alloc, "file", "a string");
     var argv: std.ArrayList([]const u8) = .empty;
@@ -987,6 +1007,9 @@ fn procSpawn(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     const stdout_mode = stdioModeArg(args, "stdout_mode");
     const stderr_mode = stdioModeArg(args, "stderr_mode");
     const cwd_text = stringArg(args, "cwd");
+    if (stdin_mode == .inherit) keepFdAcrossExec(0);
+    if (stdout_mode == .inherit) keepFdAcrossExec(1);
+    if (stderr_mode == .inherit) keepFdAcrossExec(2);
     const child = (if (cwd_text) |dir| std.process.spawn(io_mod.getIo(), .{
         .argv = argv.items,
         .stdin = stdin_mode,

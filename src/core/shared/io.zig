@@ -462,6 +462,12 @@ pub fn e2eFailIfDurableMutationAttempted() void {
     std.process.exit(86);
 }
 
+pub fn rawEnviron() ?RawEnviron {
+    if (global_raw_environ) |raw| return raw;
+    if (global_libc_environ) return liveLibcEnviron();
+    return null;
+}
+
 pub fn environMap() ?*const std.process.Environ.Map {
     return global_environ;
 }
