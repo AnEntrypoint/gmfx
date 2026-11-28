@@ -407,7 +407,6 @@ pub fn resolveFreddieRoot(alloc: std.mem.Allocator, flag: ?[]const u8, env_root:
 
 pub fn freddieCli(alloc: std.mem.Allocator, args: []const []const u8, ctx_base: tool_dispatch.DispatchContext, registry: tool_dispatch.Registry) !u8 {
     var js_root: ?[]const u8 = null;
-    var permission: ?[]const u8 = null;
     var index: usize = 0;
     while (index < args.len) : (index += 1) {
         if (std.mem.eql(u8, args[index], "--js-root") and index + 1 < args.len) {
@@ -415,7 +414,6 @@ pub fn freddieCli(alloc: std.mem.Allocator, args: []const []const u8, ctx_base: 
             js_root = args[index];
         } else if (std.mem.eql(u8, args[index], "--permission-mode") and index + 1 < args.len) {
             index += 1;
-            permission = args[index];
         } else break;
     }
     if (index >= args.len) {
@@ -430,7 +428,6 @@ pub fn freddieCli(alloc: std.mem.Allocator, args: []const []const u8, ctx_base: 
     const entry = try std.fs.path.join(alloc, &.{ root, freddie_entry });
     defer alloc.free(entry);
     _ = registry;
-    _ = permission;
     if (comptime !build_options.edgejs) {
         try std.Io.File.stderr().writeStreamingAll(io_mod.getIo(), "fx freddie: this build has no JavaScript engine; build with -Dedgejs=<dir>\n");
         return 2;
