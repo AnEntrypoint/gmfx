@@ -5,6 +5,7 @@ const cordis = @import("cordis.zig");
 const resolve = @import("resolve.zig");
 const host_module = @import("host_module.zig");
 const script_args = @import("script_args.zig");
+const build_options = @import("build_options");
 
 const bootstrap: []const u8 = @embedFile("runcode_bootstrap.js");
 
@@ -54,6 +55,33 @@ extern fn fx_runcode_execute(
     out_error: *?[*:0]u8,
     out_exit_code: *c_int,
 ) c_int;
+
+const edge_prelude = @embedFile("edge_run_prelude.js");
+
+extern fn fx_runcode_execute_edge(
+    prelude: [*:0]const u8,
+    bootstrap_source: [*]const u8,
+    bootstrap_length: usize,
+    verbs: [*:0]const u8,
+    root: [*:0]const u8,
+    source: [*]const u8,
+    source_length: usize,
+    source_name: [*:0]const u8,
+    is_module: c_int,
+    budget_ms: c_ulonglong,
+    context: ?*anyopaque,
+    call: *const fn (?*anyopaque, [*:0]const u8, [*:0]const u8, c_ulonglong) callconv(.c) ?[*:0]u8,
+    sink: *const fn (?*anyopaque, [*]const u8, usize) callconv(.c) void,
+    embedded: *const fn (?*anyopaque, [*:0]const u8, *usize) callconv(.c) ?[*]const u8,
+    out_value: *?[*:0]u8,
+    out_error: *?[*:0]u8,
+    out_exit_code: *c_int,
+) c_int;
+
+fn txikiRequested() bool {
+    const engine = io_mod.getenv("FX_ENGINE") orelse return false;
+    return std.mem.eql(u8, engine, "txiki");
+}
 
 pub const Outcome = struct {
     ok: bool,
@@ -287,7 +315,10 @@ pub fn execute(alloc: std.mem.Allocator, body: []const u8, options: Options) !Ou
     var value: ?[*:0]u8 = null;
     var error_text: ?[*:0]u8 = null;
     var exit_code: c_int = -1;
-    const status = fx_runcode_execute(bootstrap.ptr, bootstrap.len, catalog.ptr, root.ptr, source.ptr, source.len, source_name.ptr, @intFromBool(options.format == .esm), options.deadline_ms, &host, &value, &error_text, &exit_code);
+    const status = if (comptime build_options.edgejs) edge: {
+        if (!txikiRequested()) break :edge fx_runcode_execute_edge(edge_prelude, bootstrap.ptr, bootstrap.len, catalog.ptr, root.ptr, source.ptr, source.len, source_name.ptr, @intFromBool(options.format == .esm), options.deadline_ms, host.context, host.call, host.sink, host.embedded, &value, &error_text, &exit_code);
+        break :edge fx_runcode_execute(bootstrap.ptr, bootstrap.len, catalog.ptr, root.ptr, source.ptr, source.len, source_name.ptr, @intFromBool(options.format == .esm), options.deadline_ms, &host, &value, &error_text, &exit_code);;
+    } else fx_runcode_execute(bootstrap.ptr, bootstrap.len, catalog.ptr, root.ptr, source.ptr, source.len, source_name.ptr, @intFromBool(options.format == .esm), options.deadline_ms, &host, &value, &error_text, &exit_code);
     defer if (value) |text| std.c.free(@ptrCast(text));
     defer if (error_text) |text| std.c.free(@ptrCast(text));
     const console = try alloc.dupe(u8, session.console.items);

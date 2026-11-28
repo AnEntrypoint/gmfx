@@ -1,0 +1,70 @@
+const fx = globalThis.fxHost
+const nodeModule = require('node:module')
+const { pathToFileURL } = require('node:url')
+const realExit = process.exit.bind(process)
+let finished = false
+const finish = (value, error, code) => {
+  if (finished) return
+  finished = true
+  fx.finish(value, error, code)
+}
+const callHost = (name, args) => fx.call(name, args)
+const errorText = (reason) => (reason !== null && typeof reason === 'object' && typeof reason.stack === 'string' && reason.stack !== '' ? reason.stack : String(reason))
+const bootstrap = (0, eval)(fx.bootstrap)
+const [gm, requireFx] = bootstrap(callHost, fx.verbs, (text) => fx.sink(text), fx.root)
+const bodyUrl = pathToFileURL(fx.sourceName.startsWith('/') ? fx.sourceName : fx.root + '/' + fx.sourceName.replace(/[<>]/g, '_') + '.mjs').href
+const isVirtual = (specifier) => specifier.startsWith('fx:host') || specifier.startsWith('freddie:') || specifier.startsWith('tjs:')
+const isPath = (specifier) => specifier.startsWith('/') || specifier.startsWith('./') || specifier.startsWith('../')
+nodeModule.registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (isVirtual(specifier)) return { url: specifier, format: 'module', shortCircuit: true }
+    if (isPath(specifier) && context.parentURL !== undefined && context.parentURL.startsWith('freddie:')) {
+      const base = context.parentURL.slice('freddie:'.length)
+      const dir = base.slice(0, base.lastIndexOf('/'))
+      const parts = (specifier.startsWith('/') ? specifier : '/' + dir + '/' + specifier).split('/')
+      const out = []
+      for (const part of parts) {
+        if (part === '' || part === '.') continue
+        if (part === '..') out.pop()
+        else out.push(part)
+      }
+      return { url: 'freddie:' + out.join('/'), format: 'module', shortCircuit: true }
+    }
+    if (isPath(specifier) || /^[a-z][a-z0-9+.-]*:/i.test(specifier) && !specifier.startsWith('node:')) return nextResolve(specifier, context)
+    const parent = context.parentURL === undefined ? fx.root + '/<body>' : context.parentURL.startsWith('file://') ? decodeURIComponent(new URL(context.parentURL).pathname) : context.parentURL
+    const reply = callHost('fx.resolve', 'import\n' + parent + '\n' + specifier)
+    if (reply.startsWith('!')) throw new ReferenceError(reply.slice(1))
+    if (isVirtual(reply)) return { url: reply, format: 'module', shortCircuit: true }
+    return { url: pathToFileURL(reply).href, shortCircuit: true }
+  },
+  load(url, context, nextLoad) {
+    if (url === bodyUrl && fx.isModule) return { format: 'module', source: fx.source, shortCircuit: true }
+    if (isVirtual(url)) {
+      const text = fx.embedded(url)
+      if (text === undefined) throw new Error('no such module: ' + url)
+      return { format: 'module', source: text, shortCircuit: true }
+    }
+    return nextLoad(url, context)
+  },
+})
+process.on('exit', (code) => {
+  if (finished) return
+  finish(undefined, code === 0 ? undefined : 'process.exit(' + code + ')', code & 255)
+})
+const run = async () => {
+  const fn = fx.isModule ? (await import(bodyUrl)).default : (0, eval)(fx.source)
+  if (typeof fn !== 'function') throw new Error('the body does not load')
+  const result = await fn(gm, requireFx, undefined)
+  const text = JSON.stringify(result)
+  finish(text === undefined ? 'null' : text, undefined, -1)
+}
+if (fx.budgetMs > 0) {
+  setTimeout(() => {
+    finish(undefined, 'the body passed its JavaScript deadline of ' + fx.budgetMs + ' ms', -1)
+    realExit(1)
+  }, fx.budgetMs)
+}
+run().then(() => realExit(0), (reason) => {
+  finish(undefined, errorText(reason), -1)
+  realExit(1)
+})
