@@ -382,6 +382,8 @@ pub fn isFreddieToken(token: []const u8) bool {
 
 const freddie_entry = "apps/cli/src/bin.js";
 
+extern fn fx_edge_run_main(argc: c_int, argv: [*]?[*:0]u8, script: [*:0]const u8) c_int;
+
 fn hasFreddieEntry(alloc: std.mem.Allocator, root: []const u8) bool {
     const entry = std.fs.path.join(alloc, &.{ root, freddie_entry }) catch return false;
     defer alloc.free(entry);
@@ -427,16 +429,30 @@ pub fn freddieCli(alloc: std.mem.Allocator, args: []const []const u8, ctx_base: 
     defer alloc.free(root);
     const entry = try std.fs.path.join(alloc, &.{ root, freddie_entry });
     defer alloc.free(entry);
-    const resolve_mod = @import("../../core/runcode/resolve.zig");
-    resolve_mod.root_override = root;
-    var forwarded: std.ArrayList([]const u8) = .empty;
-    defer forwarded.deinit(alloc);
-    if (permission) |mode| try forwarded.appendSlice(alloc, &.{ "--permission-mode", mode });
-    try forwarded.appendSlice(alloc, &.{ "--format", "esm" });
-    try forwarded.append(alloc, entry);
-    try forwarded.append(alloc, "--");
-    try forwarded.appendSlice(alloc, args[index..]);
-    return runCli(alloc, forwarded.items, ctx_base, registry);
+    _ = registry;
+    _ = permission;
+    if (comptime !build_options.edgejs) {
+        try std.Io.File.stderr().writeStreamingAll(io_mod.getIo(), "fx freddie: this build has no JavaScript engine; build with -Dedgejs=<dir>\n");
+        return 2;
+    }
+    const entry_z = try alloc.dupeSentinel(u8, entry, 0);
+    defer alloc.free(entry_z);
+    var argv: std.ArrayList(?[*:0]u8) = .empty;
+    defer argv.deinit(alloc);
+    try argv.append(alloc, @constCast("fx"));
+    try argv.append(alloc, entry_z.ptr);
+    var owned: std.ArrayList([:0]u8) = .empty;
+    defer {
+        for (owned.items) |item| alloc.free(item);
+        owned.deinit(alloc);
+    }
+    for (args[index..]) |item| {
+        const copy = try alloc.dupeSentinel(u8, item, 0);
+        try owned.append(alloc, copy);
+        try argv.append(alloc, copy.ptr);
+    }
+    try argv.append(alloc, null);
+    return @intCast(fx_edge_run_main(@intCast(argv.items.len - 1), argv.items.ptr, entry_z.ptr) & 0xff);
 }
 
 pub fn isCliToken(token: []const u8) bool {

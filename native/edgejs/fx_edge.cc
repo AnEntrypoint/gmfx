@@ -225,3 +225,37 @@ extern "C" int fx_runcode_execute_edge(const char* prelude, const char* bootstra
   status = host.error != nullptr ? 1 : 0;
   return status;
 }
+
+extern "C" int fx_edge_run_main(int argc, char** argv, const char* script) {
+  uv_setup_args(argc, argv);
+  EdgeInitializeCliProcess();
+  std::string error;
+  const std::vector<std::string> exec_argv;
+  std::vector<std::string> script_argv;
+  for (int index = 0; index < argc; index += 1) script_argv.emplace_back(argv[index]);
+  unofficial_napi_env_create_options create_options{};
+  EdgeInitializeNapiEnvCreateOptions(&create_options);
+  unofficial_napi_runtime_options runtime_options{};
+  runtime_options.size = sizeof(runtime_options);
+  runtime_options.version = UNOFFICIAL_NAPI_RUNTIME_OPTIONS_VERSION;
+  napi_env env = nullptr;
+  unofficial_napi_env_owner owner = nullptr;
+  int code = 1;
+  if (EdgeInitializeOpenSslForExecArgv(exec_argv, false, &error) &&
+      unofficial_napi_configure_runtime(&runtime_options) == napi_ok &&
+      unofficial_napi_create_env(8, &create_options, &env, &owner) == napi_ok &&
+      EdgeAttachEnvironmentForRuntime(env)) {
+    EdgeSetExecArgv(exec_argv);
+    EdgeSetScriptArgv(script_argv);
+    EdgeSetCurrentScriptPath(script);
+    code = EdgeRunScriptFileWithLoop(env, script, &error, true);
+    EdgeEnvironmentRunCleanup(env);
+    EdgeEnvironmentRunAtExitCallbacks(env);
+    EdgeEnvironmentDetach(env);
+  } else if (error.empty()) {
+    error = "fx could not start the edgejs runtime";
+  }
+  if (owner != nullptr) unofficial_napi_release_env(owner, nullptr);
+  if (!error.empty()) std::fprintf(stderr, "%s\n", error.c_str());
+  return code;
+}
