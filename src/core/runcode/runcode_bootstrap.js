@@ -1,7 +1,7 @@
-(function (callHost, verbsText, sink, rootDir) {
+(function (callHost, verbsText, sink, rootDir, mainEntry) {
   const show = (value) => (typeof value === 'string' ? value : typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value));
   const write = (...args) => sink(args.map(show).join(' '));
-  globalThis.console = { log: write, info: write, debug: write, warn: write, error: write };
+  if (!mainEntry) globalThis.console = { log: write, info: write, debug: write, warn: write, error: write };
   delete globalThis.alert;
   delete globalThis.confirm;
   delete globalThis.prompt;

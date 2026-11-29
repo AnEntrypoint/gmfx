@@ -67,6 +67,8 @@ extern fn fx_runcode_execute_edge(
 
 extern fn fx_edge_run_entry(
     prelude: [*:0]const u8,
+    bootstrap_source: [*]const u8,
+    bootstrap_length: usize,
     verbs: [*:0]const u8,
     root: [*:0]const u8,
     entry: [*:0]const u8,
@@ -102,7 +104,7 @@ pub fn runEntry(alloc: std.mem.Allocator, root: []const u8, entry: []const u8, e
         try argv.append(alloc, copy.ptr);
     }
     const host: Host = .{ .context = @ptrCast(&session), .call = callHost, .sink = sinkText, .embedded = embeddedSource };
-    const code = fx_edge_run_entry(edge_prelude, catalog.ptr, root_z.ptr, entry_z.ptr, @intCast(argv.items.len), argv.items.ptr, host.context, host.call, host.sink, host.embedded);
+    const code = fx_edge_run_entry(edge_prelude, bootstrap.ptr, bootstrap.len, catalog.ptr, root_z.ptr, entry_z.ptr, @intCast(argv.items.len), argv.items.ptr, host.context, host.call, host.sink, host.embedded);
     return @intCast(code & 0xff);
 }
 

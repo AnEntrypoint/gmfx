@@ -230,12 +230,13 @@ extern "C" int fx_runcode_execute_edge(const char* prelude, const char* bootstra
   return status;
 }
 
-extern "C" int fx_edge_run_entry(const char* prelude, const char* verbs_json, const char* root, const char* entry,
+extern "C" int fx_edge_run_entry(const char* prelude, const char* bootstrap, size_t bootstrap_length, const char* verbs_json, const char* root, const char* entry,
                                     int script_argc, const char* const* script_argv, void* context,
                                     char* (*call)(void*, const char*, const char*, unsigned long long),
                                     void (*sink)(void*, const char*, size_t),
                                     const char* (*embedded)(void*, const char*, size_t*)) {
-  FxRunHost host{"", verbs_json, root, "", entry, 0, 0ULL, 0, NowMs(), context, call, sink, embedded, nullptr, nullptr, -1, 1};
+  const std::string bootstrap_text(bootstrap, bootstrap_length);
+  FxRunHost host{bootstrap_text.c_str(), verbs_json, root, "", entry, 0, 0ULL, 0, NowMs(), context, call, sink, embedded, nullptr, nullptr, -1, 1};
   run_host = &host;
   char name[] = "fx";
   char* argv[] = {name, nullptr};
