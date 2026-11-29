@@ -29,5 +29,15 @@ check "allowlist: a spawn in ask is refused at the call by the permission gate" 
 check "red: a spawn in yolo runs" "$(run "$P/js/spawn.mjs" yolo | grep -o 'spawn ran 0')" 'spawn ran 0'
 check "routing: a node:fs write in ask is refused by the write tool, so writes go through the gated verb" "$(run "$P/js/fs.mjs" ask | grep -o tool_permission_denied)" tool_permission_denied
 check "red: node:fs writes in yolo" "$(run "$P/js/fs.mjs" yolo | grep -o 'fs wrote')" 'fs wrote'
+printf '%s\n' "const fs = require('node:fs'); console.log('cjs fs ' + typeof fs.readFileSync)" > "$P/js/cjs-fs.js"
+check "cjs: require of node:fs works in a run-code body (the host loads before the body)" "$(run "$P/js/cjs-fs.js" yolo | grep -o 'cjs fs function')" 'cjs fs function'
+for case_file in native/edgejs/patch-cases/*.js; do
+  r=$(run "$case_file" yolo)
+  case "$r" in
+    *'"ok":true'*) case "$r" in *FAIL*) got=fail ;; *) got=pass ;; esac ;;
+    *) got=error ;;
+  esac
+  check "patch case $(basename "$case_file")" "$got" pass
+done
 echo "SAFE_MODE not tested: it runs edgejs under Wasmer, and this native quickjs build has EDGE_QUICKJS_WEBASSEMBLY off"
 echo "EDGE_DONE $fails"

@@ -33,7 +33,7 @@
   globalThis.gm = gm;
   let host = null;
   let hostFailure = null;
-  import('fx:host').then((loaded) => { host = loaded.default; }, (error) => { hostFailure = error; });
+  const hostReady = import('fx:host').then((loaded) => { host = loaded.default; }, (error) => { hostFailure = error; });
   const loadedHost = () => {
     if (host === null) throw hostFailure ?? new Error('fx:host did not load');
     return host;
@@ -137,5 +137,5 @@
     }
     return lines.join('\n') + '\n';
   };
-  return [gm, require];
+  return [gm, require, hostReady];
 })

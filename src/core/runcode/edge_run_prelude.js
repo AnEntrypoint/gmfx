@@ -27,7 +27,7 @@ const finish = (value, error, code) => {
 const callHost = (name, args) => fx.call(name, args)
 const errorText = (reason) => (reason !== null && typeof reason === 'object' && typeof reason.stack === 'string' && reason.stack !== '' ? reason.stack : String(reason))
 const bootstrap = (0, eval)(fx.bootstrap)
-const [gm, requireFx] = bootstrap(callHost, fx.verbs, (text) => fx.sink(text), fx.root)
+const [gm, requireFx, hostReady] = bootstrap(callHost, fx.verbs, (text) => fx.sink(text), fx.root)
 const bodyUrl = pathToFileURL(fx.sourceName.startsWith('/') ? fx.sourceName : fx.root + '/' + fx.sourceName.replace(/[<>]/g, '_') + '.mjs').href
 const isVirtual = (specifier) => specifier.startsWith('fx:host') || specifier.startsWith('freddie:') || specifier.startsWith('tjs:')
 const isPath = (specifier) => specifier.startsWith('/') || specifier.startsWith('./') || specifier.startsWith('../')
@@ -71,6 +71,7 @@ process.on('exit', (code) => {
   finish(undefined, code === 0 ? undefined : 'process.exit(' + code + ')', code & 255)
 })
 const run = async () => {
+  await hostReady
   const fn = fx.isModule ? (await import(bodyUrl)).default : (0, eval)(fx.source)
   if (typeof fn !== 'function') throw new Error('the body does not load')
   const result = await fn(gm, requireFx, undefined)
