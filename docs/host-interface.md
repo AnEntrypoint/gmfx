@@ -411,22 +411,31 @@ Correction to the owner's plan: an Anthropic-compatible custom endpoint is no lo
 
 ## 8. Browser: fx on thebird's single edge.js instance (Stage 3 of specs/edge-js.md)
 
-Status: design for thebird to implement; nothing in this section is built on either side yet. fx-core.wasm and fx-term.wasm keep bundling no JS engine. The page owns exactly one edge.js instance (the pin in section 9) and fx reaches it through new `fx_*` imports in the existing `fx` import module (web/vendor/fx/wasm-runtime.js, next to `fx_host_tool_call`). A network log with a second engine wasm is a failed witness.
+Status: the page side of the import group is in `sdk/wasm-runtime.js` (`edgeImports`, witness `sdk/tests/test-edge-imports.mjs`). Not yet built: the `fx_verb_alloc` and `fx_verb_free` exports in fx-core (verb calls reject with "no verb allocator" until they exist), and the browser engine, which thebird drafts as `web/fx-edge-bridge.js`. fx-core.wasm and fx-term.wasm keep bundling no JS engine. The page owns exactly one edge.js instance (the pin in section 9) and fx reaches it through new `fx_*` imports in the existing `fx` import module (web/vendor/fx/wasm-runtime.js, next to `fx_host_tool_call`). A network log with a second engine wasm is a failed witness.
 
 ### 8.1 What fx needs from the engine
 
 `run_code`, `fx js`, `fx freddie` and the `fx:host` modules all reduce to one operation: run one script or body to completion on an edge.js environment, with `fx:host` verb calls going back to fx, a console sink, a deadline and an exit code. The native route does this in one process (native/edgejs/fx_edge.cc: `fxHost.call(name, argsJson)` is a synchronous native function). The browser route keeps the same operation and moves the two directions across the wasm boundary.
 
-### 8.2 Imports (fx wasm calls the page; every one is `WebAssembly.Suspending`)
+### 8.2 Imports (fx wasm calls the page; `fx_js_run` is `WebAssembly.Suspending`, the others are plain)
 
 | import | arguments | result |
 | --- | --- | --- |
 | `fx_js_available()` | none | 1 when the page holds an edge.js instance or can load one, else 0. Does not load the engine. |
-| `fx_js_run(reqPtr, reqLen, outPtr, outCap, statusPtr)` | `req` is JSON: `{ run_id, file?, body?, format: "esm" \| "cjs", deadline_ms, argv: [..], cwd, env: {..}, permission_mode, handle }` | length of the report JSON written to `out`; the report is the one the native runner prints: `{ ok, value, console, console_dropped, error?, exit_code? }`. A negative value is an error (-1 no engine, -2 cancelled, -3 report larger than `outCap`, in which case the page keeps it for the read pair below). `status[0]` bit 0 is set when the engine failed to start. |
+| `fx_js_run(reqPtr, reqLen, outPtr, outCap, statusPtr)` | `req` is the JSON that `requestJson` in src/core/runcode/wasm_js.zig writes: `{ runId, prelude, bootstrap, verbs, root, source, sourceName, isModule, budgetMs, denyNodeIo, handle }`. `verbs` is the verb catalog as JSON text; `handle` is the value `fx_verb_call` takes back. | the report's byte length. The report is the JSON that `parseReport` in wasm_js.zig reads: `{ value, error, exit_code, console }`. `value` is the JSON text of the result or `null`, `error` a message or `null`, `exit_code` defaults to -1 when absent, `console` the captured log text; any other field is ignored. A report longer than `outCap` is kept by the page and read with the pair below, and the return value is still its full length. Negative: -1 no engine (`status[0]` bit 0 is set when an engine was present but failed to start), -2 the run was cancelled. |
 | `fx_js_result_read(offset, ptr, cap)` and `fx_js_result_release()` | as `fx_host_tool_result_read` and `fx_host_tool_result_release` | the same chunked read of an oversized report |
 | `fx_js_cancel(runIdPtr, runIdLen)` | run id | stops the run: the page rejects pending verb calls and interrupts the environment |
 
 The first `fx_js_run` is what loads the engine (streamed, cached, behind the page's own loading UI); `fx_js_available` never does.
+
+The page passes its engine as `options.edge` to `createRuntime` (`sdk/wasm-runtime.js`). The object has four members:
+
+- `available()` returns 1 or 0.
+- `run(requestJson)` returns a promise of the report JSON text, or `null` when the run was cancelled.
+- `cancel(runId)` returns 0.
+- `attachVerbs(handler)`: the page calls `handler(handle, name, argsJson)` for each verb call of a run, and the handler resolves the reply text. The page answers it by calling `fx_verb_call` (8.3).
+
+Without `options.edge`, `fx_js_available` returns 0 and `fx_js_run` returns -1, so fx reports "no JS engine" instead of failing to instantiate.
 
 ### 8.3 Exports (the page calls the fx wasm; this is how a script reaches the verbs)
 
@@ -437,12 +446,15 @@ The first `fx_js_run` is what loads the engine (streamed, cached, behind the pag
 
 `fx_verb_call` dispatches through the same Zig path as native `fx_edge_host_call`: the verb table in src/core/runcode/host_verbs.zig, the gate in host_verb_gate.zig first. The permission gate therefore stays in fx on both routes; the page does not decide what a verb may do.
 
+The page reaches fx-core through two more exports, which fx-core does not export yet: `fx_verb_alloc(len)` and `fx_verb_free(ptr, len)` place the call's name, arguments and reply buffer in wasm memory. `sdk/wasm-runtime.js` calls `fx_verb_call` through `WebAssembly.promising` and drops the reply with `fx_verb_reply_release` after the chunked read.
+
 Re-entrancy: `fx_js_run` suspends the fx stack (JSPI) while the engine runs, and the engine calls `fx_verb_call` on the same wasm instance while that stack is suspended. fx guarantees that `fx_verb_call` uses no state that a suspended frame holds open: the run context lives behind `handle`, in a table, not on the suspended stack. thebird must call `fx_verb_call` only between a `fx_js_run` and its return.
 
 ### 8.4 Inside the engine (prelude, loaded once per environment)
 
 - `fxHost.call(name, argsJson)` is a synchronous function on native. In the browser the page defines it as a JSPI-suspending function that awaits `fx_verb_call`; where a script runs on a stack that cannot suspend, `fxHost.callAsync(name, argsJson)` returns a promise with the same reply. fx's JS (bootstrap and `fx:host` modules) uses `callAsync` only where it must and `call` everywhere else, so one source serves both routes.
 - The same prelude refuses the Node I/O modules outside yolo, exactly as docs/edgejs-engine.md describes for the native route (it is a policy gate, not a sandbox). In the browser the Node `fs`, `net` and `child_process` modules are backed by thebird's workspace and network layers; fx treats them as untrusted for permission purposes and routes writes through verbs.
+- **Prelude route.** The request carries the prelude as text in `prelude`. The native runner (native/edgejs/fx_edge.cc, `WritePrelude`) writes it to a file and loads it with `--require`, so it runs as a CommonJS preload before the main script. The browser driver runs it with `vm.runInThisContext`, a script in the global scope. The two scopes differ: a top-level `var` or `function` in the prelude is module-local on native and global in the browser. So the prelude installs every global by assignment to `globalThis`, and one text must run on both routes.
 - One environment per run: each edge `Run*` call re-bootstraps Node, so every `fx_js_run` creates a fresh environment on the shared engine and frees it afterwards. This costs a Node bootstrap per call; thebird reports the warm figure. It does not create a second engine.
 - The console sink, the deadline (a page timer that interrupts the environment) and `process.exit` are the prelude's, so the report is identical on both routes. The parity suite and freddie's conformance suite are the equivalence test between them.
 
