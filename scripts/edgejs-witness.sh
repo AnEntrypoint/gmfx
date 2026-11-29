@@ -39,5 +39,9 @@ for case_file in native/edgejs/patch-cases/*.js; do
   esac
   check "patch case $(basename "$case_file")" "$got" pass
 done
+FRED_OUT=$("$FX" freddie --js-root native/edgejs/freddie-root demo a b 2>&1)
+check "freddie: fx: specifier resolves in a js-root graph" "$(printf '%s' "$FRED_OUT" | grep -o 'FRED_HOST object')" 'FRED_HOST object'
+check "freddie: relative import in the js-root graph" "$(printf '%s' "$FRED_OUT" | grep -o 'FRED_LABEL ok')" 'FRED_LABEL ok'
+check "freddie: profile and arguments reach process.argv" "$(printf '%s' "$FRED_OUT" | grep -o 'FRED_ARGV \["demo","a","b"\]')" 'FRED_ARGV ["demo","a","b"]'
 echo "SAFE_MODE not tested: it runs edgejs under Wasmer, and this native quickjs build has EDGE_QUICKJS_WEBASSEMBLY off"
 echo "EDGE_DONE $fails"

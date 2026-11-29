@@ -65,6 +65,47 @@ extern fn fx_runcode_execute_edge(
     out_exit_code: *c_int,
 ) c_int;
 
+extern fn fx_edge_run_entry(
+    prelude: [*:0]const u8,
+    verbs: [*:0]const u8,
+    root: [*:0]const u8,
+    entry: [*:0]const u8,
+    script_argc: c_int,
+    script_argv: [*]const [*:0]const u8,
+    context: ?*anyopaque,
+    call: *const fn (?*anyopaque, [*:0]const u8, [*:0]const u8, c_ulonglong) callconv(.c) ?[*:0]u8,
+    sink: *const fn (?*anyopaque, [*]const u8, usize) callconv(.c) void,
+    embedded: *const fn (?*anyopaque, [*:0]const u8, *usize) callconv(.c) ?[*]const u8,
+) c_int;
+
+pub fn runEntry(alloc: std.mem.Allocator, root: []const u8, entry: []const u8, script_args: []const []const u8, verbs: Verbs) !u8 {
+    if (comptime !build_options.edgejs) return error.NoJavaScriptEngine;
+    var session: Session = .{ .alloc = alloc, .verbs = verbs, .root = root };
+    defer session.console.deinit(alloc);
+    defer session.journal_text.deinit(alloc);
+    const catalog = try dupeZ(alloc, verbs.catalog);
+    defer alloc.free(catalog);
+    const root_z = try dupeZ(alloc, root);
+    defer alloc.free(root_z);
+    const entry_z = try dupeZ(alloc, entry);
+    defer alloc.free(entry_z);
+    var owned: std.ArrayList([:0]u8) = .empty;
+    defer {
+        for (owned.items) |item| alloc.free(item);
+        owned.deinit(alloc);
+    }
+    var argv: std.ArrayList([*:0]const u8) = .empty;
+    defer argv.deinit(alloc);
+    for (script_args) |arg| {
+        const copy = try dupeZ(alloc, arg);
+        try owned.append(alloc, copy);
+        try argv.append(alloc, copy.ptr);
+    }
+    const host: Host = .{ .context = @ptrCast(&session), .call = callHost, .sink = sinkText, .embedded = embeddedSource };
+    const code = fx_edge_run_entry(edge_prelude, catalog.ptr, root_z.ptr, entry_z.ptr, @intCast(argv.items.len), argv.items.ptr, host.context, host.call, host.sink, host.embedded);
+    return @intCast(code & 0xff);
+}
+
 var wasm_sessions: [16]?*Session = @splat(null);
 var wasm_pending_reply: ?[]u8 = null;
 

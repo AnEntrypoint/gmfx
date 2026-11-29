@@ -56,6 +56,7 @@ struct FxRunHost {
   char* value;
   char* error;
   int exit_code;
+  int main_entry;
 };
 
 static FxRunHost* run_host = nullptr;
@@ -159,6 +160,9 @@ static bool InstallRunHost(napi_env env, const FxRunHost& host) {
   napi_value deny = nullptr;
   napi_get_boolean(env, host.deny_node_io != 0, &deny);
   napi_set_named_property(env, object, "denyNodeIo", deny);
+  napi_value main_entry = nullptr;
+  napi_get_boolean(env, host.main_entry != 0, &main_entry);
+  napi_set_named_property(env, object, "mainEntry", main_entry);
   return napi_set_named_property(env, global, "fxHost", object) == napi_ok;
 }
 
@@ -175,7 +179,7 @@ extern "C" int fx_runcode_execute_edge(const char* prelude, const char* bootstra
   *out_exit_code = -1;
   const std::string bootstrap_text(bootstrap, bootstrap_length);
   const std::string source_text(source, source_length);
-  FxRunHost host{bootstrap_text.c_str(), verbs_json, root, source_text.c_str(), source_name, is_module, budget_ms, deny_node_io, NowMs(), context, call, sink, embedded, nullptr, nullptr, -1};
+  FxRunHost host{bootstrap_text.c_str(), verbs_json, root, source_text.c_str(), source_name, is_module, budget_ms, deny_node_io, NowMs(), context, call, sink, embedded, nullptr, nullptr, -1, 0};
   run_host = &host;
   char name[] = "fx";
   char* argv[] = {name, nullptr};
@@ -226,13 +230,18 @@ extern "C" int fx_runcode_execute_edge(const char* prelude, const char* bootstra
   return status;
 }
 
-extern "C" int fx_edge_run_main(int argc, char** argv, const char* script) {
-  uv_setup_args(argc, argv);
+extern "C" int fx_edge_run_entry(const char* prelude, const char* verbs_json, const char* root, const char* entry,
+                                    int script_argc, const char* const* script_argv, void* context,
+                                    char* (*call)(void*, const char*, const char*, unsigned long long),
+                                    void (*sink)(void*, const char*, size_t),
+                                    const char* (*embedded)(void*, const char*, size_t*)) {
+  FxRunHost host{"", verbs_json, root, "", entry, 0, 0ULL, 0, NowMs(), context, call, sink, embedded, nullptr, nullptr, -1, 1};
+  run_host = &host;
+  char name[] = "fx";
+  char* argv[] = {name, nullptr};
+  uv_setup_args(1, argv);
   EdgeInitializeCliProcess();
   std::string error;
-  const std::vector<std::string> exec_argv;
-  std::vector<std::string> script_argv;
-  for (int index = 2; index < argc; index += 1) script_argv.emplace_back(argv[index]);
   unofficial_napi_env_create_options create_options{};
   EdgeInitializeNapiEnvCreateOptions(&create_options);
   unofficial_napi_runtime_options runtime_options{};
@@ -240,15 +249,24 @@ extern "C" int fx_edge_run_main(int argc, char** argv, const char* script) {
   runtime_options.version = UNOFFICIAL_NAPI_RUNTIME_OPTIONS_VERSION;
   napi_env env = nullptr;
   unofficial_napi_env_owner owner = nullptr;
+  const std::vector<std::string> exec_argv;
+  std::vector<std::string> script_args;
+  for (int index = 0; index < script_argc; index += 1) script_args.emplace_back(script_argv[index]);
   int code = 1;
   if (EdgeInitializeOpenSslForExecArgv(exec_argv, false, &error) &&
       unofficial_napi_configure_runtime(&runtime_options) == napi_ok &&
       unofficial_napi_create_env(8, &create_options, &env, &owner) == napi_ok &&
-      EdgeAttachEnvironmentForRuntime(env)) {
-    EdgeSetExecArgv(exec_argv);
-    EdgeSetScriptArgv(script_argv);
-    EdgeSetCurrentScriptPath(script);
-    code = EdgeRunScriptFileWithLoop(env, script, &error, true);
+      EdgeAttachEnvironmentForRuntime(env) && InstallRunHost(env, host)) {
+    const std::string prelude_path = WritePrelude(prelude);
+    if (prelude_path.empty()) {
+      error = "fx could not stage the edge run prelude";
+    } else {
+      EdgeSetExecArgv({"--require", prelude_path});
+      EdgeSetScriptArgv(script_args);
+      EdgeSetCurrentScriptPath(entry);
+      code = EdgeRunScriptFileWithLoop(env, entry, &error, true);
+      unlink(prelude_path.c_str());
+    }
     EdgeEnvironmentRunCleanup(env);
     EdgeEnvironmentRunAtExitCallbacks(env);
     EdgeEnvironmentDetach(env);
@@ -256,6 +274,7 @@ extern "C" int fx_edge_run_main(int argc, char** argv, const char* script) {
     error = "fx could not start the edgejs runtime";
   }
   if (owner != nullptr) unofficial_napi_release_env(owner, nullptr);
+  run_host = nullptr;
   if (!error.empty()) std::fprintf(stderr, "%s\n", error.c_str());
   return code;
 }

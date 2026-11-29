@@ -26,8 +26,8 @@ const finish = (value, error, code) => {
 }
 const callHost = (name, args) => fx.call(name, args)
 const errorText = (reason) => (reason !== null && typeof reason === 'object' && typeof reason.stack === 'string' && reason.stack !== '' ? reason.stack : String(reason))
-const bootstrap = (0, eval)(fx.bootstrap)
-const [gm, requireFx, hostReady] = bootstrap(callHost, fx.verbs, (text) => fx.sink(text), fx.root)
+const bootstrap = fx.mainEntry ? null : (0, eval)(fx.bootstrap)
+const [gm, requireFx, hostReady] = bootstrap === null ? [] : bootstrap(callHost, fx.verbs, (text) => fx.sink(text), fx.root)
 const bodyUrl = pathToFileURL(fx.sourceName.startsWith('/') ? fx.sourceName : fx.root + '/' + fx.sourceName.replace(/[<>]/g, '_') + '.mjs').href
 const isVirtual = (specifier) => specifier.startsWith('fx:host') || specifier.startsWith('freddie:') || specifier.startsWith('tjs:')
 const isPath = (specifier) => specifier.startsWith('/') || specifier.startsWith('./') || specifier.startsWith('../')
@@ -66,7 +66,7 @@ nodeModule.registerHooks({
     return nextLoad(url, context)
   },
 })
-process.on('exit', (code) => {
+if (!fx.mainEntry) process.on('exit', (code) => {
   if (finished) return
   finish(undefined, code === 0 ? undefined : 'process.exit(' + code + ')', code & 255)
 })
@@ -78,13 +78,13 @@ const run = async () => {
   const text = JSON.stringify(result)
   finish(text === undefined ? 'null' : text, undefined, -1)
 }
-if (fx.budgetMs > 0) {
+if (!fx.mainEntry && fx.budgetMs > 0) {
   setTimeout(() => {
     finish(undefined, 'the body passed its JavaScript deadline of ' + fx.budgetMs + ' ms', -1)
     realExit(1)
   }, fx.budgetMs)
 }
-run().then(() => realExit(0), (reason) => {
+if (!fx.mainEntry) run().then(() => realExit(0), (reason) => {
   finish(undefined, errorText(reason), -1)
   realExit(1)
 })
