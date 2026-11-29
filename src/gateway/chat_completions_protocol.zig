@@ -999,7 +999,11 @@ pub fn consume_stream(alloc: Allocator, source: *std.Io.Reader, request: stream_
             error.StreamTooLarge => return if (event_limited) error.EventTooLarge else error.StreamTooLarge,
             else => return err,
         };
-        const chunk = data orelse return error.IncompleteStream;
+        const chunk = data orelse {
+            if (reducer.phase != .finished) return error.IncompleteStream;
+            _ = try reducer.accept("[DONE]", cancel_flag.load(.seq_cst));
+            return reducer.finish(cancel_flag.load(.seq_cst));
+        };
         const deltas = try reducer.accept(chunk, cancel_flag.load(.seq_cst));
         if (events) |sink| {
             for (deltas.reasoning) |delta| if (delta) |text| {
@@ -2327,9 +2331,15 @@ test "chat completions stream framing handles chunks trailers truncation and wir
         try std.testing.expectEqualStrings("hello", result.completed.completion.content.?);
         try std.testing.expectEqual(@as(?u64, 5), result.completed.completion.usage.input_tokens);
     }
-    for ([_][]const u8{ "", "data: [DONE]\n\n", "data: " ++ test_stop ++ "\n\n", "data: " ++ test_stop ++ "\n\ndata: [DONE]", "data: " ++ test_stop ++ "\n\ndata: [DONE]\n" }) |truncated| {
+    for ([_][]const u8{ "", "data: [DONE]\n\n", "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"he\"},\"finish_reason\":null}]}\n\n" }) |truncated| {
         var source = std.Io.Reader.fixed(truncated);
         try std.testing.expectError(error.IncompleteStream, consume_stream(alloc, &source, test_request(), .{}, null, &cancelled, null));
+    }
+    {
+        var source = std.Io.Reader.fixed("data: " ++ test_stop ++ "\n\n");
+        var result = try consume_stream(alloc, &source, test_request(), .{}, null, &cancelled, null);
+        defer result.deinit(alloc);
+        try std.testing.expectEqual(types.ProviderFinishReason.stop, result.completed.completion.finish_reason.?);
     }
     {
         var source = std.Io.Reader.fixed(text_utils.repeat(": comment\n", 20));
