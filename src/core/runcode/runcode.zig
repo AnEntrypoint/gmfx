@@ -78,7 +78,7 @@ extern fn fx_edge_run_entry(
     embedded: *const fn (?*anyopaque, [*:0]const u8, *usize) callconv(.c) ?[*]const u8,
 ) c_int;
 
-pub fn runEntry(alloc: std.mem.Allocator, root: []const u8, entry: []const u8, script_args: []const []const u8, verbs: Verbs) !u8 {
+pub fn runEntry(alloc: std.mem.Allocator, root: []const u8, entry: []const u8, entry_args: []const []const u8, verbs: Verbs) !u8 {
     if (comptime !build_options.edgejs) return error.NoJavaScriptEngine;
     var session: Session = .{ .alloc = alloc, .verbs = verbs, .root = root };
     defer session.console.deinit(alloc);
@@ -96,7 +96,7 @@ pub fn runEntry(alloc: std.mem.Allocator, root: []const u8, entry: []const u8, s
     }
     var argv: std.ArrayList([*:0]const u8) = .empty;
     defer argv.deinit(alloc);
-    for (script_args) |arg| {
+    for (entry_args) |arg| {
         const copy = try dupeZ(alloc, arg);
         try owned.append(alloc, copy);
         try argv.append(alloc, copy.ptr);
