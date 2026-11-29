@@ -590,6 +590,11 @@ fn discoverGccArchive(b: *std.Build, name: []const u8) []const u8 {
 fn linkEdgejs(b: *std.Build, exe: *std.Build.Step.Compile, dir: []const u8) void {
     const io = b.graph.io;
     exe.linkage = .dynamic;
+    exe.rdynamic = true;
+    var exported = std.mem.splitScalar(u8, @embedFile("native/edgejs/exported_symbols.txt"), '\n');
+    while (exported.next()) |symbol| {
+        if (symbol.len > 0) exe.forceUndefinedSymbol(symbol);
+    }
     var handle = std.Io.Dir.cwd().openDir(io, dir, .{ .iterate = true }) catch |err| std.process.fatal("could not open {s}: {t}", .{ dir, err });
     defer handle.close(io);
     var entries = handle.iterate();
