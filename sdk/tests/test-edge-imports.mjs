@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { edgeImports } from "../wasm-runtime.js";
 
@@ -152,4 +153,30 @@ test("a fx wasm without a verb allocator rejects verb calls with a named error",
   let handler = null;
   edgeImports({ attachVerbs: (fn) => { handler = fn; } }, () => instance, shim).attach();
   await assert.rejects(handler(1, "fs_read", "{}"), /no verb allocator/);
+});
+
+test("fx-core exports the verb allocator and a verb call reaches fx_verb_call in the real module", async () => {
+  const path = process.env.FX_CORE_WASM;
+  assert.ok(path, "FX_CORE_WASM names the fx-core build");
+  const module = await WebAssembly.compile(await readFile(path));
+  let instance = null;
+  const group = edgeImports(undefined, () => instance);
+  const imports = {};
+  for (const { module: moduleName, name, kind } of WebAssembly.Module.imports(module)) {
+    assert.equal(kind, "function", `import ${moduleName}.${name} is not a function`);
+    imports[moduleName] ??= {};
+    imports[moduleName][name] = () => 52;
+  }
+  Object.assign(imports.fx, group.imports);
+  instance = await WebAssembly.instantiate(module, imports);
+  const exports = instance.exports;
+  assert.equal(typeof exports.fx_verb_alloc, "function");
+  assert.equal(typeof exports.fx_verb_free, "function");
+  const ptr = exports.fx_verb_alloc(16);
+  assert.ok(ptr > 0, "fx_verb_alloc returns a pointer");
+  new Uint8Array(exports.memory.buffer, ptr, 16).fill(7);
+  exports.fx_verb_free(ptr, 16);
+  let handler = null;
+  edgeImports({ attachVerbs: (fn) => { handler = fn; } }, () => instance).attach();
+  await assert.rejects(handler(4096, "fs_read", "{}"), /fx_verb_call failed with -1/);
 });

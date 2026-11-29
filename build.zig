@@ -490,7 +490,7 @@ fn addWasmArtifact(
         }),
     });
     if (surface == .core) wasm_exe.stack_size = 1024 * 1024;
-    if (surface == .term) wasm_exe.rdynamic = true;
+    wasm_exe.rdynamic = true;
     wasm_exe.root_module.addImport("build_options", wasm_options.createModule());
     _ = addSessionManager(b, wasm_exe.root_module, wasm_target, .small, true, &.{});
 
