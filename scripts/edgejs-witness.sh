@@ -20,14 +20,14 @@ echo "RC edge_build = $rc"; grep -a 'error' "$P/build.out" | head -8 | cut -c1-2
 FX=$P/prefix/bin/fx
 echo "SIZE before=$(stat -c %s "$BASE") after=$(stat -c %s "$FX")"
 printf '%s\n' "console.log(fxHost.call('fs_write', JSON.stringify({ path: '$P/js/verb.txt', base64: 'd3JpdHRlbg==' })))" > "$P/js/verb.mjs"
-printf '%s\n' "import('node:child_process').then((m) => console.log('child_process loaded ' + typeof m.spawnSync), (e) => console.log(e.message))" > "$P/js/spawn.mjs"
-printf '%s\n' "import('node:fs').then((m) => { m.writeFileSync('$P/js/fs.txt', 'node'); console.log('fs wrote') }, (e) => console.log(e.message))" > "$P/js/fs.mjs"
-run() { timeout 120 "$FX" run-code --engine edge --file "$1" --permission-mode "$2" 2>&1 | tail -1; }
+printf '%s\n' "try { const m = await import('node:child_process'); const r = m.spawnSync('true'); console.log('spawn ran ' + r.status) } catch (e) { console.log('refused: ' + e.message) }" > "$P/js/spawn.mjs"
+printf '%s\n' "try { const m = await import('node:fs'); m.writeFileSync('$P/js/fs.txt', 'node'); console.log('fs wrote') } catch (e) { console.log(e.message) }" > "$P/js/fs.mjs"
+run() { timeout 120 "$FX" run-code --file "$1" --permission-mode "$2" 2>&1 | tail -1; }
 check "verb fs_write refused by the Zig gate in ask" "$(run "$P/js/verb.mjs" ask | grep -o EFX_PERMISSION_DENIED)" EFX_PERMISSION_DENIED
 check "red: the same verb is admitted in yolo" "$(run "$P/js/verb.mjs" yolo | grep -o '"ok":true')" '"ok":true'
-check "allowlist: node:child_process refused in ask" "$(run "$P/js/spawn.mjs" ask | grep -o 'refused by the fx permission gate')" 'refused by the fx permission gate'
-check "red: node:child_process loads in yolo" "$(run "$P/js/spawn.mjs" yolo)" 'child_process loaded function'
-check "routing: node:fs refused in ask, so writes go through fxHost verbs" "$(run "$P/js/fs.mjs" ask | grep -o 'refused by the fx permission gate')" 'refused by the fx permission gate'
-check "red: node:fs writes in yolo" "$(run "$P/js/fs.mjs" yolo)" 'fs wrote'
+check "allowlist: a spawn in ask is refused at the call by the permission gate" "$(run "$P/js/spawn.mjs" ask | grep -o tool_permission_denied)" tool_permission_denied
+check "red: a spawn in yolo runs" "$(run "$P/js/spawn.mjs" yolo | grep -o 'spawn ran 0')" 'spawn ran 0'
+check "routing: a node:fs write in ask is refused by the write tool, so writes go through the gated verb" "$(run "$P/js/fs.mjs" ask | grep -o tool_permission_denied)" tool_permission_denied
+check "red: node:fs writes in yolo" "$(run "$P/js/fs.mjs" yolo | grep -o 'fs wrote')" 'fs wrote'
 echo "SAFE_MODE not tested: it runs edgejs under Wasmer, and this native quickjs build has EDGE_QUICKJS_WEBASSEMBLY off"
 echo "EDGE_DONE $fails"
