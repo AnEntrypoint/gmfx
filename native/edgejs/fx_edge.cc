@@ -83,7 +83,7 @@ static napi_value RunHostCall(napi_env env, napi_callback_info info) {
   const std::string name = Utf8(env, argv[0]);
   const std::string args = Utf8(env, argv[1]);
   const unsigned long long elapsed = NowMs() - run_host->started_ms;
-  const unsigned long long remaining = run_host->budget_ms > elapsed ? run_host->budget_ms - elapsed : 0;
+  const unsigned long long remaining = run_host->budget_ms == kNoDeadlineMs ? kNoDeadlineMs : run_host->budget_ms > elapsed ? run_host->budget_ms - elapsed : 0;
   char* reply = run_host->call(run_host->context, name.c_str(), args.c_str(), remaining);
   napi_value out = nullptr;
   napi_create_string_utf8(env, reply != nullptr ? reply : "", NAPI_AUTO_LENGTH, &out);
@@ -230,7 +230,7 @@ extern "C" int fx_runcode_execute_edge(const char* prelude, const char* bootstra
   return status;
 }
 
-constexpr unsigned long long kEntryBudgetMs = 24ULL * 60 * 60 * 1000;
+constexpr unsigned long long kNoDeadlineMs = ~0ULL;
 
 extern "C" int fx_edge_run_entry(const char* prelude, const char* bootstrap, size_t bootstrap_length, const char* verbs_json, const char* root, const char* entry,
                                     int script_argc, const char* const* script_argv, void* context,
@@ -238,7 +238,7 @@ extern "C" int fx_edge_run_entry(const char* prelude, const char* bootstrap, siz
                                     void (*sink)(void*, const char*, size_t),
                                     const char* (*embedded)(void*, const char*, size_t*)) {
   const std::string bootstrap_text(bootstrap, bootstrap_length);
-  FxRunHost host{bootstrap_text.c_str(), verbs_json, root, "", entry, 0, kEntryBudgetMs, 0, NowMs(), context, call, sink, embedded, nullptr, nullptr, -1, 1};
+  FxRunHost host{bootstrap_text.c_str(), verbs_json, root, "", entry, 0, kNoDeadlineMs, 0, NowMs(), context, call, sink, embedded, nullptr, nullptr, -1, 1};
   run_host = &host;
   char name[] = "fx";
   char* argv[] = {name, nullptr};

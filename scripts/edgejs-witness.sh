@@ -45,5 +45,12 @@ check "freddie: relative import in the js-root graph" "$(printf '%s' "$FRED_OUT"
 check "freddie: profile and arguments reach process.argv" "$(printf '%s' "$FRED_OUT" | grep -o 'FRED_ARGV \["demo","a","b"\]')" 'FRED_ARGV ["demo","a","b"]'
 NB_OUT=$("$FX" freddie --js-root native/edgejs/freddie-repro/node-builtin-import demo 2>&1)
 check "freddie: node: built-ins as the first imports of an entry (freddie's repro)" "$(printf '%s' "$NB_OUT" | grep -o 'NODE_BUILTINS function object')" 'NODE_BUILTINS function object'
+DL_OUT=$("$FX" freddie --js-root native/edgejs/freddie-repro/deadline demo 2>&1)
+check "freddie entry: a host call at module load runs with no body deadline (freddie's deadline repro)" "$(printf '%s' "$DL_OUT" | grep -c 'READ true')" 1
+check "freddie entry: the host call is not refused as past a deadline" "$(printf '%s' "$DL_OUT" | grep -c 'passed its JavaScript deadline')" 0
+if [ -f /workspace/freddie/apps/cli/src/bin.js ]; then
+  DC_OUT=$("$FX" freddie --js-root /workspace/freddie headless --dump-config 2>&1)
+  check "freddie headless --dump-config runs past its process.argv host call" "$(printf '%s' "$DC_OUT" | grep -c 'passed its JavaScript deadline')" 0
+fi
 echo "SAFE_MODE not tested: it runs edgejs under Wasmer, and this native quickjs build has EDGE_QUICKJS_WEBASSEMBLY off"
 echo "EDGE_DONE $fails"

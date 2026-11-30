@@ -11,6 +11,7 @@ const wasm_js = @import("wasm_js.zig");
 const bootstrap: []const u8 = @embedFile("runcode_bootstrap.js");
 
 pub const default_deadline_ms: u64 = 120_000;
+pub const no_deadline_ms: u64 = std.math.maxInt(u64);
 const max_console_lines: usize = 200;
 const max_console_line_bytes: usize = 512;
 const max_console_bytes: usize = 8 * 1024;
@@ -319,6 +320,7 @@ fn readTextReply(alloc: std.mem.Allocator, root: []const u8, args_json: []const 
 }
 
 fn clampTimeout(alloc: std.mem.Allocator, name: []const u8, args_json: []const u8, remaining_ms: u64) ![]u8 {
+    if (remaining_ms == no_deadline_ms) return alloc.dupe(u8, args_json);
     const seconds_key: ?[]const u8 = if (std.mem.eql(u8, name, "Bash")) "timeout" else null;
     const ms_key: ?[]const u8 = if (std.mem.eql(u8, name, "run_command")) "timeout_ms" else null;
     if (seconds_key == null and ms_key == null) return alloc.dupe(u8, args_json);
