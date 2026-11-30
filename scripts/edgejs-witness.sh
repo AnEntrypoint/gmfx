@@ -52,5 +52,7 @@ if [ -f /workspace/freddie/apps/cli/src/bin.js ]; then
   DC_OUT=$("$FX" freddie --js-root /workspace/freddie headless --dump-config 2>&1)
   check "freddie headless --dump-config runs past its process.argv host call" "$(printf '%s' "$DC_OUT" | grep -c 'passed its JavaScript deadline')" 0
 fi
+PA_OUT=$("$FX" freddie --js-root native/edgejs/freddie-repro/process-module demo a 2>&1)
+check "freddie: the process_info argv carries the profile and arguments" "$(printf '%s' "$PA_OUT" | grep -o 'PROCESS_ARGV \["demo","a"\]')" 'PROCESS_ARGV ["demo","a"]'
 echo "SAFE_MODE not tested: it runs edgejs under Wasmer, and this native quickjs build has EDGE_QUICKJS_WEBASSEMBLY off"
 echo "EDGE_DONE $fails"

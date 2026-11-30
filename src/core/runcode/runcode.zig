@@ -83,6 +83,7 @@ extern fn fx_edge_run_entry(
 
 pub fn runEntry(alloc: std.mem.Allocator, root: []const u8, entry: []const u8, entry_args: []const []const u8, verbs: Verbs) !u8 {
     if (comptime !build_options.edgejs) return error.NoJavaScriptEngine;
+    try script_args.set(alloc, entry, entry_args);
     var session: Session = .{ .alloc = alloc, .verbs = verbs, .root = root };
     defer session.console.deinit(alloc);
     defer session.journal_text.deinit(alloc);
