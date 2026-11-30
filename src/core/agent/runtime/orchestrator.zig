@@ -8514,13 +8514,20 @@ fn processQueuedPromptLoop(
                 if (!cancel_requested) noteSettledCall(deps, finalization, &held_live_call, stream_ctx.raw_text.items.len > 0, model_call_record.ofError(job.provider.label(), gateway_model, .turn, gateway_wait_started_ms, thrown_at_ms, false, err));
                 const consumed_attempts = (request_recovery.attempt() - 1) +
                     @as(usize, @intFromBool(gateway_attempt_evidence.provider_admitted));
+                var stream_ended_early = false;
                 const network_failure = if (gateway_attempt_evidence.network_failure) |evidence| blk: {
                     if (evidence.cause == .unreadable_reply and request_recovery.unreadableReplyEndsRequest()) {
                         debug_trace.logf("recovery", "unreadable reply limit reached, ending the turn err={s}", .{@errorName(err)});
                         break :blk null;
                     }
                     if (evidence.cause == .response_incomplete and request_recovery.incompleteReplyEndsRequest()) {
+                        stream_ended_early = true;
                         debug_trace.logf("recovery", "incomplete reply limit reached, ending the turn err={s}", .{@errorName(err)});
+                        break :blk null;
+                    }
+                    if (evidence.cause == .transport_interrupted and request_recovery.transportReplyEndsRequest()) {
+                        stream_ended_early = true;
+                        debug_trace.logf("recovery", "transport interruption limit reached, ending the turn err={s}", .{@errorName(err)});
                         break :blk null;
                     }
                     break :blk evidence;
@@ -8532,8 +8539,7 @@ fn processQueuedPromptLoop(
                         .connectivity_lost => .connectivity_lost,
                         .stream_stalled => .provider_stream_timeout,
                     }
-                else
-                    recovery_cause;
+                else if (stream_ended_early) .response_interrupted else recovery_cause;
                 const failure_diagnostic = types.ModelFailureDiagnostic.init(@errorName(err));
                 const failure_tool_evidence = effectiveRecoveryToolEvidence(
                     preserved_tool_evidence,

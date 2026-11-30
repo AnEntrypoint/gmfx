@@ -29,6 +29,7 @@ pub fn failureKind(cause: types.ModelRecoveryCause) ?Failure.Kind {
 
 const max_unreadable_replies = 3;
 const max_incomplete_replies = 6;
+const max_transport_replies = 6;
 
 pub const RequestRecovery = struct {
     deps: *const runtime_deps.AgentRuntimeDeps,
@@ -38,6 +39,7 @@ pub const RequestRecovery = struct {
     ticker_enabled: bool = !builtin.is_test,
     unreadable_replies: u8 = 0,
     incomplete_replies: u8 = 0,
+    transport_replies: u8 = 0,
     registry_node: std.DoublyLinkedList.Node = .{},
     registered: bool = false,
 
@@ -245,6 +247,11 @@ pub const RequestRecovery = struct {
     pub fn incompleteReplyEndsRequest(self: *RequestRecovery) bool {
         self.incomplete_replies +|= 1;
         return self.incomplete_replies >= max_incomplete_replies;
+    }
+
+    pub fn transportReplyEndsRequest(self: *RequestRecovery) bool {
+        self.transport_replies +|= 1;
+        return self.transport_replies >= max_transport_replies;
     }
 
     pub fn attempt(self: *RequestRecovery) u16 {
