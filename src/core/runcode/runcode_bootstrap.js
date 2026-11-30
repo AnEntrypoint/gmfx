@@ -72,7 +72,9 @@
   const locate = (thrown, path, hasLines) => {
     const error = thrown !== null && typeof thrown === 'object' ? thrown : new Error(String(thrown));
     if (locatedErrors.has(error)) return error;
-    error.message = path + (hasLines ? sourceLine(error) : '') + ': ' + error.message;
+    const original = error.message;
+    error.message = path + (hasLines ? sourceLine(error) : '') + ': ' + original;
+    if (typeof error.stack === 'string' && original !== '') error.stack = error.stack.replace(original, error.message);
     locatedErrors.add(error);
     return error;
   };
