@@ -2044,11 +2044,22 @@ const loadModule = (path) => {
   new Function('module', 'exports', 'require', readText(path))(record, record.exports, createRequire(path))
   return record.exports
 }
+const packageResolve = (dir, request) => {
+  if (request.startsWith('.') || request.startsWith('/')) return resolveFrom(dir, request)
+  for (let current = dir; ; current = current.slice(0, current.lastIndexOf('/'))) {
+    const candidate = current + '/node_modules/' + request
+    if (fs.existsSync(candidate)) return candidate
+    if (current === '') break
+  }
+  throw coded('MODULE_NOT_FOUND', "Cannot find module '" + request + "'")
+}
 const createRequire = (filename) => {
   const text = String(filename.href ?? filename)
   const local = decodeURIComponent(text.startsWith('file://') ? text.slice(7) : text)
   const dir = local.slice(0, local.lastIndexOf('/'))
-  return (request) => loadModule(resolveFrom(dir, String(request)))
+  const require = (request) => loadModule(resolveFrom(dir, String(request)))
+  require.resolve = (request) => packageResolve(dir, String(request))
+  return require
 }
 const moduleApi = { createRequire, stripTypeScriptTypes: fail('module.stripTypeScriptTypes') }
 
