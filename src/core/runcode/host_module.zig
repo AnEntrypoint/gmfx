@@ -142,9 +142,9 @@ test "node:fs and fs resolve to the same fx:host module" {
 test "an unknown node: name is the named not-provided error and an unknown bare name falls through to packages" {
     try std.testing.expectError(error.ModuleNotProvided, target("node:no_such_module"));
     try std.testing.expectEqual(@as(?[]const u8, null), try target("no_such_package"));
-    const text = try resolve.reply(std.testing.allocator, "import\n/nowhere/entry.js\nnode:inspector");
+    const text = try resolve.reply(std.testing.allocator, "import\n/nowhere/entry.js\nnode:no_such_module");
     defer std.testing.allocator.free(text);
-    try std.testing.expectEqualStrings("!'node:inspector' is not provided by fx:host yet; it is on the gap list in docs/host-interface.md", text);
+    try std.testing.expectEqualStrings("!'node:no_such_module' is not provided by fx:host yet; it is on the gap list in docs/host-interface.md", text);
 }
 
 test "the alias table and the fx:host module list agree" {
@@ -160,6 +160,6 @@ test "the alias table and the fx:host module list agree" {
         defer std.testing.allocator.free(member);
         try std.testing.expect(std.mem.indexOf(u8, runtime_object, member) != null);
     }
-    try std.testing.expectEqual(@as(?[]const u8, null), source("fx:host/inspector"));
+    try std.testing.expect(source("fx:host/inspector") != null);
     try std.testing.expect(source(specifier) != null);
 }

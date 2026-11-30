@@ -22,5 +22,5 @@ pub fn blankShebang(text: []u8) void {
 test "a shebang line becomes a line comment without moving later lines" {
     var text = "#!/usr/bin/env node\nconst a = 1\n".*;
     blankShebang(&text);
-    try std.testing.expectEqualStrings("//usr/bin/env node\nconst a = 1\n", &text);
+    try std.testing.expectEqualStrings("///usr/bin/env node\nconst a = 1\n", &text);
 }
