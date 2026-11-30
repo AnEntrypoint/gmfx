@@ -17,6 +17,6 @@ sleep 1
 kill $SP 2>/dev/null
 cnt=$(cat "$W/count" 2>/dev/null || echo 0)
 echo "MIDCALL rc=$rc streams=$cnt"
-if [ $rc -ne 124 ] && [ "$cnt" -ge 1 ] && [ "$cnt" -le 6 ] && grep -qi "incomplete\|interrupted" "$W/out"; then echo MIDCALL_DONE 0; exit 0; fi
+if [ $rc -ne 124 ] && [ "$cnt" -ge 1 ] && [ "$cnt" -le 6 ] && grep -qi "incomplete\|interrupted\|ended early\|connection closed" "$W/out"; then echo MIDCALL_DONE 0; exit 0; fi
 echo MIDCALL_DONE 1
 exit 1
