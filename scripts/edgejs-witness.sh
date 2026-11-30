@@ -35,7 +35,7 @@ for case_file in native/edgejs/patch-cases/*.js; do
   n=$(basename "$case_file")
   mkdir -p "$P/patchroot/$n/apps/cli/src"
   cp "$case_file" "$P/patchroot/$n/apps/cli/src/bin.js"
-  out=$("$FX" freddie --js-root "$P/patchroot/$n" demo 2>&1); rc=$?
+  out=$("$FX" freddie --permission-mode yolo --js-root "$P/patchroot/$n" demo 2>&1); rc=$?
   if [ $rc -eq 0 ] && ! printf '%s\n' "$out" | grep -q '^FAIL '; then got=pass; else got=fail; fi
   check "patch case $n (freddie entry, real edge builtins)" "$got" pass
 done

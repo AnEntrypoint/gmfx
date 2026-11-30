@@ -406,6 +406,7 @@ pub fn resolveFreddieRoot(alloc: std.mem.Allocator, flag: ?[]const u8, env_root:
 
 pub fn freddieCli(alloc: std.mem.Allocator, args: []const []const u8, ctx_base: tool_dispatch.DispatchContext, registry: tool_dispatch.Registry) !u8 {
     var js_root: ?[]const u8 = null;
+    var permission_text: ?[]const u8 = null;
     var index: usize = 0;
     while (index < args.len) : (index += 1) {
         if (std.mem.eql(u8, args[index], "--js-root") and index + 1 < args.len) {
@@ -413,6 +414,7 @@ pub fn freddieCli(alloc: std.mem.Allocator, args: []const []const u8, ctx_base: 
             js_root = args[index];
         } else if (std.mem.eql(u8, args[index], "--permission-mode") and index + 1 < args.len) {
             index += 1;
+            permission_text = args[index];
         } else break;
     }
     if (index >= args.len) {
@@ -431,6 +433,7 @@ pub fn freddieCli(alloc: std.mem.Allocator, args: []const []const u8, ctx_base: 
         return 2;
     }
     var ctx = ctx_base;
+    if (permission_text) |text| ctx.permission_mode = std.meta.stringToEnum(@TypeOf(ctx.permission_mode), text) orelse return error.UsageRunCode;
     var managed = managed_execution.Runtime.init(alloc);
     defer managed.deinit();
     ctx.managed_executions = &managed;
