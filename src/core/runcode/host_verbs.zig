@@ -1,4 +1,5 @@
 const std = @import("std");
+const build_options = @import("build_options");
 const url_policy = @import("../../tools/web/url_policy.zig");
 const http_fetch = @import("../../tools/web/http_fetch.zig");
 const net_serve = @import("net_serve.zig");
@@ -324,6 +325,30 @@ pub const verbs = [_]Verb{
         },
     },
     .{
+        .name = "fs_sync",
+        .description = "Flush a file's data to disk (fsync).",
+        .input_schema = .{
+            .properties = &.{.{ .name = "path", .json_type = .string }},
+            .required = &.{"path"},
+        },
+    },
+    .{
+        .name = "zstd_compress",
+        .description = "Compress base64 bytes as one zstd frame; returns base64. Needs the edge build.",
+        .input_schema = .{
+            .properties = &.{.{ .name = "base64", .json_type = .string }},
+            .required = &.{"base64"},
+        },
+    },
+    .{
+        .name = "zstd_decompress",
+        .description = "Decompress base64 zstd frames that state their size; returns base64. Needs the edge build.",
+        .input_schema = .{
+            .properties = &.{.{ .name = "base64", .json_type = .string }},
+            .required = &.{"base64"},
+        },
+    },
+    .{
         .name = "fs_stat",
         .description = "Report type, size, mode and mtimeMs of a path.",
         .input_schema = .{
@@ -607,6 +632,9 @@ fn unknownArgument(alloc: Allocator, name: []const u8, args: std.json.ObjectMap)
 fn dispatch(alloc: Allocator, name: []const u8, args: std.json.ObjectMap) anyerror![]u8 {
     if (std.mem.eql(u8, name, "process_info")) return processInfo(alloc);
     if (std.mem.eql(u8, name, "fs_exists")) return fsExists(alloc, args);
+    if (std.mem.eql(u8, name, "fs_sync")) return fsSync(alloc, args);
+    if (std.mem.eql(u8, name, "zstd_compress")) return zstdCompress(alloc, args);
+    if (std.mem.eql(u8, name, "zstd_decompress")) return zstdDecompress(alloc, args);
     if (std.mem.eql(u8, name, "fs_stat")) return fsStat(alloc, args);
     if (std.mem.eql(u8, name, "fs_read")) return fsRead(alloc, args);
     if (std.mem.eql(u8, name, "fs_write")) return fsWrite(alloc, args);
@@ -1406,6 +1434,73 @@ fn sqliteClose(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     const id = integerArg(args, "id") orelse return invalidField(alloc, "id", "an integer");
     const entry = sqlite_dbs.fetchRemove(id) orelse return encode(alloc, .{ .ok = false, .@"error" = "no such database" });
     sqlite_host.close(entry.value);
+    return encode(alloc, .{ .ok = true });
+}
+
+const zstd = if (build_options.edgejs) struct {
+    extern "c" fn ZSTD_compressBound(src_size: usize) usize;
+    extern "c" fn ZSTD_compress(dst: [*]u8, dst_capacity: usize, src: [*]const u8, src_size: usize, level: c_int) usize;
+    extern "c" fn ZSTD_decompress(dst: [*]u8, dst_capacity: usize, src: [*]const u8, src_size: usize) usize;
+    extern "c" fn ZSTD_getFrameContentSize(src: [*]const u8, src_size: usize) c_ulonglong;
+    extern "c" fn ZSTD_findFrameCompressedSize(src: [*]const u8, src_size: usize) usize;
+    extern "c" fn ZSTD_isError(code: usize) c_uint;
+} else struct {};
+
+fn decodedBase64Arg(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
+    const text = stringArg(args, "base64") orelse return error.InvalidBase64Argument;
+    const out = try alloc.alloc(u8, try std.base64.standard.Decoder.calcSizeForSlice(text));
+    errdefer alloc.free(out);
+    try std.base64.standard.Decoder.decode(out, text);
+    return out;
+}
+
+fn encodedBase64Reply(alloc: Allocator, bytes: []const u8) anyerror![]u8 {
+    const encoded = try alloc.alloc(u8, std.base64.standard.Encoder.calcSize(bytes.len));
+    defer alloc.free(encoded);
+    _ = std.base64.standard.Encoder.encode(encoded, bytes);
+    return encode(alloc, .{ .ok = true, .base64 = encoded });
+}
+
+fn zstdCompress(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
+    if (comptime !build_options.edgejs) return error.ZstdNeedsEdgeBuild;
+    const input = try decodedBase64Arg(alloc, args);
+    defer alloc.free(input);
+    const capacity = zstd.ZSTD_compressBound(input.len);
+    const out = try alloc.alloc(u8, capacity);
+    defer alloc.free(out);
+    const written = zstd.ZSTD_compress(out.ptr, capacity, input.ptr, input.len, 3);
+    if (zstd.ZSTD_isError(written) != 0) return error.ZstdCompressFailed;
+    return encodedBase64Reply(alloc, out[0..written]);
+}
+
+fn zstdDecompress(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
+    if (comptime !build_options.edgejs) return error.ZstdNeedsEdgeBuild;
+    const input = try decodedBase64Arg(alloc, args);
+    defer alloc.free(input);
+    var output: std.ArrayList(u8) = .empty;
+    defer output.deinit(alloc);
+    var offset: usize = 0;
+    while (offset < input.len) {
+        const frame = input[offset..];
+        const frame_size = zstd.ZSTD_findFrameCompressedSize(frame.ptr, frame.len);
+        if (zstd.ZSTD_isError(frame_size) != 0) return error.ZstdDecompressFailed;
+        const content = zstd.ZSTD_getFrameContentSize(frame.ptr, frame_size);
+        if (content >= std.math.maxInt(c_ulonglong) - 1) return error.ZstdUnknownContentSize;
+        const start = output.items.len;
+        try output.resize(alloc, start + @as(usize, @intCast(content)));
+        const written = zstd.ZSTD_decompress(output.items[start..].ptr, @intCast(content), frame.ptr, frame_size);
+        if (zstd.ZSTD_isError(written) != 0 or written != content) return error.ZstdDecompressFailed;
+        offset += frame_size;
+    }
+    return encodedBase64Reply(alloc, output.items);
+}
+
+fn fsSync(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
+    const path = stringArg(args, "path") orelse return invalidField(alloc, "path", "a string");
+    const io = io_mod.getIo();
+    var file = try std.Io.Dir.cwd().openFile(io, path, .{});
+    defer file.close(io);
+    try file.sync(io);
     return encode(alloc, .{ .ok = true });
 }
 

@@ -868,6 +868,7 @@ const openHandle = (value, flags) => {
     readFile: asAsync((options) => readFileSync(fd, options)),
     writeFile: asAsync((data, options) => writeFileSync(fd, data, options)),
     stat: asAsync(() => statOf(fd, true)),
+    sync: asAsync(() => host('fs_sync', { path: targetOf(fd) })),
     close: asAsync(() => closeSync(fd)),
   }
 }
@@ -2760,6 +2761,12 @@ class ZlibStream extends PassThrough {
   }
 }
 
+const zstdCompressBytes = (input) => decodeBase64(host('zstd_compress', { base64: encodeBase64(input) }).base64)
+const zstdDecompressBytes = (input) => decodeBase64(host('zstd_decompress', { base64: encodeBase64(input) }).base64)
+const zstdOptionsRefused = (options) => {
+  if (options !== undefined) throw zlibError('ERR_FX_ZSTD_OPTIONS', 'zlib zstd options are not supported yet')
+}
+
 const zlib = {
   createGzip: () => new ZlibStream(gzipBytes),
   createGunzip: () => new ZlibStream(gunzipBytes),
@@ -2776,9 +2783,16 @@ const zlib = {
   brotliCompress: fail('zlib.brotliCompress'),
   constants: {},
   createZstdDecompress: fail('zlib.createZstdDecompress'),
-  zstdCompress: fail('zlib.zstdCompress'),
-  zstdDecompress: fail('zlib.zstdDecompress'),
-  zstdDecompressSync: fail('zlib.zstdDecompressSync'),
+  zstdCompress: zlibAsync(zstdCompressBytes),
+  zstdCompressSync: (data, options) => {
+    zstdOptionsRefused(options)
+    return wrapBytes(zstdCompressBytes(asInput(data)))
+  },
+  zstdDecompress: zlibAsync(zstdDecompressBytes),
+  zstdDecompressSync: (data, options) => {
+    zstdOptionsRefused(options)
+    return wrapBytes(zstdDecompressBytes(asInput(data)))
+  },
 }
 
 class InspectorSession {

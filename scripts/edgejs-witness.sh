@@ -70,5 +70,8 @@ if [ -f /workspace/freddie/apps/cli/test/fx-dumps.js ]; then
     check "freddie witness $FW (node absent from PATH)" "$FW_GOT" pass
   done
 fi
+ZS_OUT=$("$FX" freddie --js-root native/edgejs/freddie-repro/zstd-fsync demo 2>&1)
+check "freddie repro: zstd round trip through edge's libedge_zstd" "$(printf '%s' "$ZS_OUT" | grep -c 'ZSTD_RT true')" 1
+check "freddie repro: file handle sync() reaches fs_sync" "$(printf '%s' "$ZS_OUT" | grep -c 'FSYNC_OK')" 1
 echo "SAFE_MODE not tested: it runs edgejs under Wasmer, and this native quickjs build has EDGE_QUICKJS_WEBASSEMBLY off"
 echo "EDGE_DONE $fails"
