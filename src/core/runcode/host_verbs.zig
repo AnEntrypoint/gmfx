@@ -1268,9 +1268,17 @@ fn serveListen(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     return encode(alloc, .{ .ok = true, .id = id, .port = @as(i64, server.socket.address.getPort()) });
 }
 
+fn waitReadable(fd: std.posix.fd_t, wait_ms: i64) !bool {
+    var fds = [_]std.posix.pollfd{.{ .fd = fd, .events = std.posix.POLL.IN, .revents = 0 }};
+    return (try std.posix.poll(&fds, @intCast(@max(wait_ms, 0)))) > 0;
+}
+
 fn serveAccept(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     const id = integerArg(args, "id") orelse return invalidField(alloc, "id", "an integer");
     const server = servers.get(id) orelse return encode(alloc, .{ .ok = false, .@"error" = "no such server" });
+    if (integerArg(args, "wait_ms")) |wait| {
+        if (!try waitReadable(server.socket.handle, wait)) return encode(alloc, .{ .ok = true, .none = true });
+    }
     const conn = try net_serve.accept(serve_store, io_mod.getIo(), server);
     var request = net_serve.readRequest(serve_store, io_mod.getIo(), conn) catch |err| {
         conn.stream.close(io_mod.getIo());
@@ -1325,6 +1333,9 @@ fn wsCloseVerb(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
 fn wsRecv(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     const id = integerArg(args, "conn") orelse return invalidField(alloc, "conn", "an integer");
     const conn = serve_conns.get(id) orelse return encode(alloc, .{ .ok = false, .@"error" = "no such connection" });
+    if (integerArg(args, "wait_ms")) |wait| {
+        if (!try waitReadable(conn.stream.socket.handle, wait)) return encode(alloc, .{ .ok = true, .none = true });
+    }
     const frame = try net_serve.wsRecv(serve_store, io_mod.getIo(), conn);
     defer serve_store.free(frame.payload);
     return encode(alloc, .{ .ok = true, .opcode = @as(i64, frame.opcode), .body = frame.payload });

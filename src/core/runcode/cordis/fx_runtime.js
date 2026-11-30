@@ -2430,6 +2430,11 @@ const validateHeaderValue = (name, value) => {
 
 const createServer = (handler = () => {}) => {
   const listeners = new Map()
+  const emit = (name, ...args) => {
+    const handlers = listeners.get(name) ?? []
+    for (const listener of handlers) listener(...args)
+    return handlers.length > 0
+  }
   const server = {
     closed: false,
     id: 0,
@@ -2449,11 +2454,7 @@ const createServer = (handler = () => {}) => {
       listeners.set(name, (listeners.get(name) ?? []).filter((entry) => entry !== listener))
       return server
     },
-    emit(name, ...args) {
-      const handlers = listeners.get(name) ?? []
-      for (const handler of handlers) handler(...args)
-      return handlers.length > 0
-    },
+    emit,
     listen: (port = 0, bind = '127.0.0.1', callback) => {
       if (typeof bind === 'function') {
         callback = bind
@@ -2462,21 +2463,46 @@ const createServer = (handler = () => {}) => {
       const reply = host('serve_listen', { url: 'http://' + bind + '/', loopback: true, host: bind, port })
       server.id = reply.id
       server.port = reply.port
-      if (callback) callback()
-      server.emit('listening')
-      while (!server.closed) {
-        const request = host('serve_accept', { id: server.id })
-        const res = {
-          statusCode: 200,
-          setHeader: () => {},
-          writeHead: (code) => { res.statusCode = code },
-          end: (body = '') => host('serve_respond', { conn: request.conn, status: res.statusCode, body: String(body) }),
+      const pump = () => {
+        if (server.closed) return
+        let request
+        try {
+          request = host('serve_accept', { id: server.id, wait_ms: 25 })
+        } catch (error) {
+          emit('error', error)
+          setTimeout(pump, 10)
+          return
         }
-        handler({ method: request.method, url: request.path, body: request.body }, res)
+        if (request.none === true) {
+          setTimeout(pump, 0)
+          return
+        }
+        const req = { method: request.method, url: request.path, body: request.body, headers: {}, upgrade: request.upgrade === true }
+        if (req.upgrade) {
+          if (!emit('upgrade', req, { conn: request.conn }, '')) host('ws_close', { conn: request.conn })
+        } else {
+          const res = {
+            statusCode: 200,
+            setHeader: () => {},
+            writeHead: (code) => { res.statusCode = code },
+            end: (body = '') => host('serve_respond', { conn: request.conn, status: res.statusCode, body: String(body) }),
+          }
+          emit('request', req, res)
+          handler(req, res)
+        }
+        setTimeout(pump, 0)
       }
+      setTimeout(() => {
+        emit('listening')
+        if (typeof callback === 'function') callback()
+        pump()
+      }, 0)
       return server
     },
-    close: () => { server.closed = true },
+    close: (callback) => {
+      server.closed = true
+      if (typeof callback === 'function') setTimeout(callback, 0)
+    },
     address: () => ({ port: server.port, address: '127.0.0.1' }),
   }
   return server
@@ -3931,17 +3957,85 @@ const rollbackModule = async (path) => {
 
 const loaderModule = { reload: reloadModule, hotFor, watchGraph, current: currentModule, reloadCount: () => loaderState.reloads, rollback: rollbackModule }
 
+const websocketOf = (conn, onClose) => {
+  const listeners = new Map()
+  let open = true
+  const emit = (name, ...args) => {
+    for (const listener of listeners.get(name) ?? []) listener(...args)
+  }
+  const finish = () => {
+    if (!open) return
+    open = false
+    ws.readyState = 3
+    onClose?.(ws)
+    emit('close')
+  }
+  const ws = {
+    readyState: 1,
+    on(name, listener) {
+      listeners.set(name, [...(listeners.get(name) ?? []), listener])
+      return ws
+    },
+    send(text) {
+      if (!open) throw coded('ERR_FX_WEBSOCKET_CLOSED', 'websocket is not open')
+      host('ws_send', { conn, body: String(text) })
+    },
+    close() {
+      if (!open) return
+      host('ws_close', { conn })
+      finish()
+    },
+    terminate() {
+      ws.close()
+    },
+  }
+  const pump = () => {
+    if (!open) return
+    let frame
+    try {
+      frame = host('ws_recv', { conn, wait_ms: 25 })
+    } catch (error) {
+      emit('error', error)
+      finish()
+      return
+    }
+    if (frame.none === true) {
+      setTimeout(pump, 0)
+      return
+    }
+    if (frame.opcode === 8) {
+      finish()
+      return
+    }
+    if (frame.opcode === 1) emit('message', frame.body)
+    setTimeout(pump, 0)
+  }
+  setTimeout(pump, 0)
+  return ws
+}
+
 class WebSocketServer {
   constructor(options = {}) {
     this.options = options
     this.clients = new Set()
+    this.listeners = new Map()
   }
 
-  handleUpgrade() {
-    throw coded('ERR_FX_WEBSOCKET_UPGRADE', 'fx:host/ws cannot take over an http upgrade: upgrades do not reach the fx http server yet')
+  on(name, listener) {
+    this.listeners.set(name, [...(this.listeners.get(name) ?? []), listener])
+    return this
+  }
+
+  handleUpgrade(request, socket, head, callback) {
+    if (socket?.conn === undefined) throw coded('ERR_FX_WEBSOCKET_UPGRADE', 'fx:host/ws can only take over an upgrade the fx http server accepted')
+    const ws = websocketOf(socket.conn, (closed) => this.clients.delete(closed))
+    this.clients.add(ws)
+    callback(ws, request)
+    for (const listener of this.listeners.get('connection') ?? []) listener(ws, request)
   }
 
   close(callback) {
+    for (const ws of this.clients) ws.close()
     this.clients.clear()
     if (typeof callback === 'function') queueMicrotask(callback)
   }
