@@ -86,5 +86,9 @@ check "freddie repro: 20 watches on one directory hold one inotify instance (fds
 LB_OUT=$("$FX" freddie --permission-mode yolo --js-root native/edgejs/freddie-repro/loopback-refused demo 2>&1)
 check "loopback: a model-chosen loopback fetch is refused" "$(printf '%s' "$LB_OUT" | grep -c 'FETCH_REFUSED')" 1
 check "loopback: a model-chosen loopback fetch never reaches the target" "$(printf '%s' "$LB_OUT" | grep -c 'FETCH_OK')" 0
+WR_OUT=$("$FX" run-code --file native/edgejs/freddie-repro/watch-root/watch.mjs --permission-mode yolo 2>&1)
+check "watch: a path under /tmp arms" "$(printf '%s' "$WR_OUT" | grep -c 'tmp ok')" 1
+check "watch: a path whose parents do not exist fails instead of arming an ancestor" "$(printf '%s' "$WR_OUT" | grep -c 'missing parents missing err')" 1
+check "watch: / is refused" "$(printf '%s' "$WR_OUT" | grep -c 'root refused')" 1
 echo "SAFE_MODE not tested: it runs edgejs under Wasmer, and this native quickjs build has EDGE_QUICKJS_WEBASSEMBLY off"
 echo "EDGE_DONE $fails"

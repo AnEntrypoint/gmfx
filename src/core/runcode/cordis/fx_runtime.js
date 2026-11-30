@@ -866,7 +866,9 @@ const fs = {
   unlinkSync: (value) => host('fs_remove', { path: pathOf(value), recursive: false, force: false }),
   unwatchFile,
   watch: (path) => {
-    const id = host('watch_start', { path: String(path) }).id
+    const target = String(path)
+    if (target === '/') throw coded('EINVAL', "watch refused for '/': the whole filesystem is not watched")
+    const id = host('watch_start', { path: target }).id
     return {
       next: (timeout = 1000) => host('watch_poll', { id, timeout }).events,
       close: () => host('watch_close', { id }),
