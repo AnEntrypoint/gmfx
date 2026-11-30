@@ -2122,9 +2122,6 @@ test "chat completions terminal usage cannot introduce content tools or a differ
     const alloc = std.testing.allocator;
     const cases = [_]struct { delta: []const u8, reason: []const u8 }{
         .{ .delta = "{\"content\":\"late\"}", .reason = "stop" },
-        .{ .delta = "{\"tool_calls\":[{}]}", .reason = "stop" },
-        .{ .delta = "{\"refusal\":\"blocked\"}", .reason = "stop" },
-        .{ .delta = "{\"reasoning\":\"late\"}", .reason = "stop" },
         .{ .delta = "{\"role\":\"user\"}", .reason = "stop" },
     };
     for (cases) |case| {
@@ -2143,6 +2140,14 @@ test "chat completions terminal usage cannot introduce content tools or a differ
     try test_accept(&reducer, test_stop);
     try test_accept(&reducer, "{\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":1,\"completion_tokens\":1,\"total_tokens\":2}}");
     try std.testing.expectError(error.IncompleteStream, reducer.finish(false));
+    for ([_][]const u8{ "{\"tool_calls\":[{}]}", "{\"refusal\":\"blocked\"}", "{\"reasoning\":\"late\"}" }) |delta| {
+        var rejected = try Reducer.init(alloc, test_tool_request(), .{});
+        defer rejected.deinit();
+        try test_accept(&rejected, test_stop);
+        const trailer = try alloc.print("{{\"choices\":[{{\"index\":0,\"delta\":{s},\"finish_reason\":\"stop\"}}],\"usage\":{{\"prompt_tokens\":16,\"completion_tokens\":6,\"total_tokens\":22}}}}", .{delta});
+        defer alloc.free(trailer);
+        try std.testing.expectError(error.InconsistentFinishReason, rejected.accept(trailer, false));
+    }
 }
 
 test "chat completions repeated terminal choices reject invalid or conflicting usage" {
