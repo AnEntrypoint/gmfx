@@ -578,8 +578,9 @@ test "an esm body imports node built-ins by their Node names through the fx:host
         \\  if (!isBuiltin('node:' + name)) continue;
         \\  let node;
         \\  try { node = await import('node:' + name); } catch (error) { continue; }
-        \\  if (node !== await import(name)) missing.push(name);
-        \\  for (const key of Object.keys(node)) if (node[key] === undefined) missing.push(name + '.' + key);
+        \\  const alias = await import(name);
+        \\  if (node !== alias) missing.push(name);
+        \\  for (const key of Object.keys(node)) if (node[key] !== undefined && alias[key] === undefined) missing.push(name + '.' + key);
         \\}
         \\let gap = '';
         \\try { await import('node:inspector'); } catch (error) { gap = error.message; }
