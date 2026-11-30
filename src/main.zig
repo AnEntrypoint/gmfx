@@ -11,6 +11,23 @@ const signal_policy = @import("core/shared/signal_policy.zig");
 
 pub const version = "0.0.16";
 
+pub const panic = std.debug.FullPanic(fxPanic);
+
+fn fxPanic(msg: []const u8, first_trace_addr: ?usize) noreturn {
+    var buf: [256]u8 = undefined;
+    const head = std.fmt.bufPrint(&buf, "FX_PANIC {s} first={x}\n", .{ msg, first_trace_addr orelse 0 }) catch "FX_PANIC\n";
+    _ = std.c.write(2, head.ptr, head.len);
+    var fp = @frameAddress();
+    var depth: usize = 0;
+    while (depth < 64 and fp != 0 and fp % @alignOf(usize) == 0) : (depth += 1) {
+        const frame: *const [2]usize = @ptrFromInt(fp);
+        const line = std.fmt.bufPrint(&buf, "FX_PANIC ret={x}\n", .{frame[1]}) catch break;
+        _ = std.c.write(2, line.ptr, line.len);
+        fp = frame[0];
+    }
+    std.c._exit(134);
+}
+
 const app_lifecycle = @import("core/app/app_lifecycle.zig");
 const provider_runtime = @import("core/app/provider_runtime.zig");
 const auth_runtime = @import("core/auth/auth_runtime.zig");

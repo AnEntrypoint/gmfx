@@ -109,6 +109,8 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     });
 
+    const keep_frame_pointers = b.option(bool, "keep-frame-pointers", "Keep frame pointers so the panic handler can walk the stack") orelse false;
+
     const exe = b.addExecutable(.{
         .name = "fx",
         .root_module = b.createModule(.{
@@ -119,7 +121,7 @@ pub fn build(b: *std.Build) void {
             .stack_check = false,
             .stack_protector = false,
 
-            .omit_frame_pointer = !sanitize_thread,
+            .omit_frame_pointer = !sanitize_thread and !keep_frame_pointers,
             .unwind_tables = .none,
             .error_tracing = false,
             .strip = optimize != .debug and !sanitize_thread,
