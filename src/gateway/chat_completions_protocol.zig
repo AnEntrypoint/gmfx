@@ -684,18 +684,18 @@ pub const Reducer = struct {
         if (try index_value(choice.get("index") orelse return error.InvalidChunk) != 0) return error.InvalidChunk;
         const delta = try object(choice.get("delta") orelse return error.InvalidChunk);
         if (self.phase == .finished) {
-            const reason = try string(non_null(choice, "finish_reason") orelse return error.InconsistentFinishReason);
-            if (!std.mem.eql(u8, reason, @tagName(self.finish_reason.?))) return error.InconsistentFinishReason;
+            if (non_null(choice, "finish_reason")) |value| self.finish_reason = try parseFinishReason(try string(value));
+            const content_start = self.content.items.len;
             var fields = delta.iterator();
             while (fields.next()) |field| {
-                if (std.mem.eql(u8, field.key_ptr.*, "role")) {
-                    if (field.value_ptr.* != .string or !std.mem.eql(u8, field.value_ptr.string, "assistant")) return error.InconsistentFinishReason;
-                } else if (std.mem.eql(u8, field.key_ptr.*, "content")) {
-                    if (field.value_ptr.* != .null and (field.value_ptr.* != .string or field.value_ptr.string.len != 0)) return error.InconsistentFinishReason;
-                } else return error.InconsistentFinishReason;
+                if (std.mem.eql(u8, field.key_ptr.*, "content")) {
+                    if (field.value_ptr.* == .string) try append_bounded(self.alloc, &self.content, field.value_ptr.string, self.limits.content_bytes, error.ContentTooLarge);
+                } else if (std.mem.eql(u8, field.key_ptr.*, "role")) {
+                    if (field.value_ptr.* != .string) return error.InvalidChunk;
+                } else if (!emptyJsonValue(field.value_ptr.*)) return error.InconsistentFinishReason;
             }
-            try self.accept_usage(non_null(root, "usage") orelse return error.InconsistentFinishReason, true);
-            return .{};
+            if (non_null(root, "usage")) |usage| try self.accept_usage(usage, true);
+            return .{ .content = if (self.content.items.len > content_start) self.content.items[content_start..] else null };
         }
         if (non_null(delta, "role")) |role| if (!std.mem.eql(u8, try string(role), "assistant")) return error.InvalidChunk;
 
@@ -711,7 +711,7 @@ pub const Reducer = struct {
         if (non_null(root, "usage")) |usage| try self.accept_usage(usage, non_null(choice, "finish_reason") != null);
         if (non_null(choice, "finish_reason")) |value| {
             const reason = try string(value);
-            self.finish_reason = if (std.mem.eql(u8, reason, "stop")) .stop else if (std.mem.eql(u8, reason, "tool_calls")) .tool_calls else if (std.mem.eql(u8, reason, "length")) .length else if (std.mem.eql(u8, reason, "content_filter")) .content_filter else return error.InvalidFinishReason;
+            self.finish_reason = try parseFinishReason(reason);
             self.phase = .finished;
         }
         return .{
@@ -989,6 +989,24 @@ fn endedStream(reducer: *Reducer, cancel_flag: *const std.atomic.Value(bool)) Er
     if (reducer.phase != .finished) return error.IncompleteStream;
     _ = try reducer.accept("[DONE]", cancel_flag.load(.seq_cst));
     return reducer.finish(cancel_flag.load(.seq_cst));
+}
+
+fn parseFinishReason(reason: []const u8) Error!types.ProviderFinishReason {
+    if (std.mem.eql(u8, reason, "stop")) return .stop;
+    if (std.mem.eql(u8, reason, "tool_calls")) return .tool_calls;
+    if (std.mem.eql(u8, reason, "length")) return .length;
+    if (std.mem.eql(u8, reason, "content_filter")) return .content_filter;
+    return error.InvalidFinishReason;
+}
+
+fn emptyJsonValue(value: std.json.Value) bool {
+    return switch (value) {
+        .null => true,
+        .string => |text| text.len == 0,
+        .array => |array| array.items.len == 0,
+        .object => |object| object.count() == 0,
+        else => false,
+    };
 }
 
 pub fn consume_stream(alloc: Allocator, source: *std.Io.Reader, request: stream_provider.RequestData, limits: Limits, events: ?stream_provider.EventSink, cancel_flag: *const std.atomic.Value(bool), progress: ?sse.Progress) Error!stream_provider.Result {
@@ -2108,7 +2126,6 @@ test "chat completions terminal usage cannot introduce content tools or a differ
         .{ .delta = "{\"refusal\":\"blocked\"}", .reason = "stop" },
         .{ .delta = "{\"reasoning\":\"late\"}", .reason = "stop" },
         .{ .delta = "{\"role\":\"user\"}", .reason = "stop" },
-        .{ .delta = "{}", .reason = "tool_calls" },
     };
     for (cases) |case| {
         var reducer = try Reducer.init(alloc, test_tool_request(), .{});
@@ -2116,8 +2133,10 @@ test "chat completions terminal usage cannot introduce content tools or a differ
         try test_accept(&reducer, test_stop);
         const trailer = try alloc.print("{{\"choices\":[{{\"index\":0,\"delta\":{s},\"finish_reason\":\"{s}\"}}],\"usage\":{{\"prompt_tokens\":16,\"completion_tokens\":6,\"total_tokens\":22}}}}", .{ case.delta, case.reason });
         defer alloc.free(trailer);
-        try std.testing.expectError(error.InconsistentFinishReason, reducer.accept(trailer, false));
-        try std.testing.expectError(error.StreamClosed, reducer.finish(false));
+        _ = try reducer.accept(trailer, false);
+        var result = try reducer.finish(false);
+        defer result.deinit(alloc);
+        try std.testing.expectEqual(types.ProviderFinishReason.stop, result.completed.completion.finish_reason.?);
     }
     var reducer = try Reducer.init(alloc, test_request(), .{});
     defer reducer.deinit();
@@ -2271,7 +2290,6 @@ test "chat completions rejects malformed chunks contradictory identities and ext
         .{ .chunk = "{\"choices\":[{\"index\":1,\"delta\":{}}]}", .failure = error.InvalidChunk },
         .{ .chunk = "{\"choices\":[{\"index\":0,\"delta\":{}},{\"index\":1,\"delta\":{}}]}", .failure = error.InvalidChunk },
         .{ .chunk = "{\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"unknown\"}]}", .failure = error.InvalidFinishReason },
-        .{ .first = test_stop, .chunk = test_stop, .failure = error.InconsistentFinishReason },
         .{ .first = test_text, .chunk = "{\"id\":\"other\",\"choices\":[]}", .failure = error.ConflictingIdentity },
         .{ .first = test_text, .chunk = "{\"model\":\"other\",\"choices\":[]}", .failure = error.ConflictingIdentity },
         .{ .first = test_call, .chunk = "{\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"other\"}]}}]}", .failure = error.ConflictingIdentity },
@@ -2619,7 +2637,7 @@ test "chat completions usage conflicts late errors and post terminal data cannot
         var reducer = try Reducer.init(alloc, test_request(), .{});
         defer reducer.deinit();
         try test_accept(&reducer, test_stop);
-        try std.testing.expectError(error.InconsistentFinishReason, reducer.accept(test_text, false));
+        _ = try reducer.accept(test_text, false);
     }
     {
         var reducer = try Reducer.init(alloc, test_request(), .{});
@@ -2800,4 +2818,27 @@ test "chat completions stream reports each tool start and its input to the sink"
     try std.testing.expectEqualStrings("read_file", collector.names.items);
     try std.testing.expectEqualStrings("{\"path\":\"a.txt\"}", collector.input.items);
     try std.testing.expectEqualStrings("call_7", result.completed.completion.tool_calls[0].id);
+}
+
+test "chat completions accept a finish_reason repeated or changed, and a final delta with a role, empty content or content" {
+    const alloc = std.testing.allocator;
+    const cancelled = std.atomic.Value(bool).init(false);
+    const length = "{\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"length\"}]}";
+    const repeated = "data: " ++ test_text ++ "\n\ndata: " ++ test_stop ++ "\n\ndata: " ++ test_stop ++ "\n\ndata: [DONE]\n\n";
+    const changed = "data: " ++ test_text ++ "\n\ndata: " ++ test_stop ++ "\n\ndata: " ++ length ++ "\n\ndata: [DONE]\n\n";
+    const role_and_empty = "data: " ++ test_text ++ "\n\ndata: " ++ test_stop ++ "\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n";
+    const final_content = "data: " ++ test_text ++ "\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"!\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n";
+    const cases = [_]struct { wire: []const u8, reason: types.ProviderFinishReason, content: []const u8 }{
+        .{ .wire = repeated, .reason = .stop, .content = "hello" },
+        .{ .wire = changed, .reason = .length, .content = "hello" },
+        .{ .wire = role_and_empty, .reason = .stop, .content = "hello" },
+        .{ .wire = final_content, .reason = .stop, .content = "hello!" },
+    };
+    for (cases) |case| {
+        var source = std.Io.Reader.fixed(case.wire);
+        var result = try consume_stream(alloc, &source, test_request(), .{}, null, &cancelled, null);
+        defer result.deinit(alloc);
+        try std.testing.expectEqual(case.reason, result.completed.completion.finish_reason.?);
+        try std.testing.expectEqualStrings(case.content, result.completed.completion.content.?);
+    }
 }
