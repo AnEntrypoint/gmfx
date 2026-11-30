@@ -3143,7 +3143,7 @@ const GatewayReplayBuilder = struct {
     }
 
     fn observe(self: *GatewayReplayBuilder, root: std.json.Value, content_offset: usize, separated: bool) !void {
-        if (root == .object) if (root.object.get("type")) |event| if (event == .string) debug_trace.logf("context_compaction", "replay_observe event={s}", .{event.string});
+        if (root == .object) if (root.object.get("type")) |event| if (event == .string) debug_trace.logf("context_compaction", "replay_observe event={s}", .{canonicalSseEventType(event.string)});
         const event = root.object.get("type").?.string;
         const kind: Kind = if (std.mem.startsWith(u8, event, "reasoning-"))
             .reasoning
@@ -4440,7 +4440,7 @@ fn consumeSseStreamTraced(
             try content_buf.appendSlice(alloc, capturedText(separator, content_capture_limit, content_buf.items.len));
             on_content_chunk(callback_ctx, separator);
         }
-        debug_trace.logf("context_compaction", "observer_gate event={s} capture_limit={s}", .{ event_type, if (content_capture_limit == null) "none" else "set" });
+        debug_trace.logf("context_compaction", "observer_gate event={s} capture_limit={s}", .{ canonicalSseEventType(event_type), if (content_capture_limit == null) "none" else "set" });
         if (content_capture_limit == null) try replay.observe(root, content_buf.items.len, separated);
 
         if (std.mem.eql(u8, event_type, "response-metadata")) {

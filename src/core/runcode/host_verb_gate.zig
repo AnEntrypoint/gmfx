@@ -251,6 +251,7 @@ fn sampleArgs(verb: []const u8) []const u8 {
     if (std.mem.eql(u8, verb, "run_command")) return "{\"file\":\"true\"}";
     if (std.mem.eql(u8, verb, "fs_mkdtemp")) return "{\"prefix\":\"gate-\"}";
     if (std.mem.eql(u8, verb, "fs_rename") or std.mem.eql(u8, verb, "fs_copy")) return "{\"from\":\"a.txt\",\"to\":\"b.txt\"}";
+    if (std.mem.eql(u8, verb, "proc_spawn")) return "{\"file\":\"true\"}";
     if (std.mem.eql(u8, verb, "fs_link")) return "{\"path\":\"a.txt\",\"existing\":\"b.txt\"}";
     return "{\"path\":\"a.txt\"}";
 }

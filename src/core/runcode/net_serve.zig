@@ -14,12 +14,14 @@ pub const Request = struct {
     upgrade: bool,
     key: []u8,
     body: []u8,
+    headers_json: []u8,
 
     pub fn deinit(self: *Request, alloc: Allocator) void {
         alloc.free(self.method);
         alloc.free(self.path);
         alloc.free(self.key);
         alloc.free(self.body);
+        alloc.free(self.headers_json);
     }
 };
 
@@ -58,20 +60,34 @@ pub fn readRequest(alloc: Allocator, io: std.Io, conn: *Conn) !Request {
     var content_length: usize = 0;
     var wants_upgrade = false;
     var key: []const u8 = "";
+    var headers_out: std.Io.Writer.Allocating = .init(alloc);
+    defer headers_out.deinit();
+    try headers_out.writer.writeByte('{');
+    var header_count: usize = 0;
     while (lines.next()) |line| {
         const colon = std.mem.indexOfScalar(u8, line, ':') orelse continue;
         const name = line[0..colon];
         const value = std.mem.trim(u8, line[colon + 1 ..], " ");
+        const lower = try std.ascii.allocLowerString(alloc, name);
+        defer alloc.free(lower);
+        if (header_count > 0) try headers_out.writer.writeByte(',');
+        header_count += 1;
+        try std.json.Stringify.value(lower, .{}, &headers_out.writer);
+        try headers_out.writer.writeByte(':');
+        try std.json.Stringify.value(value, .{}, &headers_out.writer);
         if (std.ascii.eqlIgnoreCase(name, "content-length")) content_length = try std.fmt.parseInt(usize, value, 10);
         if (std.ascii.eqlIgnoreCase(name, "upgrade")) wants_upgrade = std.ascii.eqlIgnoreCase(value, "websocket");
         if (std.ascii.eqlIgnoreCase(name, "sec-websocket-key")) key = value;
     }
+    try headers_out.writer.writeByte('}');
+    const headers_json = try headers_out.toOwnedSlice();
+    errdefer alloc.free(headers_json);
     const key_copy = try alloc.dupe(u8, key);
     errdefer alloc.free(key_copy);
     const body = try alloc.alloc(u8, content_length);
     errdefer alloc.free(body);
     for (body) |*byte| byte.* = try reader.interface.takeByte();
-    return .{ .method = method, .path = path, .upgrade = wants_upgrade, .key = key_copy, .body = body };
+    return .{ .method = method, .path = path, .upgrade = wants_upgrade, .key = key_copy, .body = body, .headers_json = headers_json };
 }
 
 pub fn respond(alloc: Allocator, io: std.Io, conn: *Conn, status: u16, body: []const u8) !void {

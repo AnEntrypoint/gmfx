@@ -2061,6 +2061,15 @@ const resolveFrom = (dir, request) => {
   }
   return '/' + stack.join('/')
 }
+const namedModuleError = (path, error) => {
+  const stack = String(error?.stack ?? '')
+  const match = /<input>:(\d+):\d+/.exec(stack)
+  if (!(error instanceof Error) || match === null) return error
+  const named = path.slice(path.lastIndexOf('/') + 1) + ':' + (Number(match[1]) - 2) + ': ' + error.message
+  error.stack = stack.replace(error.message, named)
+  error.message = named
+  return error
+}
 const loadModule = (path) => {
   if (requireCache.has(path)) return requireCache.get(path).exports
   const record = { exports: {} }
@@ -2069,7 +2078,11 @@ const loadModule = (path) => {
     record.exports = JSON.parse(readText(path))
     return record.exports
   }
-  new Function('module', 'exports', 'require', readText(path))(record, record.exports, createRequire(path))
+  try {
+    new Function('module', 'exports', 'require', readText(path))(record, record.exports, createRequire(path))
+  } catch (error) {
+    throw namedModuleError(path, error)
+  }
   return record.exports
 }
 const packageResolve = (dir, request) => {
@@ -2516,7 +2529,7 @@ const createServer = (handler = () => {}) => {
           setTimeout(pump, 0)
           return
         }
-        const req = { method: request.method, url: request.path, body: request.body, headers: {}, upgrade: request.upgrade === true }
+        const req = { method: request.method, url: request.path, body: request.body, headers: request.headers ?? {}, upgrade: request.upgrade === true }
         if (req.upgrade) {
           if (!emit('upgrade', req, { conn: request.conn }, '')) host('ws_close', { conn: request.conn })
         } else {

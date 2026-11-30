@@ -1337,7 +1337,9 @@ fn serveAccept(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     next_serve_id += 1;
     try serve_conns.put(serve_store, conn_id, conn);
     if (request.upgrade) try net_serve.upgrade(io_mod.getIo(), conn, request.key);
-    return encode(alloc, .{ .ok = true, .conn = conn_id, .method = request.method, .path = request.path, .upgrade = request.upgrade, .body = request.body });
+    var headers = std.json.parseFromSlice(std.json.Value, alloc, request.headers_json, .{}) catch return encode(alloc, .{ .ok = false, .@"error" = "BadRequest" });
+    defer headers.deinit();
+    return encode(alloc, .{ .ok = true, .conn = conn_id, .method = request.method, .path = request.path, .upgrade = request.upgrade, .body = request.body, .headers = headers.value });
 }
 
 fn serveRespond(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
