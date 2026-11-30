@@ -1004,7 +1004,7 @@ fn emptyJsonValue(value: std.json.Value) bool {
         .null => true,
         .string => |text| text.len == 0,
         .array => |array| array.items.len == 0,
-        .object => |object| object.count() == 0,
+        .object => |fields| fields.count() == 0,
         else => false,
     };
 }
