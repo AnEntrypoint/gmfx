@@ -3160,6 +3160,15 @@ const processObject = {
   } },
 }
 
+const headerEntries = (value) => {
+  if (value === undefined || value === null) return {}
+  const pairs = typeof value.forEach === 'function' && !Array.isArray(value)
+    ? (collect) => value.forEach((item, key) => collect(key, item))
+    : (collect) => (Array.isArray(value) ? value : Object.entries(value)).forEach(([key, item]) => collect(key, item))
+  const out = {}
+  pairs((key, item) => { out[String(key).toLowerCase()] = String(item) })
+  return out
+}
 const originOf = (value) => {
   const match = /^(https?:\/\/[^/?#]+)/i.exec(String(value))
   return match === null ? null : match[1].toLowerCase()
@@ -3174,7 +3183,8 @@ const fetch = async (input, init = {}) => {
   const target = typeof input === 'string' ? input : String(input.url)
   const method = init.method === undefined ? 'GET' : String(init.method).toUpperCase()
   const body = init.body === undefined || init.body === null ? undefined : encodeBase64(toBytes(init.body, 'utf8'))
-  const reply = host('net_fetch', { url: target, method, body, loopback: init.allowLoopback === true || configuredBase(target) })
+  const headers = headerEntries(init.headers ?? (typeof input === 'object' ? input.headers : undefined))
+  const reply = host('net_fetch', { url: target, method, body, headers_json: JSON.stringify(headers), loopback: init.allowLoopback === true || configuredBase(target) })
   const bytes = decodeBase64(reply.body)
   const text = fromBytes(bytes, 'utf8')
   const stream = new globalThis.ReadableStream({ start(controller) { controller.enqueue(bytes); controller.close() } })
