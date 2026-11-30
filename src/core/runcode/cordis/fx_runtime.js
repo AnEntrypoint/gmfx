@@ -2429,10 +2429,31 @@ const validateHeaderValue = (name, value) => {
 }
 
 const createServer = (handler = () => {}) => {
+  const listeners = new Map()
   const server = {
     closed: false,
     id: 0,
     port: 0,
+    on(name, listener) {
+      listeners.set(name, [...(listeners.get(name) ?? []), listener])
+      return server
+    },
+    once(name, listener) {
+      const wrapped = (...args) => {
+        server.off(name, wrapped)
+        listener(...args)
+      }
+      return server.on(name, wrapped)
+    },
+    off(name, listener) {
+      listeners.set(name, (listeners.get(name) ?? []).filter((entry) => entry !== listener))
+      return server
+    },
+    emit(name, ...args) {
+      const handlers = listeners.get(name) ?? []
+      for (const handler of handlers) handler(...args)
+      return handlers.length > 0
+    },
     listen: (port = 0, bind = '127.0.0.1', callback) => {
       if (typeof bind === 'function') {
         callback = bind
@@ -2442,6 +2463,7 @@ const createServer = (handler = () => {}) => {
       server.id = reply.id
       server.port = reply.port
       if (callback) callback()
+      server.emit('listening')
       while (!server.closed) {
         const request = host('serve_accept', { id: server.id })
         const res = {
