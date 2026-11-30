@@ -3175,8 +3175,10 @@ const fetch = async (input, init = {}) => {
   const method = init.method === undefined ? 'GET' : String(init.method).toUpperCase()
   const body = init.body === undefined || init.body === null ? undefined : encodeBase64(toBytes(init.body, 'utf8'))
   const reply = host('net_fetch', { url: target, method, body, loopback: init.allowLoopback === true || configuredBase(target) })
-  const text = fromBytes(decodeBase64(reply.body), 'utf8')
-  return { ok: reply.status >= 200 && reply.status < 300, status: reply.status, url: reply.url, text: async () => text, json: async () => JSON.parse(text) }
+  const bytes = decodeBase64(reply.body)
+  const text = fromBytes(bytes, 'utf8')
+  const stream = new globalThis.ReadableStream({ start(controller) { controller.enqueue(bytes); controller.close() } })
+  return { ok: reply.status >= 200 && reply.status < 300, status: reply.status, url: reply.url, headers: { get: () => null, has: () => false }, body: stream, text: async () => text, json: async () => JSON.parse(text) }
 }
 globalThis.fetch = fetch
 
