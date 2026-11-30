@@ -7,6 +7,7 @@ const agent_runtime = @import("../agent/agent_runtime.zig");
 const agent_stream_provider = @import("../agent/stream_provider.zig");
 const runtime_gateway_step = @import("../agent/runtime/gateway_step.zig");
 const app_lifecycle = @import("../app/app_lifecycle.zig");
+const signal_policy = @import("../shared/signal_policy.zig");
 const app_mcp_runtime = @import("../app/app_mcp_runtime.zig");
 const shared_theme = @import("../shared/theme.zig");
 const ui_render = @import("../../ui/render.zig");
@@ -152,13 +153,14 @@ const headless_interrupt = if (supports_headless_interrupt) struct {
         if (std_builtin.is_test) null else {};
 
     fn handle(signal: std.posix.SIG) callconv(.c) void {
-        _ = requested_signal.cmpxchgStrong(
+        const first = requested_signal.cmpxchgStrong(
             0,
             @intCast(@backingInt(signal)),
             .seq_cst,
             .seq_cst,
-        );
+        ) == null;
         cancel_requested.store(true, .seq_cst);
+        if (first) signal_policy.armForceExit();
     }
 
     fn exitCode() u8 {
@@ -207,6 +209,7 @@ const headless_interrupt = if (supports_headless_interrupt) struct {
 
         fn restore(self: *Scope, redeliver: bool) void {
             if (!self.installed) return;
+            signal_policy.cancelForceExit();
             coordinator_mutex.lockUncancelable(io_mod.getIo());
             defer coordinator_mutex.unlock(io_mod.getIo());
             std.debug.assert(coordinator_active);

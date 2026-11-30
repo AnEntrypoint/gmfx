@@ -8,6 +8,7 @@ const pty_host = @import("pty_host.zig");
 const sqlite_host = @import("sqlite_host.zig");
 const builtin = @import("builtin");
 const io_mod = @import("../shared/io.zig");
+const signal_policy = @import("../shared/signal_policy.zig");
 const model_tool_schema = @import("../tooling/model_tool_schema.zig");
 const tool_args = @import("../tooling/tool_args.zig");
 
@@ -630,6 +631,7 @@ fn unknownArgument(alloc: Allocator, name: []const u8, args: std.json.ObjectMap)
 }
 
 fn dispatch(alloc: Allocator, name: []const u8, args: std.json.ObjectMap) anyerror![]u8 {
+    signal_policy.recordHostVerb(name);
     if (std.mem.eql(u8, name, "process_info")) return processInfo(alloc);
     if (std.mem.eql(u8, name, "fs_exists")) return fsExists(alloc, args);
     if (std.mem.eql(u8, name, "fs_sync")) return fsSync(alloc, args);

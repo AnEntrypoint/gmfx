@@ -7,6 +7,7 @@ const io_mod = @import("core/shared/io.zig");
 const profile_paths = @import("core/shared/profile_paths.zig");
 const terminal_env = @import("core/shared/terminal_env.zig");
 const env_settings = @import("core/config/env_settings.zig");
+const signal_policy = @import("core/shared/signal_policy.zig");
 
 pub const version = "0.0.16";
 
@@ -3852,6 +3853,7 @@ pub fn runWasmTerminal(init: std.process.Init) !void {
 
 pub fn main(c_argc: c_int, c_argv: [*][*:0]c_char, c_envp: [*:null]?[*:0]c_char) callconv(.c) c_int {
     io_mod.reserveClosedStandardStreams();
+    signal_policy.install();
     process_heap.giveFreedLargeBlocksBack();
     mainC(c_argc, c_argv, c_envp) catch return 1;
     return 0;
