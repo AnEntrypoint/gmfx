@@ -3269,6 +3269,8 @@ const agentEventKind = (event) => {
   return event.role
 }
 
+const configuredLoopback = (route) => route.allowLoopback === true || /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(String(route.baseUrl ?? ''))
+
 const providerPost = (url, headers, payload, allowLoopback) => {
   const reply = host('net_fetch', {
     url,
@@ -3338,7 +3340,7 @@ const anthropicMessages = (messages) => {
 const callOpenAi = (route, key, model, system, messages, tools, options) => {
   const payload = openAiBody(model, system, messages, tools, options, false)
   const headers = key ? { authorization: 'Bearer ' + key } : {}
-  const reply = providerPost(String(route.baseUrl).replace(/\/+$/, '') + '/chat/completions', headers, payload, route.allowLoopback === true || options.allowLoopback === true)
+  const reply = providerPost(String(route.baseUrl).replace(/\/+$/, '') + '/chat/completions', headers, payload, configuredLoopback(route) || options.allowLoopback === true)
   const choice = reply.choices[0]
   const message = choice.message
   const calls = (message.tool_calls ?? []).map((item) => {
@@ -3354,7 +3356,7 @@ const callAnthropic = (route, key, model, system, messages, tools, options) => {
   const base = String(route.baseUrl).replace(/\/+$/, '')
   const headers = { 'anthropic-version': '2023-06-01' }
   if (key) headers['x-api-key'] = key
-  const reply = providerPost(base.endsWith('/v1') ? base + '/messages' : base + '/v1/messages', headers, payload, route.allowLoopback === true || options.allowLoopback === true)
+  const reply = providerPost(base.endsWith('/v1') ? base + '/messages' : base + '/v1/messages', headers, payload, configuredLoopback(route) || options.allowLoopback === true)
   const calls = []
   let text = ''
   let reasoning = ''
@@ -3538,7 +3540,7 @@ async function* streamAnthropic(response, signal) {
 
 async function* modelStream(route, key, model, system, messages, tools, options, signal) {
   const anthropic = route.protocol === 'anthropic-messages'
-  const allowLoopback = route.allowLoopback === true || options.allowLoopback === true
+  const allowLoopback = configuredLoopback(route) || options.allowLoopback === true
   const endpoint = providerEndpoint(route, key)
   const nativeFetch = globalThis.__fxNativeFetch
   if (options.stream === false || typeof nativeFetch !== 'function') {

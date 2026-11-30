@@ -83,5 +83,8 @@ sleep 2
 INO=$(ls -l /proc/$IPID/fd 2>/dev/null | grep -c inotify)
 wait $IPID
 check "freddie repro: 20 watches on one directory hold one inotify instance (fds counted while held)" "$INO" 1
+LB_OUT=$("$FX" freddie --permission-mode yolo --js-root native/edgejs/freddie-repro/loopback-refused demo 2>&1)
+check "loopback: a model-chosen loopback fetch is refused" "$(printf '%s' "$LB_OUT" | grep -c 'FETCH_REFUSED')" 1
+check "loopback: a model-chosen loopback fetch never reaches the target" "$(printf '%s' "$LB_OUT" | grep -c 'FETCH_OK')" 0
 echo "SAFE_MODE not tested: it runs edgejs under Wasmer, and this native quickjs build has EDGE_QUICKJS_WEBASSEMBLY off"
 echo "EDGE_DONE $fails"

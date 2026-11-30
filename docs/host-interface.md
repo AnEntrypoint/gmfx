@@ -473,3 +473,10 @@ A live page where `fx ask` runs bash and a `run_code` body that calls `fx:host` 
 One edge.js pin, recorded once by gm and adopted here unchanged: edge.js 0.2.5 at commit 57af3635598b30ab50fa163328c1ece5d373dc91 (source archive sha256 9921ef14...; the full digest is in gm's pin file), napi f33cd8af and quickjs fcf16049, QuickJS-NG engine. fx links the tree gm built from that pin through `-Dedgejs=<dir>`; `scripts/edgejs-libs.sh` prepares that directory from the edge.js cmake build directory (`EDGEJS_BUILD=<build dir> scripts/edgejs-libs.sh <dir>`). fx keeps no pin file of its own.
 
 Size: the txiki default binary was 20,480,016 bytes (docs/edgejs-engine.md, ReleaseSafe); the edge binary is 81,701,920 bytes at 03b93161 and 81,042,280 at a6d154af (stable channel, baseline cpu). An engine-free ReleaseSafe build of the same tree is 19,212,936 bytes, so the engine adds about 61.8 to 62.5 MB.
+
+## 10. Loopback policy (network guard)
+
+- A provider or gateway base URL that the user or the profile configures may be loopback: http or https to localhost, 127.0.0.1 or [::1]. Requests to it are allowed (fx's provider path sets loopback on its own calls for such a base URL). Local gateways and test stubs depend on this.
+- Every URL that a model or a tool chooses stays under the guard: the fetch global, fetch tools, run_code network calls. A loopback target is refused unless the caller passes loopback explicitly, and the provider path passes it only for the configured base URL.
+- Redirects are re-checked on every hop without the loopback allowance. A redirect from an allowed loopback base to another loopback port (or to any loopback address) is refused as a cross-host or non-public target, so a configured gateway cannot be used to reach another local service.
+- Witnesses: freddie's fx-headless-turn (a configured loopback DeepSeek base URL works), and native/edgejs/freddie-repro/loopback-refused (a model-chosen loopback fetch is refused).
