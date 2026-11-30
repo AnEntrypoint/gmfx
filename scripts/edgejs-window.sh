@@ -95,12 +95,18 @@ $FW_OUT"
 fi
 
 if [ "$G" = inotify ]; then
+  "$FX" freddie --permission-mode yolo --js-root native/edgejs/freddie-repro/inotify-base demo > "$P/inotify-base.out" 2>&1 &
+  BPID=$!
+  sleep 2
+  BASE=$(ls -l /proc/$BPID/fd 2>/dev/null | grep -c inotify)
+  wait $BPID
   "$FX" freddie --permission-mode yolo --js-root native/edgejs/freddie-repro/inotify demo > "$P/inotify.out" 2>&1 &
   IPID=$!
   sleep 2
   INO=$(ls -l /proc/$IPID/fd 2>/dev/null | grep -c inotify)
   wait $IPID
-  checkc "freddie repro: 20 watches on one directory hold one inotify instance" "$INO" 1 "$(tail -n 5 "$P/inotify.out")"
+  checkc "freddie repro: 20 watches on one directory add one inotify instance over the no-watch baseline" "$((INO - BASE))" 1 "baseline=$BASE with_watches=$INO
+$(tail -n 5 "$P/inotify.out")"
   echo "GROUP inotify $fails"; exit 0
 fi
 

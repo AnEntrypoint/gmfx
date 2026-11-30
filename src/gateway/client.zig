@@ -8070,6 +8070,7 @@ test "consumeSseStream unfiltered trace excludes all payload keys and values" {
 
     const trace = try readTraceFileForTest(alloc, trace_path);
     defer alloc.free(trace);
+    errdefer std.debug.print("unfiltered trace:\n{s}\n", .{trace});
     inline for (.{
         "event type=unknown",
         "event type=text-delta",

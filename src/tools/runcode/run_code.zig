@@ -595,7 +595,7 @@ test "an esm body imports node built-ins by their Node names through the fx:host
         break :blk count;
     };
     const names = try std.fmt.allocPrint(alloc, "\"names\":{d},", .{provided});
-    for ([_][]const u8{ "\"joined\":\"a/b\"", "\"read\":\"function\"", names, "\"missing\":[]", "'node:inspector' is not provided by fx:host yet", "\"verbs\":\"function\"" }) |expected| {
+    for ([_][]const u8{ "\"joined\":\"a/b\"", "\"read\":\"function\"", names, "\"missing\":[]", "\"gap\":\"\"", "\"verbs\":\"function\"" }) |expected| {
         try std.testing.expect(std.mem.indexOf(u8, result.body, expected) != null);
     }
 }
@@ -861,6 +861,7 @@ test "an error thrown while loading a required file names the file and its line"
         .name = "run_code",
         .arguments_json = "{\"body\":\"return require('./broken.cjs');\"}",
     });
+    errdefer std.debug.print("load-error status={s} body={s}\n", .{ @tagName(result.status), result.body });
     try std.testing.expectEqual(tool_dispatch.DispatchResult.Status.failure, result.status);
     try std.testing.expect(std.mem.indexOf(u8, result.body, "broken.cjs:3: boom") != null);
 }

@@ -289,7 +289,11 @@ test "yolo mode admits every row" {
     defer arena.deinit();
     const ctx = testContext(arena.allocator(), .yolo);
     for (table) |row| {
-        const reply = try refusal(ctx, builtin_tools.registry_with_tower, arena.allocator(), row.verb, sampleArgs(row.verb));
+        const reply = refusal(ctx, builtin_tools.registry_with_tower, arena.allocator(), row.verb, sampleArgs(row.verb)) catch |err| {
+            std.debug.print("yolo row {s} errored: {s}\n", .{ row.verb, @errorName(err) });
+            return err;
+        };
+        if (reply) |text| std.debug.print("yolo row {s} refused: {s}\n", .{ row.verb, text });
         try std.testing.expect(reply == null);
     }
 }

@@ -426,7 +426,7 @@ test "host provider signals logical consumption only after valid uncancelled com
         .{ .body = text ++ stop, .status = 0, .expected_error = error.HostStreamFailed },
         .{ .body = text ++ stop, .status = 1024, .expected_error = error.HostStreamFailed },
         .{ .body = text ++ stop, .status = 65535, .expected_error = error.HostStreamFailed },
-        .{ .body = text, .read_error = -1, .expected_error = error.HostStreamFailed },
+        .{ .body = text, .read_error = -1, .expected_error = error.IncompleteStream },
         .{ .body = "data: {not-json}\n\n", .expected_error = error.MalformedGatewaySseEvent },
     };
     for (cases, 0..) |case, index| {
