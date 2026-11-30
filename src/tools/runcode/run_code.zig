@@ -588,6 +588,7 @@ test "an esm body imports node built-ins by their Node names through the fx:host
         .name = "run_code",
         .arguments_json = arguments_json,
     });
+    errdefer std.debug.print("esm alias result status={s} body={s}\n", .{ @tagName(result.status), result.body });
     if (result.status != .success) return error.RunCodeDidNotSucceed;
     const provided = comptime blk: {
         var count: usize = 0;
