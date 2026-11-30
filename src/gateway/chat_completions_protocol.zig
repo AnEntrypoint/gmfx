@@ -2118,35 +2118,57 @@ test "chat completions accepts matching empty terminal usage choices" {
     }
 }
 
-test "chat completions terminal usage cannot introduce content tools or a different finish" {
+test "chat completions terminal chunk with a role is accepted" {
+    std.debug.print("case: terminal chunk with a role\n", .{});
     const alloc = std.testing.allocator;
-    const cases = [_]struct { delta: []const u8, reason: []const u8 }{
-        .{ .delta = "{\"content\":\"late\"}", .reason = "stop" },
-        .{ .delta = "{\"role\":\"user\"}", .reason = "stop" },
-    };
-    for (cases) |case| {
-        var reducer = try Reducer.init(alloc, test_tool_request(), .{});
-        defer reducer.deinit();
-        try test_accept(&reducer, test_stop);
-        const trailer = try alloc.print("{{\"choices\":[{{\"index\":0,\"delta\":{s},\"finish_reason\":\"{s}\"}}],\"usage\":{{\"prompt_tokens\":16,\"completion_tokens\":6,\"total_tokens\":22}}}}", .{ case.delta, case.reason });
-        defer alloc.free(trailer);
-        _ = try reducer.accept(trailer, false);
-        var result = try reducer.finish(false);
-        defer result.deinit(alloc);
-        try std.testing.expectEqual(types.ProviderFinishReason.stop, result.completed.completion.finish_reason.?);
-    }
+    var reducer = try Reducer.init(alloc, test_tool_request(), .{});
+    defer reducer.deinit();
+    try test_accept(&reducer, test_stop);
+    _ = try reducer.accept("{\"choices\":[{\"index\":0,\"delta\":{\"role\":\"user\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":16,\"completion_tokens\":6,\"total_tokens\":22}}", false);
+    try test_accept(&reducer, "[DONE]");
+    var result = try reducer.finish(false);
+    defer result.deinit(alloc);
+    try std.testing.expectEqual(types.ProviderFinishReason.stop, result.completed.completion.finish_reason.?);
+}
+
+test "chat completions terminal chunk content is appended, not dropped" {
+    std.debug.print("case: terminal chunk content\n", .{});
+    const alloc = std.testing.allocator;
+    var reducer = try Reducer.init(alloc, test_tool_request(), .{});
+    defer reducer.deinit();
+    try test_accept(&reducer, test_text);
+    try test_accept(&reducer, test_stop);
+    _ = try reducer.accept("{\"choices\":[{\"index\":0,\"delta\":{\"content\":\"late\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":16,\"completion_tokens\":6,\"total_tokens\":22}}", false);
+    try test_accept(&reducer, "[DONE]");
+    var result = try reducer.finish(false);
+    defer result.deinit(alloc);
+    try std.testing.expectEqualStrings("hellolate", result.completed.completion.content.?);
+}
+
+test "chat completions terminal usage without [DONE] is an incomplete stream" {
+    std.debug.print("case: terminal usage without DONE\n", .{});
+    const alloc = std.testing.allocator;
     var reducer = try Reducer.init(alloc, test_request(), .{});
     defer reducer.deinit();
     try test_accept(&reducer, test_stop);
     try test_accept(&reducer, "{\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":1,\"completion_tokens\":1,\"total_tokens\":2}}");
     try std.testing.expectError(error.IncompleteStream, reducer.finish(false));
-    for ([_][]const u8{ "{\"tool_calls\":[{}]}", "{\"refusal\":\"blocked\"}", "{\"reasoning\":\"late\"}" }) |delta| {
-        var rejected = try Reducer.init(alloc, test_tool_request(), .{});
-        defer rejected.deinit();
-        try test_accept(&rejected, test_stop);
-        const trailer = try alloc.print("{{\"choices\":[{{\"index\":0,\"delta\":{s},\"finish_reason\":\"stop\"}}],\"usage\":{{\"prompt_tokens\":16,\"completion_tokens\":6,\"total_tokens\":22}}}}", .{delta});
+}
+
+test "chat completions terminal tool calls, refusals and reasoning are rejected" {
+    const alloc = std.testing.allocator;
+    for ([_]struct { name: []const u8, delta: []const u8 }{
+        .{ .name = "tool_calls", .delta = "{\"tool_calls\":[{}]}" },
+        .{ .name = "refusal", .delta = "{\"refusal\":\"blocked\"}" },
+        .{ .name = "reasoning", .delta = "{\"reasoning\":\"late\"}" },
+    }) |case| {
+        std.debug.print("case: terminal chunk {s} is rejected\n", .{case.name});
+        var reducer = try Reducer.init(alloc, test_tool_request(), .{});
+        defer reducer.deinit();
+        try test_accept(&reducer, test_stop);
+        const trailer = try alloc.print("{{\"choices\":[{{\"index\":0,\"delta\":{s},\"finish_reason\":\"stop\"}}],\"usage\":{{\"prompt_tokens\":16,\"completion_tokens\":6,\"total_tokens\":22}}}}", .{case.delta});
         defer alloc.free(trailer);
-        try std.testing.expectError(error.InconsistentFinishReason, rejected.accept(trailer, false));
+        try std.testing.expectError(error.InconsistentFinishReason, reducer.accept(trailer, false));
     }
 }
 
