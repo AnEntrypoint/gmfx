@@ -985,6 +985,12 @@ fn append_bounded(alloc: Allocator, destination: *std.ArrayList(u8), text: []con
     try destination.appendSlice(alloc, text);
 }
 
+fn endedStream(reducer: *Reducer, cancel_flag: *const std.atomic.Value(bool)) Error!stream_provider.Result {
+    if (reducer.phase != .finished) return error.IncompleteStream;
+    _ = try reducer.accept("[DONE]", cancel_flag.load(.seq_cst));
+    return reducer.finish(cancel_flag.load(.seq_cst));
+}
+
 pub fn consume_stream(alloc: Allocator, source: *std.Io.Reader, request: stream_provider.RequestData, limits: Limits, events: ?stream_provider.EventSink, cancel_flag: *const std.atomic.Value(bool), progress: ?sse.Progress) Error!stream_provider.Result {
     if (cancel_flag.load(.seq_cst)) return error.Cancelled;
     var reducer = try Reducer.init(alloc, request, limits);
@@ -997,13 +1003,10 @@ pub fn consume_stream(alloc: Allocator, source: *std.Io.Reader, request: stream_
         framing.max_total_bytes = framing.total_bytes + @min(limits.event_bytes, remaining);
         const data = framing.next(alloc, source, cancel_flag) catch |err| switch (err) {
             error.StreamTooLarge => return if (event_limited) error.EventTooLarge else error.StreamTooLarge,
+            error.ReadFailed => return endedStream(&reducer, cancel_flag),
             else => return err,
         };
-        const chunk = data orelse {
-            if (reducer.phase != .finished) return error.IncompleteStream;
-            _ = try reducer.accept("[DONE]", cancel_flag.load(.seq_cst));
-            return reducer.finish(cancel_flag.load(.seq_cst));
-        };
+        const chunk = data orelse return endedStream(&reducer, cancel_flag);
         const deltas = try reducer.accept(chunk, cancel_flag.load(.seq_cst));
         if (events) |sink| {
             for (deltas.reasoning) |delta| if (delta) |text| {

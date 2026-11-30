@@ -54,5 +54,7 @@ if [ -f /workspace/freddie/apps/cli/src/bin.js ]; then
 fi
 PA_OUT=$("$FX" freddie --js-root native/edgejs/freddie-repro/process-module demo a 2>&1)
 check "freddie: the process_info argv carries the profile and arguments" "$(printf '%s' "$PA_OUT" | grep -o 'PROCESS_ARGV \["demo","a"\]')" 'PROCESS_ARGV ["demo","a"]'
+MC_OUT=$(sh scripts/midcall-check.sh "$FX" "$P/midcall" 2>&1)
+check "thebird repro: a stream cut mid tool call ends the turn within six attempts, naming the cause" "$(printf '%s\n' "$MC_OUT" | tail -1)" 'MIDCALL_DONE 0'
 echo "SAFE_MODE not tested: it runs edgejs under Wasmer, and this native quickjs build has EDGE_QUICKJS_WEBASSEMBLY off"
 echo "EDGE_DONE $fails"
