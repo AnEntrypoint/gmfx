@@ -2529,15 +2529,43 @@ const createServer = (handler = () => {}) => {
           setTimeout(pump, 0)
           return
         }
-        const req = { method: request.method, url: request.path, body: request.body, headers: request.headers ?? {}, upgrade: request.upgrade === true }
+        const bodyBytes = typeof request.body === 'string' && request.body !== '' ? new TextEncoder().encode(request.body) : null
+        const req = {
+          method: request.method,
+          url: request.path,
+          body: request.body,
+          headers: request.headers ?? {},
+          upgrade: request.upgrade === true,
+          async *[Symbol.asyncIterator]() { if (bodyBytes !== null) yield bodyBytes },
+          destroy() {},
+          on() { return req },
+          once() { return req },
+          off() { return req },
+        }
         if (req.upgrade) {
           if (!emit('upgrade', req, { conn: request.conn }, '')) host('ws_close', { conn: request.conn })
         } else {
+          const pieces = []
           const res = {
             statusCode: 200,
+            headersSent: false,
+            writableEnded: false,
             setHeader: () => {},
-            writeHead: (code) => { res.statusCode = code },
-            end: (body = '') => host('serve_respond', { conn: request.conn, status: res.statusCode, body: String(body) }),
+            getHeader: () => undefined,
+            writeHead: (code) => { res.statusCode = code; res.headersSent = true; return res },
+            write: (chunk) => { pieces.push(typeof chunk === 'string' ? new TextEncoder().encode(chunk) : chunk); return true },
+            end: (body) => {
+              if (body !== undefined && body !== null) pieces.push(typeof body === 'string' ? new TextEncoder().encode(body) : body)
+              res.writableEnded = true
+              const total = pieces.reduce((sum, piece) => sum + piece.byteLength, 0)
+              const joined = new Uint8Array(total)
+              let offset = 0
+              for (const piece of pieces) { joined.set(piece, offset); offset += piece.byteLength }
+              return host('serve_respond', { conn: request.conn, status: res.statusCode, body: new TextDecoder().decode(joined) })
+            },
+            on() { return res },
+            once() { return res },
+            off() { return res },
           }
           emit('request', req, res)
           handler(req, res)
