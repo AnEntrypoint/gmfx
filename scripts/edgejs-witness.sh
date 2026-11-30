@@ -64,7 +64,7 @@ if [ $PE_RC -eq 0 ] && printf '%s' "$PE_OUT" | grep -q 'BEFORE_EXIT' && ! printf
 check "freddie repro: process.exit ends the process after its output" "$PE_GOT" pass
 if [ -f /workspace/freddie/apps/cli/test/fx-dumps.js ]; then
   for FW in fx-dumps fx-headless-turn fx-web-serves; do
-    FW_OUT=$(FX_BIN="$FX" node /workspace/freddie/apps/cli/test/$FW.js 2>&1); FW_RC=$?
+    FW_OUT=$(FX_BIN="$FX" timeout 600 node /workspace/freddie/apps/cli/test/$FW.js 2>&1); FW_RC=$?
     FW_GOT=fail
     if [ $FW_RC -eq 0 ]; then FW_GOT=pass; fi
     check "freddie witness $FW (node absent from PATH)" "$FW_GOT" pass
