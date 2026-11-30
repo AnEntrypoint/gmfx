@@ -183,7 +183,7 @@ pub const verbs = [_]Verb{
         .name = "serve_accept",
         .description = "Accept the next connection on a server and read its HTTP request.",
         .input_schema = .{
-            .properties = &.{.{ .name = "id", .json_type = .integer }},
+            .properties = &.{ .{ .name = "id", .json_type = .integer }, .{ .name = "wait_ms", .json_type = .integer, .description = "Wait at most this long for a connection; none when there is none." } },
             .required = &.{"id"},
         },
     },
@@ -214,7 +214,7 @@ pub const verbs = [_]Verb{
         .name = "ws_recv",
         .description = "Receive the next websocket frame on an upgraded connection.",
         .input_schema = .{
-            .properties = &.{.{ .name = "conn", .json_type = .integer }},
+            .properties = &.{ .{ .name = "conn", .json_type = .integer }, .{ .name = "wait_ms", .json_type = .integer, .description = "Wait at most this long for a frame; none when there is none." } },
             .required = &.{"conn"},
         },
     },

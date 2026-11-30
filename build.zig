@@ -596,6 +596,7 @@ fn linkEdgejs(b: *std.Build, exe: *std.Build.Step.Compile, dir: []const u8) void
     var entries = handle.iterate();
     while (entries.next(io) catch |err| std.process.fatal("could not list {s}: {t}", .{ dir, err })) |entry| {
         if (!std.mem.endsWith(u8, entry.name, ".o") and !std.mem.endsWith(u8, entry.name, ".a") and !std.mem.endsWith(u8, entry.name, ".so")) continue;
+        if (std.mem.eql(u8, entry.name, "libnapi_quickjs_node_api.a")) continue;
         exe.root_module.addObjectFile(.{ .cwd_relative = b.pathJoin(&.{ dir, entry.name }) });
     }
 }

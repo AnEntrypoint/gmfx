@@ -808,6 +808,9 @@ const unwatchFile = (filename, listener) => {
 
 const fs = {
   Stats,
+  get promises() {
+    return fsPromises
+  },
   appendFileSync: (value, data, options) => writeFileSync(value, data, { ...(typeof options === "object" && options !== null ? options : {}), flag: "a" }),
   chmodSync: (value, mode) => host("fs_chmod", { path: pathOf(value), mode }),
   linkSync: (existing, value) => host("fs_link", { existing: pathOf(existing), path: pathOf(value) }),
@@ -836,7 +839,18 @@ const fs = {
   renameSync: (from, to) => host('fs_rename', { from: pathOf(from), to: pathOf(to) }),
   rmSync: (value, options) => void host('fs_remove', { path: pathOf(value), recursive: options?.recursive === true, force: options?.force === true }),
   statSync: (value, options) => statOf(value, true, options),
-  symlinkSync: (target, value) => host('fs_symlink', { target: pathOf(target), path: pathOf(value) }),
+  symlinkSync: (target, value) => {
+    try {
+      return host('fs_symlink', { target: pathOf(target), path: pathOf(value) })
+    } catch (error) {
+      if (error.message !== 'PathAlreadyExists') throw error
+      const failure = nodeError('EEXIST', "EEXIST: file already exists, symlink '" + pathOf(target) + "' -> '" + pathOf(value) + "'")
+      failure.path = pathOf(target)
+      failure.dest = pathOf(value)
+      failure.syscall = 'symlink'
+      throw failure
+    }
+  },
   unlinkSync: (value) => host('fs_remove', { path: pathOf(value), recursive: false, force: false }),
   unwatchFile,
   watch: (path) => {

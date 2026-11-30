@@ -38,6 +38,7 @@ for case_file in native/edgejs/patch-cases/*.js; do
   out=$("$FX" freddie --permission-mode yolo --js-root "$P/patchroot/$n" demo 2>&1); rc=$?
   if [ $rc -eq 0 ] && ! printf '%s\n' "$out" | grep -q '^FAIL '; then got=pass; else got=fail; fi
   check "patch case $n (freddie entry, real edge builtins)" "$got" pass
+  if [ "$got" = fail ]; then printf 'CAUSE patch case %s rc=%s\n' "$n" "$rc"; printf '%s\n' "$out" | tail -n 8 | cut -c1-300; fi
 done
 FRED_OUT=$("$FX" freddie --js-root native/edgejs/freddie-root demo a b 2>&1)
 check "freddie: fx: specifier resolves in a js-root graph" "$(printf '%s' "$FRED_OUT" | grep -o 'FRED_HOST object')" 'FRED_HOST object'
@@ -68,6 +69,7 @@ if [ -f /workspace/freddie/apps/cli/test/fx-dumps.js ]; then
     FW_GOT=fail
     if [ $FW_RC -eq 0 ]; then FW_GOT=pass; fi
     check "freddie witness $FW (node absent from PATH)" "$FW_GOT" pass
+    if [ "$FW_GOT" = fail ]; then printf 'CAUSE %s rc=%s\n' "$FW" "$FW_RC"; printf '%s\n' "$FW_OUT" | tail -n 8 | cut -c1-300; fi
   done
 fi
 ZS_OUT=$("$FX" freddie --permission-mode yolo --js-root native/edgejs/freddie-repro/zstd-fsync demo 2>&1)
