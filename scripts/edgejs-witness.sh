@@ -32,12 +32,12 @@ check "red: node:fs writes in yolo" "$(run "$P/js/fs.mjs" yolo | grep -o 'fs wro
 printf '%s\n' "const fs = require('node:fs'); console.log('cjs fs ' + typeof fs.readFileSync)" > "$P/js/cjs-fs.js"
 check "cjs: require of node:fs works in a run-code body (the host loads before the body)" "$(run "$P/js/cjs-fs.js" yolo | grep -o 'cjs fs function')" 'cjs fs function'
 for case_file in native/edgejs/patch-cases/*.js; do
-  r=$(run "$case_file" yolo)
-  case "$r" in
-    *'"ok":true'*) case "$r" in *FAIL*) got=fail ;; *) got=pass ;; esac ;;
-    *) got=error ;;
-  esac
-  check "patch case $(basename "$case_file")" "$got" pass
+  n=$(basename "$case_file")
+  mkdir -p "$P/patchroot/$n/apps/cli/src"
+  cp "$case_file" "$P/patchroot/$n/apps/cli/src/bin.js"
+  out=$("$FX" freddie --js-root "$P/patchroot/$n" demo 2>&1); rc=$?
+  if [ $rc -eq 0 ] && ! printf '%s\n' "$out" | grep -q '^FAIL '; then got=pass; else got=fail; fi
+  check "patch case $n (freddie entry, real edge builtins)" "$got" pass
 done
 FRED_OUT=$("$FX" freddie --js-root native/edgejs/freddie-root demo a b 2>&1)
 check "freddie: fx: specifier resolves in a js-root graph" "$(printf '%s' "$FRED_OUT" | grep -o 'FRED_HOST object')" 'FRED_HOST object'
