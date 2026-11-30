@@ -39,6 +39,8 @@ static std::string WritePrelude(const char* prelude) {
   return path;
 }
 
+constexpr unsigned long long kNoDeadlineMs = ~0ULL;
+
 struct FxRunHost {
   const char* bootstrap;
   const char* verbs;
@@ -229,8 +231,6 @@ extern "C" int fx_runcode_execute_edge(const char* prelude, const char* bootstra
   status = host.error != nullptr ? 1 : 0;
   return status;
 }
-
-constexpr unsigned long long kNoDeadlineMs = ~0ULL;
 
 extern "C" int fx_edge_run_entry(const char* prelude, const char* bootstrap, size_t bootstrap_length, const char* verbs_json, const char* root, const char* entry,
                                     int script_argc, const char* const* script_argv, void* context,
