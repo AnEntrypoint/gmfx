@@ -23,10 +23,22 @@ const hostFailure = (name, args, reply) => {
   error.path = args.path
   return error
 }
+const probeVerbs = new Set(['fs_exists', 'fs_stat', 'fs_realpath'])
+const probeCacheMs = 250
+const probeCache = new Map()
 const host = (name, args) => {
+  const probe = probeVerbs.has(name)
+  const key = probe ? name + '\0' + JSON.stringify(args ?? {}) : ''
+  if (probe) {
+    const hit = probeCache.get(key)
+    if (hit !== undefined && Date.now() - hit.at < probeCacheMs) return hit.reply
+  } else if (probeCache.size > 0) {
+    probeCache.clear()
+  }
   const reply = globalThis.gm[name](args ?? {})
   if (reply === null || typeof reply !== 'object') throw coded('EFXHOST', 'fx host verb ' + name + ' returned no reply')
   if (reply.ok === false) throw hostFailure(name, args, reply)
+  if (probe) probeCache.set(key, { reply, at: Date.now() })
   return reply
 }
 
