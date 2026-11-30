@@ -303,12 +303,12 @@ pub fn readErrorBody(
     return readBody(alloc, transport, handle, max_error_body_bytes, request.cancel_flag, request.deadline, request.cooperative_pulse);
 }
 
-pub const ReadFailure = error{ Timeout, Cancelled, HostStreamFailed };
+pub const ReadFailure = error{ Timeout, Cancelled, IncompleteStream };
 
 pub fn readFailure(reader: *const HostStreamReader, cancel_flag: *std.atomic.Value(bool)) ReadFailure {
     if (reader.timed_out) return error.Timeout;
     if (cancel_flag.load(.seq_cst) or reader.aborted) return error.Cancelled;
-    return error.HostStreamFailed;
+    return error.IncompleteStream;
 }
 
 pub fn signalConsumed(
