@@ -31,6 +31,7 @@ const isVirtual = (specifier) => specifier.startsWith('fx:host') || specifier.st
 const isPath = (specifier) => specifier.startsWith('/') || specifier.startsWith('./') || specifier.startsWith('../')
 nodeModule.registerHooks({
   resolve(specifier, context, nextResolve) {
+    if (specifier === bodyUrl && fx.isModule) return { url: bodyUrl, format: 'module', shortCircuit: true }
     if (isVirtual(specifier)) return { url: specifier, format: 'module', shortCircuit: true }
     if (nodeModule.isBuiltin(specifier) && !nodeIo.includes(String(specifier).replace(/^node:/, ''))) return nextResolve(specifier, context)
     if (isPath(specifier) && context.parentURL !== undefined && context.parentURL.startsWith('freddie:')) {
