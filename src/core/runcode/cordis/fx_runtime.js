@@ -3940,6 +3940,8 @@ const watchGraph = async (entry) => {
   }
   visit(target)
   for (const file of order) await reloadModule(file)
+  for (const id of watchState.ids.keys()) host('watch_close', { id })
+  watchState.ids = new Map()
   for (const dir of new Set(order.map((file) => file.slice(0, file.lastIndexOf('/'))))) {
     watchState.ids.set(host('watch_start', { path: dir }).id, dir)
   }

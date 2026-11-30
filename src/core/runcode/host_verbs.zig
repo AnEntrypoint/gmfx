@@ -1187,29 +1187,68 @@ fn dnsLookup(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     };
 }
 
-const WatchEntry = struct { fd: i32, path: []u8 };
+const WatchEntry = struct { wd: i32, path: []const u8 };
+const PendingEvent = struct { kind: []const u8, name: []const u8 };
 var watches: std.AutoHashMapUnmanaged(i64, WatchEntry) = .empty;
+var watch_pending: std.AutoHashMapUnmanaged(i64, std.ArrayList(PendingEvent)) = .empty;
+var watch_fd: ?i32 = null;
 var next_watch_id: i64 = 1;
 const watch_store = std.heap.page_allocator;
 const watch_mask: u32 = std.os.linux.IN.CREATE | std.os.linux.IN.MODIFY | std.os.linux.IN.DELETE | std.os.linux.IN.MOVED_FROM | std.os.linux.IN.MOVED_TO;
 
 const WatchEvent = struct { kind: []const u8, name: []const u8 };
 
+fn watchFd() !i32 {
+    if (watch_fd) |fd| return fd;
+    const rc = std.os.linux.inotify_init1(std.os.linux.IN.CLOEXEC | std.os.linux.IN.NONBLOCK);
+    if (std.os.linux.errno(rc) != .SUCCESS) return error.InotifyUnavailable;
+    watch_fd = @intCast(rc);
+    return watch_fd.?;
+}
+
+fn watchPendingOf(id: i64) !*std.ArrayList(PendingEvent) {
+    const found = try watch_pending.getOrPut(watch_store, id);
+    if (!found.found_existing) found.value_ptr.* = .empty;
+    return found.value_ptr;
+}
+
+fn watchDrain(timeout: i32) !void {
+    const fd = watch_fd orelse return;
+    var fds = [_]std.posix.pollfd{.{ .fd = fd, .events = std.posix.POLL.IN, .revents = 0 }};
+    _ = try std.posix.poll(&fds, timeout);
+    var buffer: [4096]u8 = undefined;
+    while (true) {
+        const read_rc = std.os.linux.read(fd, &buffer, buffer.len);
+        if (std.os.linux.errno(read_rc) != .SUCCESS) break;
+        const count: usize = read_rc;
+        if (count == 0) break;
+        var offset: usize = 0;
+        while (offset + 16 <= count) {
+            const wd: i32 = std.mem.readInt(i32, buffer[offset..][0..4], .little);
+            const mask = std.mem.readInt(u32, buffer[offset + 4 ..][0..4], .little);
+            const name_len = std.mem.readInt(u32, buffer[offset + 12 ..][0..4], .little);
+            const name = std.mem.sliceTo(buffer[offset + 16 .. offset + 16 + name_len], 0);
+            var iterator = watches.iterator();
+            while (iterator.next()) |entry| {
+                if (entry.value_ptr.wd != wd) continue;
+                const list = try watchPendingOf(entry.key_ptr.*);
+                try list.append(watch_store, .{ .kind = watchKindOf(mask), .name = try watch_store.dupe(u8, name) });
+            }
+            offset += 16 + name_len;
+        }
+    }
+}
+
 fn watchStart(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     const path = stringArg(args, "path") orelse return invalidField(alloc, "path", "a string");
-    const fd_rc = std.os.linux.inotify_init1(std.os.linux.IN.CLOEXEC | std.os.linux.IN.NONBLOCK);
-    if (std.os.linux.errno(fd_rc) != .SUCCESS) return encode(alloc, .{ .ok = false, .@"error" = "inotify_init1 failed" });
-    const fd: i32 = @intCast(fd_rc);
+    const fd = try watchFd();
     const path_z = try watch_store.dupeSentinel(u8, path, 0);
     defer watch_store.free(path_z);
-    const add_rc = std.os.linux.inotify_add_watch(fd, path_z, watch_mask);
-    if (std.os.linux.errno(add_rc) != .SUCCESS) {
-        _ = std.os.linux.close(fd);
-        return encode(alloc, .{ .ok = false, .@"error" = "inotify_add_watch failed" });
-    }
+    const wd_rc = std.os.linux.inotify_add_watch(fd, path_z, watch_mask);
+    if (std.os.linux.errno(wd_rc) != .SUCCESS) return encode(alloc, .{ .ok = false, .@"error" = "inotify_add_watch failed" });
     const id = next_watch_id;
     next_watch_id += 1;
-    try watches.put(watch_store, id, .{ .fd = fd, .path = try watch_store.dupe(u8, path) });
+    try watches.put(watch_store, id, .{ .wd = @intCast(wd_rc), .path = try watch_store.dupe(u8, path) });
     return encode(alloc, .{ .ok = true, .id = id });
 }
 
@@ -1222,25 +1261,15 @@ fn watchKindOf(mask: u32) []const u8 {
 
 fn watchPoll(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     const id = integerArg(args, "id") orelse return invalidField(alloc, "id", "an integer");
-    const entry = watches.get(id) orelse return encode(alloc, .{ .ok = false, .@"error" = "no such watch" });
+    _ = watches.get(id) orelse return encode(alloc, .{ .ok = false, .@"error" = "no such watch" });
     const timeout: i32 = @intCast(integerArg(args, "timeout") orelse 1000);
-    var fds = [_]std.posix.pollfd{.{ .fd = entry.fd, .events = std.posix.POLL.IN, .revents = 0 }};
-    _ = try std.posix.poll(&fds, timeout);
+    try watchDrain(timeout);
     var events: std.ArrayList(WatchEvent) = .empty;
     defer events.deinit(alloc);
-    var buffer: [4096]u8 = undefined;
-    const read_rc = std.os.linux.read(entry.fd, &buffer, buffer.len);
-    if (std.os.linux.errno(read_rc) == .SUCCESS) {
-        const count: usize = read_rc;
-        var offset: usize = 0;
-        while (offset + 16 <= count) {
-            const mask = std.mem.readInt(u32, buffer[offset + 4 ..][0..4], .little);
-            const name_len = std.mem.readInt(u32, buffer[offset + 12 ..][0..4], .little);
-            const name_raw = buffer[offset + 16 .. offset + 16 + name_len];
-            const name = std.mem.sliceTo(name_raw, 0);
-            try events.append(alloc, .{ .kind = watchKindOf(mask), .name = name });
-            offset += 16 + name_len;
-        }
+    if (watch_pending.getPtr(id)) |list| {
+        for (list.items) |event| try events.append(alloc, .{ .kind = event.kind, .name = event.name });
+        for (list.items) |event| watch_store.free(event.name);
+        list.clearRetainingCapacity();
     }
     return encode(alloc, .{ .ok = true, .events = events.items });
 }
@@ -1248,8 +1277,24 @@ fn watchPoll(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
 fn watchClose(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     const id = integerArg(args, "id") orelse return invalidField(alloc, "id", "an integer");
     const entry = watches.fetchRemove(id) orelse return encode(alloc, .{ .ok = false, .@"error" = "no such watch" });
-    _ = std.os.linux.close(entry.value.fd);
+    if (watch_pending.fetchRemove(id)) |pending| {
+        for (pending.value.items) |event| watch_store.free(event.name);
+        var owned = pending.value;
+        owned.deinit(watch_store);
+    }
+    var shared = false;
+    var iterator = watches.iterator();
+    while (iterator.next()) |other| {
+        if (other.value_ptr.wd == entry.value.wd) shared = true;
+    }
+    if (!shared) {
+        if (watch_fd) |fd| _ = std.os.linux.inotify_rm_watch(fd, entry.value.wd);
+    }
     watch_store.free(entry.value.path);
+    if (watches.count() == 0) {
+        if (watch_fd) |fd| _ = std.os.linux.close(fd);
+        watch_fd = null;
+    }
     return encode(alloc, .{ .ok = true });
 }
 

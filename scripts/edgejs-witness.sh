@@ -77,5 +77,11 @@ check "freddie repro: zstd round trip through edge's libedge_zstd" "$(printf '%s
 check "freddie repro: file handle sync() reaches fs_sync" "$(printf '%s' "$ZS_OUT" | grep -c 'FSYNC_OK')" 1
 RV_OUT=$("$FX" freddie --permission-mode yolo --js-root native/edgejs/freddie-repro/resolve demo 2>&1)
 check "freddie repro: createRequire(...).resolve finds a package under node_modules" "$(printf '%s' "$RV_OUT" | grep -c 'RESOLVED .*node_modules/tinylib/index.js')" 1
+"$FX" freddie --permission-mode yolo --js-root native/edgejs/freddie-repro/inotify demo > "$P/inotify.out" 2>&1 &
+IPID=$!
+sleep 2
+INO=$(ls -l /proc/$IPID/fd 2>/dev/null | grep -c inotify)
+wait $IPID
+check "freddie repro: 20 watches on one directory hold one inotify instance (fds counted while held)" "$INO" 1
 echo "SAFE_MODE not tested: it runs edgejs under Wasmer, and this native quickjs build has EDGE_QUICKJS_WEBASSEMBLY off"
 echo "EDGE_DONE $fails"
