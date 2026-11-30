@@ -254,6 +254,10 @@ pub const RequestRecovery = struct {
         return self.transport_replies >= max_transport_replies;
     }
 
+    pub fn resetTransportReplies(self: *RequestRecovery) void {
+        self.transport_replies = 0;
+    }
+
     pub fn attempt(self: *RequestRecovery) u16 {
         const io = io_mod.getIo();
         self.mutex.lockUncancelable(io);
@@ -464,6 +468,19 @@ fn statusTexts(fake: *const support.FakeAgentRuntimeDeps, buf: [][]const u8) [][
         count += 1;
     }
     return buf[0..count];
+}
+
+test "transport interruptions end the turn only when consecutive" {
+    var fake = support.FakeAgentRuntimeDeps.init(std.testing.allocator);
+    defer fake.deinit();
+    const deps = fake.deps();
+    var cancel_flag = std.atomic.Value(bool).init(false);
+    var request = RequestRecovery.init(&deps, &cancel_flag, .{});
+    defer request.deinit();
+    for (0..max_transport_replies - 1) |_| try std.testing.expect(!request.transportReplyEndsRequest());
+    request.resetTransportReplies();
+    for (0..max_transport_replies - 1) |_| try std.testing.expect(!request.transportReplyEndsRequest());
+    try std.testing.expect(request.transportReplyEndsRequest());
 }
 
 test "a transient failure waits with the module's status, then resends" {

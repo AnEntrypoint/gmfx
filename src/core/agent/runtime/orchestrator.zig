@@ -8504,12 +8504,14 @@ fn processQueuedPromptLoop(
             request_recovery.beginSend();
             const streamed = streamMainCompletion(deps, arena, model_request);
             request_recovery.endSend();
+            if (streamed) |_| request_recovery.resetTransportReplies() else |_| {}
             stream_result = streamed catch |err| {
                 runtime_assistant_stream.pushTokenProgressUpdate(&stream_ctx, summary_accumulator.finishTokenRequestWithoutUsage(gateway_delivery.load() == .possibly_sent)) catch |progress_err| {
                     debug_trace.logf("agent", "token progress publication failed source=gateway_error err={s}", .{@errorName(progress_err)});
                 };
                 const cancel_requested = config.cancel_flag.load(.seq_cst);
 
+                if (stream_ctx.raw_text.items.len > 0) request_recovery.resetTransportReplies();
                 const thrown_at_ms = io_mod.milliTimestamp();
                 if (!cancel_requested) noteSettledCall(deps, finalization, &held_live_call, stream_ctx.raw_text.items.len > 0, model_call_record.ofError(job.provider.label(), gateway_model, .turn, gateway_wait_started_ms, thrown_at_ms, false, err));
                 const consumed_attempts = (request_recovery.attempt() - 1) +
