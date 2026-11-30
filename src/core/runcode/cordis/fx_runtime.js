@@ -438,9 +438,11 @@ const existsSync = (value) => {
   }
 }
 
+class Stats {}
+
 const statOf = (value, follow, options) => {
   try {
-    return statsFrom(host('fs_stat', { path: targetOf(value), follow }))
+    return Object.assign(new Stats(), statsFrom(host('fs_stat', { path: targetOf(value), follow })))
   } catch (error) {
     if (options?.throwIfNoEntry === false && error.code === 'ENOENT') return undefined
     throw error
@@ -805,6 +807,7 @@ const unwatchFile = (filename, listener) => {
 }
 
 const fs = {
+  Stats,
   appendFileSync: (value, data, options) => writeFileSync(value, data, { ...(typeof options === "object" && options !== null ? options : {}), flag: "a" }),
   chmodSync: (value, mode) => host("fs_chmod", { path: pathOf(value), mode }),
   linkSync: (existing, value) => host("fs_link", { existing: pathOf(existing), path: pathOf(value) }),
@@ -3892,7 +3895,24 @@ const rollbackModule = async (path) => {
 
 const loaderModule = { reload: reloadModule, hotFor, watchGraph, current: currentModule, reloadCount: () => loaderState.reloads, rollback: rollbackModule }
 
+class WebSocketServer {
+  constructor(options = {}) {
+    this.options = options
+    this.clients = new Set()
+  }
+
+  handleUpgrade() {
+    throw coded('ERR_FX_WEBSOCKET_UPGRADE', 'fx:host/ws cannot take over an http upgrade: upgrades do not reach the fx http server yet')
+  }
+
+  close(callback) {
+    this.clients.clear()
+    if (typeof callback === 'function') queueMicrotask(callback)
+  }
+}
+
 const wsModule = {
+  WebSocketServer,
   connect: (hostname, port, path = '/') => {
     const id = host('ws_connect', { url: 'http://' + String(hostname) + ':' + String(port) + String(path), loopback: true, path: String(path) }).conn
     return {
