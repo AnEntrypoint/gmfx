@@ -56,5 +56,19 @@ PA_OUT=$("$FX" freddie --js-root native/edgejs/freddie-repro/process-module demo
 check "freddie: the process_info argv carries the profile and arguments" "$(printf '%s' "$PA_OUT" | grep -o 'PROCESS_ARGV \["demo","a"\]')" 'PROCESS_ARGV ["demo","a"]'
 MC_OUT=$(sh scripts/midcall-check.sh "$FX" "$P/midcall" 2>&1)
 check "thebird repro: a stream cut mid tool call ends the turn within six attempts, naming the cause" "$(printf '%s\n' "$MC_OUT" | tail -1)" 'MIDCALL_DONE 0'
+ST_OUT=$("$FX" freddie --js-root native/edgejs/freddie-repro/fs-stat-export demo 2>&1)
+check "freddie repro: fx:host/fs exports stat" "$(printf '%s' "$ST_OUT" | grep -c 'STAT function')" 1
+PE_OUT=$("$FX" freddie --js-root native/edgejs/freddie-repro/process-exit demo 2>&1); PE_RC=$?
+PE_GOT=fail
+if [ $PE_RC -eq 0 ] && printf '%s' "$PE_OUT" | grep -q 'BEFORE_EXIT' && ! printf '%s' "$PE_OUT" | grep -q 'NOT_REACHED'; then PE_GOT=pass; fi
+check "freddie repro: process.exit ends the process after its output" "$PE_GOT" pass
+if [ -f /workspace/freddie/apps/cli/test/fx-dumps.js ]; then
+  for FW in fx-dumps fx-headless-turn fx-web-serves; do
+    FW_OUT=$(FX_BIN="$FX" node /workspace/freddie/apps/cli/test/$FW.js 2>&1); FW_RC=$?
+    FW_GOT=fail
+    if [ $FW_RC -eq 0 ]; then FW_GOT=pass; fi
+    check "freddie witness $FW (node absent from PATH)" "$FW_GOT" pass
+  done
+fi
 echo "SAFE_MODE not tested: it runs edgejs under Wasmer, and this native quickjs build has EDGE_QUICKJS_WEBASSEMBLY off"
 echo "EDGE_DONE $fails"

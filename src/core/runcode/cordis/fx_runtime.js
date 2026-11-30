@@ -848,6 +848,14 @@ const fs = {
   writeSync,
 }
 
+fs.stat = (value, ...rest) => {
+  const done = rest.pop()
+  let result = null
+  let failure = null
+  try { result = fs.statSync(value, rest[0]) } catch (error) { failure = error }
+  queueMicrotask(() => done(failure, result))
+}
+
 const asAsync = (operation) => (...args) => new Promise((resolve) => resolve(operation(...args)))
 
 const openHandle = (value, flags) => {
@@ -3025,7 +3033,10 @@ const processObject = {
   get version() { return processInfo().version },
   exitCode: undefined,
   cwd: () => processInfo().cwd,
-  exit: (code = 0) => globalThis.__fxExitNow(code),
+  exit: (code = 0) => {
+    if (nativeProcess === null) throw new Error('process.exit is not available in this runtime')
+    return nativeProcess.exit(code)
+  },
   kill: (pid, signal = 'SIGTERM') => {
     const name = String(signal).replace(/^SIG/, '')
     const result = childProcess.spawnSync('kill', ['-s', name, String(pid)])
