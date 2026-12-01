@@ -77,15 +77,21 @@ const run = async () => {
   if (typeof fn !== 'function') throw new Error('the body does not load')
   const result = await fn(gm, requireFx, undefined)
   const text = JSON.stringify(result)
-  finish(text === undefined ? 'null' : text, undefined, process.exitCode === undefined ? -1 : Number(process.exitCode) & 255)
+  completion = { text: text === undefined ? 'null' : text, code: process.exitCode === undefined ? -1 : Number(process.exitCode) & 255 }
 }
+let completion = null
+if (!fx.mainEntry) process.on('beforeExit', () => {
+  if (completion !== null) finish(completion.text, undefined, completion.code)
+  else finish(undefined, 'the body did not complete before the event loop emptied', -1)
+})
 if (!fx.mainEntry && fx.budgetMs > 0) {
-  setTimeout(() => {
+  const deadline = setTimeout(() => {
     finish(undefined, 'the body passed its JavaScript deadline of ' + fx.budgetMs + ' ms', -1)
     realExit(1)
   }, fx.budgetMs)
+  if (typeof deadline.unref === 'function') deadline.unref()
 }
-if (!fx.mainEntry) run().then(() => realExit(Number(process.exitCode ?? 0) & 255), (reason) => {
+if (!fx.mainEntry) run().then(() => {}, (reason) => {
   finish(undefined, errorText(reason), -1)
   realExit(1)
 })
