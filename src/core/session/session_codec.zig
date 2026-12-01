@@ -487,9 +487,6 @@ pub fn writeDurableBytes(writer: *std.Io.Writer, bytes: []const u8) !void {
 }
 
 pub fn parseDurableBytes(alloc: Allocator, value: std.json.Value) ![]u8 {
-    errdefer |err| {
-        std.debug.print("DBG_CODEC parseDurableBytes {s}\n", .{@errorName(err)});
-    }
     switch (value) {
         .string => |text| return try alloc.dupe(u8, text),
         .object => |object| {
@@ -852,9 +849,17 @@ pub fn parseHistoryTurnWithImages(
     value: std.json.Value,
     sources: ImageSources,
 ) !session.HistoryTurn {
-    errdefer |err| {
+    return parseHistoryTurnWithImagesInner(alloc, value, sources) catch |err| {
         std.debug.print("DBG_CODEC parseHistoryTurnWithImages {s}\n", .{@errorName(err)});
-    }
+        return err;
+    };
+}
+
+fn parseHistoryTurnWithImagesInner(
+    alloc: Allocator,
+    value: std.json.Value,
+    sources: ImageSources,
+) !session.HistoryTurn {
     const kind = try requireString(try requireObject(value), "kind");
     if (std.mem.eql(u8, kind, "compacted_summary")) {
         const raw_object = try requireObject(value);
@@ -2511,9 +2516,13 @@ fn parseExecutionMemory(alloc: Allocator, value: std.json.Value) !session.Execut
 }
 
 fn parseExecutionMemoryWith(alloc: Allocator, value: std.json.Value, sources: ImageSources) !session.ExecutionMemory {
-    errdefer |err| {
+    return parseExecutionMemoryWithInner(alloc, value, sources) catch |err| {
         std.debug.print("DBG_CODEC parseExecutionMemoryWith {s}\n", .{@errorName(err)});
-    }
+        return err;
+    };
+}
+
+fn parseExecutionMemoryWithInner(alloc: Allocator, value: std.json.Value, sources: ImageSources) !session.ExecutionMemory {
     const source = try requireObject(value);
     const schema_version = try requireU64(source, "schema_version");
     const object = switch (schema_version) {
@@ -2767,9 +2776,6 @@ fn parseToolSteps(
 }
 
 fn parseProviderReplay(alloc: Allocator, value: std.json.Value) !?types.ProviderReplay {
-    errdefer |err| {
-        std.debug.print("DBG_CODEC parseProviderReplay {s}\n", .{@errorName(err)});
-    }
     if (value == .null) return null;
     const parsed = std.json.parseFromValue(types.ProviderReplay, alloc, value, .{}) catch |err| switch (err) {
         error.OutOfMemory => return err,
@@ -3886,9 +3892,6 @@ fn exactObjectWithOptionalKeys(
 }
 
 pub fn exactObject(value: std.json.Value, keys: []const []const u8) !std.json.ObjectMap {
-    errdefer |err| {
-        std.debug.print("DBG_CODEC exactObject {s}\n", .{@errorName(err)});
-    }
     const object = try requireObject(value);
     if (object.count() != keys.len) return error.InvalidSessionFormat;
     var iterator = object.iterator();
@@ -3958,9 +3961,6 @@ fn exactVariantObject(
     legacy_keys: []const []const u8,
     extended_keys: []const []const u8,
 ) !ExactVariantObject {
-    errdefer |err| {
-        std.debug.print("DBG_CODEC exactVariantObject {s}\n", .{@errorName(err)});
-    }
     const object = try requireObject(value);
     if (object.count() == legacy_keys.len) {
         return .{
