@@ -65,6 +65,7 @@ pub const verbs = [_]Verb{
                 .{ .name = "body", .json_type = .string },
                 .{ .name = "loopback", .json_type = .boolean },
                 .{ .name = "headers_json", .json_type = .string },
+                .{ .name = "ca_file", .json_type = .string },
             },
             .required = &.{"url"},
         },
@@ -954,7 +955,9 @@ fn netFetch(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
         return encode(alloc, .{ .ok = false, .@"error" = message });
     };
     defer validated.deinit(alloc);
-    var outcome = try http_fetch.fetch(alloc, validated, .{ .post_body = post_body, .allow_loopback = loopback, .request_headers = header_text.written(), .content_type = content_type }, http_fetch.defaultTransport());
+    const ca_file = stringArg(args, "ca_file");
+    if (ca_file) |path| if (!std.mem.startsWith(u8, path, "/")) return invalidField(alloc, "ca_file", "an absolute path");
+    var outcome = try http_fetch.fetch(alloc, validated, .{ .post_body = post_body, .allow_loopback = loopback, .ca_file = ca_file, .request_headers = header_text.written(), .content_type = content_type }, http_fetch.defaultTransport());
     defer outcome.deinit(alloc);
     switch (outcome) {
         .success => |*success| {

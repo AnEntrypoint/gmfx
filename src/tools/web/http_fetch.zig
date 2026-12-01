@@ -52,6 +52,7 @@ pub const FetchOptions = struct {
     cancel_flag: ?*std.atomic.Value(bool) = null,
     post_body: ?[]const u8 = null,
     allow_loopback: bool = false,
+    ca_file: ?[]const u8 = null,
     request_headers: []const u8 = "",
     content_type: []const u8 = "application/octet-stream",
 };
@@ -701,6 +702,10 @@ fn fetchTls(alloc: Allocator, fd: posix.fd_t, target: PinnedTarget, options: Fet
     var ca_lock: std.Io.RwLock = .init;
     const now = std.Io.Clock.real.now(zio);
     ca_bundle.rescan(alloc, zio, now) catch |err| {
+        traceFailure(.tls_handshake, err);
+        return err;
+    };
+    if (options.ca_file) |path| ca_bundle.addCertsFromFilePathAbsolute(alloc, zio, now, path) catch |err| {
         traceFailure(.tls_handshake, err);
         return err;
     };
