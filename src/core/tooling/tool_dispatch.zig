@@ -321,6 +321,7 @@ pub const DispatchContext = struct {
     inner_call_gate: ?InnerCallGate = null,
     single_verb_bodies: ?*usize = null,
     workspace_root: []const u8 = "",
+    approve_inside_workspace: bool = false,
     access_scope: ?workspace_access.AccessScope = null,
     ignored_list_entries: []const []const u8 = &default_ignored_list_entries,
     max_list_entries: usize = default_max_list_entries,

@@ -94,10 +94,44 @@ fn fallbackDecision(tool: anytype, input: anytype, permission_mode: PermissionMo
     };
 }
 
+fn targetPathOf(input: anytype) ?[]const u8 {
+    if (comptime !@hasField(@TypeOf(input), "path")) return null;
+    const value = @field(input, "path");
+    if (comptime @TypeOf(value) == []const u8) return value;
+    if (comptime @TypeOf(value) == ?[]const u8) return value;
+    return null;
+}
+
+fn insideWorkspace(root: []const u8, path: []const u8) bool {
+    if (root.len == 0) return false;
+    if (std.mem.find(u8, path, "..") != null) return false;
+    if (path.len > 0 and path[0] != '/') return true;
+    const base = std.mem.trimEnd(u8, root, "/");
+    if (!std.mem.startsWith(u8, path, base)) return false;
+    return path.len == base.len or path[base.len] == '/';
+}
+
+fn approvedInsideWorkspace(tool: anytype, input: anytype, ctx: anytype) ?Decision {
+    if (comptime !@hasField(@TypeOf(ctx), "approve_inside_workspace")) return null;
+    if (!ctx.approve_inside_workspace) return null;
+    if (tool.reads_only_fn(input)) return null;
+    const path = targetPathOf(input) orelse return null;
+    if (insideWorkspace(ctx.workspace_root, path)) return .{
+        .action = .allow,
+        .reason = "write inside the workspace is approved by approve-inside-workspace",
+    };
+    return .{
+        .action = .deny,
+        .reason = "write outside the workspace is denied by approve-inside-workspace",
+        .denial_reason = .policy_denied,
+    };
+}
+
 pub fn decideOrdinary(tool: anytype, input: anytype, ctx: anytype) Decision {
     comptime requireDecisionShape(@TypeOf(tool), @TypeOf(input), @TypeOf(ctx), Decision);
 
     if (ctx.permission_decider) |decider| return decider(tool, input, ctx);
+    if (approvedInsideWorkspace(tool, input, ctx)) |decision| return decision;
     return fallbackDecision(tool, input, ctx.permission_mode);
 }
 

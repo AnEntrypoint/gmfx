@@ -406,6 +406,7 @@ pub fn resolveFreddieRoot(alloc: std.mem.Allocator, flag: ?[]const u8, env_root:
 
 pub fn freddieCli(alloc: std.mem.Allocator, args: []const []const u8, ctx_base: tool_dispatch.DispatchContext, registry: tool_dispatch.Registry) !u8 {
     var js_root: ?[]const u8 = null;
+    var approve_inside = false;
     var permission_text: ?[]const u8 = null;
     var index: usize = 0;
     while (index < args.len) : (index += 1) {
@@ -415,6 +416,8 @@ pub fn freddieCli(alloc: std.mem.Allocator, args: []const []const u8, ctx_base: 
         } else if (std.mem.eql(u8, args[index], "--permission-mode") and index + 1 < args.len) {
             index += 1;
             permission_text = args[index];
+        } else if (std.mem.eql(u8, args[index], "--approve-inside-workspace")) {
+            approve_inside = true;
         } else break;
     }
     if (index >= args.len) {
@@ -433,6 +436,7 @@ pub fn freddieCli(alloc: std.mem.Allocator, args: []const []const u8, ctx_base: 
         return 2;
     }
     var ctx = ctx_base;
+    ctx.approve_inside_workspace = approve_inside;
     if (permission_text) |text| ctx.permission_mode = std.meta.stringToEnum(@TypeOf(ctx.permission_mode), text) orelse return error.UsageRunCode;
     var managed = managed_execution.Runtime.init(alloc);
     defer managed.deinit();
@@ -467,6 +471,10 @@ pub fn runCli(alloc: std.mem.Allocator, args: []const []const u8, ctx_base: tool
         if (std.mem.eql(u8, args[index], "--permission-mode") and index + 1 < args.len) {
             index += 1;
             ctx.permission_mode = std.meta.stringToEnum(@TypeOf(ctx.permission_mode), args[index]) orelse return error.UsageRunCode;
+            continue;
+        }
+        if (std.mem.eql(u8, args[index], "--approve-inside-workspace")) {
+            ctx.approve_inside_workspace = true;
             continue;
         }
         try forwarded.append(alloc, args[index]);

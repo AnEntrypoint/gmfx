@@ -70,8 +70,8 @@ fn dumpState(_: std.posix.SIG, _: *const std.posix.siginfo_t, context: ?*anyopaq
 }
 
 fn copyMaps() void {
-    const fd = std.posix.open("/proc/self/maps", .{}, 0) catch return;
-    defer std.posix.close(fd);
+    const fd = std.posix.openat(std.posix.AT.FDCWD, "/proc/self/maps", .{}, 0) catch return;
+    defer _ = std.c.close(fd);
     var buf: [4096]u8 = undefined;
     while (true) {
         const count = std.posix.read(fd, &buf) catch return;
