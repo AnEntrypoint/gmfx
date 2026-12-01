@@ -1218,6 +1218,7 @@ pub const WorkerRuntime = struct {
         try self.queued_prompts.ensureUnusedCapacity(alloc, 1);
         const supplied_history = queued.history;
         queued.history = &.{};
+        debug_trace.logf("worker", "enqueue supplied_history_len={d} queue_depth={d} adopted={}", .{ supplied_history.len, self.queued_prompts.items.len, self.queued_prompts.items.len == 0 });
         if (self.queued_prompts.items.len == 0) {
             std.debug.assert(self.queued_history.len == 0);
             self.queued_history = supplied_history;
@@ -1725,6 +1726,7 @@ pub const WorkerRuntime = struct {
             }
         }
 
+        debug_trace.logf("worker", "take job_history_len={d} transferred={}", .{ job_history.len, transfer_history });
         var job = self.queued_prompts.orderedRemove(0);
         if (transfer_history) self.queued_history = &.{};
         job.history = job_history;
@@ -3952,6 +3954,30 @@ test "queued prompts begin with the latest checkpoint and its suffix" {
         try std.testing.expectEqualStrings("later answer", job.history[1].assistant.assistant);
     }
     try std.testing.expectEqual(@as(usize, 0), runtime.queued_history.len);
+}
+
+test "resend after a cancelled turn keeps the interrupted turn in the job history" {
+    const alloc = std.testing.allocator;
+    var runtime = WorkerRuntime{};
+    defer runtime.deinit(alloc);
+
+    try runtime.enqueuePrompt(alloc, try makePrompt(alloc, "first prompt", "model"));
+    const first = (try runtime.tryTakeNextPrompt(alloc)).?;
+    freeQueuedPrompt(alloc, first);
+
+    const interrupted: types.HistoryTurn = .{ .interrupted = .{
+        .user = .{ .text = @constCast("first prompt") },
+        .assistant = @constCast("partial answer"),
+    } };
+    var resend = try makePrompt(alloc, "second prompt", "model");
+    resend.history = try session_runtime.snapshotOwnedContextHistory(alloc, &.{interrupted}, 0, 0);
+    try runtime.enqueuePrompt(alloc, resend);
+
+    const job = (try runtime.tryTakeNextPrompt(alloc)).?;
+    defer freeQueuedPrompt(alloc, job);
+    try std.testing.expectEqual(@as(usize, 1), job.history.len);
+    try std.testing.expect(job.history[0] == .interrupted);
+    try std.testing.expectEqualStrings("first prompt", job.history[0].interrupted.user.text);
 }
 
 test "finish ownership handoff deletes snapshots after its last unaccepted release" {
