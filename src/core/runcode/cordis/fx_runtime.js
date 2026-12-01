@@ -3205,6 +3205,14 @@ const watchEvent = (name) => {
   if (name === 'unhandledRejection') bridgeRejections()
   else watchSignal(String(name))
 }
+let devNullStdin
+let emptyStdin = null
+const stdinIsDevNull = () => {
+  if (devNullStdin === undefined) {
+    try { devNullStdin = host('fs_realpath', { path: '/proc/self/fd/0' }).path === '/dev/null' } catch { devNullStdin = false }
+  }
+  return devNullStdin
+}
 const nativeProcess = typeof globalThis.process === 'object' && globalThis.process !== null && typeof globalThis.process.on === 'function' ? globalThis.process : null
 const processEventApi = nativeProcess !== null ? {
   on(name, listener) { nativeProcess.on(name, listener); return processObject },
@@ -3236,7 +3244,12 @@ const processObject = {
   get env() { return processInfo().env },
   get argv() { return processInfo().argv },
   get execPath() { return processInfo().execPath },
-  get stdin() { return nativeProcess === null ? undefined : nativeProcess.stdin },
+  get stdin() {
+    if (nativeProcess === null) return undefined
+    if (!stdinIsDevNull()) return nativeProcess.stdin
+    if (emptyStdin === null) emptyStdin = new Readable({ read() { this.push(null) } })
+    return emptyStdin
+  },
   get pid() { return processInfo().pid },
   get platform() { return processInfo().platform },
   get version() { return processInfo().version },
