@@ -32,6 +32,7 @@ pub fn install() void {
             .flags = std.posix.SA.SIGINFO,
         };
         std.posix.sigaction(std.posix.SIG.USR1, &dump, null);
+        std.posix.sigaction(std.posix.SIG.ABRT, &dump, null);
     }
     installUnlessIgnored(std.posix.SIG.INT, terminate);
     installUnlessIgnored(std.posix.SIG.TERM, terminate);
