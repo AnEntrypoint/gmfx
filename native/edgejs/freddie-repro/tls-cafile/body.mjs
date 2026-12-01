@@ -8,3 +8,9 @@ try {
 } catch (error) {
   console.log('TLS_WITHOUT refused')
 }
+try {
+  await fetch(url, { caFile: '/nonexistent/fx-ca.pem', allowLoopback: true })
+  console.log('MISSING_CA ok')
+} catch (error) {
+  console.log('MISSING_CA ' + String(error.message).slice(0, 120))
+}
