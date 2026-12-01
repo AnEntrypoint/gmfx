@@ -3356,14 +3356,21 @@ const processObject = {
   nextTick: (callback, ...args) => {
     Promise.resolve().then(() => callback(...args))
   },
-  stdout: { write: (text) => {
-    globalThis.console.log(String(text).replace(/\n$/, ''))
+  stdout: { write: (chunk) => {
+    globalThis.console.log(processText(stdoutDecoder, chunk))
     return true
   } },
-  stderr: { write: (text) => {
-    globalThis.console.error(String(text).replace(/\n$/, ''))
+  stderr: { write: (chunk) => {
+    globalThis.console.error(processText(stderrDecoder, chunk))
     return true
   } },
+}
+
+const stdoutDecoder = new TextDecoder()
+const stderrDecoder = new TextDecoder()
+const processText = (decoder, chunk) => {
+  const text = typeof chunk === 'string' ? chunk : decoder.decode(chunk, { stream: true })
+  return text.replace(/\n$/, '')
 }
 
 const headerEntries = (value) => {
