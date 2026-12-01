@@ -310,3 +310,17 @@ test "none rows are admitted in every permission mode" {
         }
     }
 }
+
+test "approve-inside: fs_write inside the root is admitted and outside is refused in ask mode" {
+    const builtin_tools = @import("../../builtins/tools.zig");
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    var ctx = testContext(arena.allocator(), .ask);
+    ctx.approve_inside_workspace = true;
+    ctx.workspace_root = "/tmp/fx-approve-root";
+    const inside = try refusal(ctx, builtin_tools.registry_with_tower, arena.allocator(), "fs_write", "{\"path\":\"/tmp/fx-approve-root/in.txt\",\"base64\":\"SU4=\"}");
+    const outside = try refusal(ctx, builtin_tools.registry_with_tower, arena.allocator(), "fs_write", "{\"path\":\"/tmp/fx-other/out.txt\",\"base64\":\"T1VU\"}");
+    std.debug.print("approve-gate inside={?s} outside={?s}\n", .{ inside, outside });
+    try std.testing.expect(inside == null);
+    try std.testing.expect(outside != null);
+}

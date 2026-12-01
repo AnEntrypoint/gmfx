@@ -1,8 +1,10 @@
 const root = process.env.FX_WS
 const inside = root + '/inside-approved.txt'
 const outside = '/tmp/fx-approve-outside-' + process.pid + '.txt'
-let inResult
-try { await gm.fs_write({ path: inside, base64: 'SU4=' }); inResult = 'IN_WRITTEN' } catch (error) { inResult = 'IN_DENIED ' + String(error.message).slice(0, 80) }
-let outResult
-try { await gm.fs_write({ path: outside, base64: 'T1VU' }); outResult = 'OUT_WRITTEN' } catch (error) { outResult = 'OUT_DENIED' }
-console.log(inResult + ' ' + outResult)
+const reply = async (path, base64) => {
+  const result = await gm.fs_write({ path, base64 })
+  return result && result.ok === false ? 'DENIED' : 'WRITTEN'
+}
+const inResult = await reply(inside, 'SU4=')
+const outResult = await reply(outside, 'T1VU')
+console.log('IN_' + inResult + ' OUT_' + (outResult === 'DENIED' ? 'DENIED' : 'WRITTEN'))
