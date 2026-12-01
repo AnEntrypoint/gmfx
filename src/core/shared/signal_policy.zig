@@ -61,11 +61,22 @@ fn dumpState(_: std.posix.SIG, _: *const std.posix.siginfo_t, context: ?*anyopaq
     var fp = native.getFp();
     writeLine("FX_SPIN pc={x} verb={s} host_calls={d}\n", .{ pc, last_verb_buf[0..last_verb_len], host_calls });
     copyMaps();
+    scanStack(uc.mcontext.gregs[std.os.linux.REG.RSP]);
     var depth: usize = 0;
     while (depth < 48 and fp != 0 and fp % @alignOf(usize) == 0) : (depth += 1) {
         const frame: *const [2]usize = @ptrFromInt(fp);
         writeLine("FX_SPIN ret={x}\n", .{frame[1]});
         fp = frame[0];
+    }
+}
+
+fn scanStack(start: usize) void {
+    var address = start;
+    var index: usize = 0;
+    while (index < 256) : (index += 1) {
+        const word: *const usize = @ptrFromInt(address);
+        if (word.* >= 0x400000 and word.* < 0x10000000) writeLine("FX_SPIN stack={x}\n", .{word.*});
+        address += @sizeOf(usize);
     }
 }
 

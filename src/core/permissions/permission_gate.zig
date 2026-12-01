@@ -95,6 +95,7 @@ fn fallbackDecision(tool: anytype, input: anytype, permission_mode: PermissionMo
 }
 
 fn targetPathOf(input: anytype) ?[]const u8 {
+    if (comptime @hasDecl(@TypeOf(input), "path") and @typeInfo(@TypeOf(@TypeOf(input).path)) == .@"fn") return input.path();
     if (comptime !@hasField(@TypeOf(input), "path")) return null;
     const value = @field(input, "path");
     if (comptime @TypeOf(value) == []const u8) return value;
