@@ -60,11 +60,23 @@ fn dumpState(_: std.posix.SIG, _: *const std.posix.siginfo_t, context: ?*anyopaq
     const pc = native.getPc();
     var fp = native.getFp();
     writeLine("FX_SPIN pc={x} verb={s} host_calls={d}\n", .{ pc, last_verb_buf[0..last_verb_len], host_calls });
+    copyMaps();
     var depth: usize = 0;
     while (depth < 48 and fp != 0 and fp % @alignOf(usize) == 0) : (depth += 1) {
         const frame: *const [2]usize = @ptrFromInt(fp);
         writeLine("FX_SPIN ret={x}\n", .{frame[1]});
         fp = frame[0];
+    }
+}
+
+fn copyMaps() void {
+    const fd = std.posix.open("/proc/self/maps", .{}, 0) catch return;
+    defer std.posix.close(fd);
+    var buf: [4096]u8 = undefined;
+    while (true) {
+        const count = std.posix.read(fd, &buf) catch return;
+        if (count == 0) return;
+        _ = std.c.write(2, &buf, count);
     }
 }
 
