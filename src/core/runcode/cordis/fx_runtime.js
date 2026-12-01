@@ -1963,6 +1963,9 @@ for (const [name, [kind, size, little]] of Object.entries(numericAccessors)) {
 }
 
 const wrapBytes = (bytes) => new FxBuffer(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+const nodeBufferOf = (bytes) => (typeof globalThis.Buffer === 'function' && typeof globalThis.Buffer.from === 'function'
+  ? globalThis.Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  : wrapBytes(bytes))
 
 const Buffer = FxBuffer
 Buffer.from = (value, encoding) => {
@@ -2437,7 +2440,7 @@ class ChildProcess extends FxEmitter {
       }
       if (reply.eof) break
       const bytes = decodeBase64(reply.body)
-      stream.push(stream.encoding ? fromBytes(bytes, stream.encoding) : wrapBytes(bytes))
+      stream.push(stream.encoding ? fromBytes(bytes, stream.encoding) : nodeBufferOf(bytes))
     }
     stream.push(null)
   }
