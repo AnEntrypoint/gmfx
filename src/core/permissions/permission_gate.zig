@@ -117,6 +117,7 @@ fn approvedInsideWorkspace(tool: anytype, input: anytype, ctx: anytype) ?Decisio
     if (!ctx.approve_inside_workspace) return null;
     if (tool.reads_only_fn(input)) return null;
     const path = targetPathOf(input) orelse return null;
+    std.debug.print("approve-inside path={s} root={s}\n", .{ path, ctx.workspace_root });
     if (insideWorkspace(ctx.workspace_root, path)) return .{
         .action = .allow,
         .reason = "write inside the workspace is approved by approve-inside-workspace",

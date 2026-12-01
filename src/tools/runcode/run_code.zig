@@ -437,6 +437,7 @@ pub fn freddieCli(alloc: std.mem.Allocator, args: []const []const u8, ctx_base: 
     }
     var ctx = ctx_base;
     ctx.approve_inside_workspace = approve_inside;
+    if (approve_inside) ctx.workspace_root = try io_mod.realpathAlloc(alloc, if (ctx.workspace_root.len == 0) "." else ctx.workspace_root);
     if (permission_text) |text| ctx.permission_mode = std.meta.stringToEnum(@TypeOf(ctx.permission_mode), text) orelse return error.UsageRunCode;
     var managed = managed_execution.Runtime.init(alloc);
     defer managed.deinit();
@@ -475,6 +476,7 @@ pub fn runCli(alloc: std.mem.Allocator, args: []const []const u8, ctx_base: tool
         }
         if (std.mem.eql(u8, args[index], "--approve-inside-workspace")) {
             ctx.approve_inside_workspace = true;
+            ctx.workspace_root = try io_mod.realpathAlloc(alloc, if (ctx.workspace_root.len == 0) "." else ctx.workspace_root);
             continue;
         }
         try forwarded.append(alloc, args[index]);
