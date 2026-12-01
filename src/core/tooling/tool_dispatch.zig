@@ -322,6 +322,7 @@ pub const DispatchContext = struct {
     single_verb_bodies: ?*usize = null,
     workspace_root: []const u8 = "",
     approve_inside_workspace: bool = false,
+    decision_target_path: ?[]const u8 = null,
     access_scope: ?workspace_access.AccessScope = null,
     ignored_list_entries: []const []const u8 = &default_ignored_list_entries,
     max_list_entries: usize = default_max_list_entries,
@@ -844,6 +845,15 @@ pub fn callIsPlanReadOnly(alloc: Allocator, tool: *const Tool, args_json: []cons
     };
 }
 
+fn argumentPathOwned(alloc: Allocator, arguments_json: []const u8) ?[]u8 {
+    var parsed = std.json.parseFromSlice(std.json.Value, alloc, arguments_json, .{}) catch return null;
+    defer parsed.deinit();
+    if (parsed.value != .object) return null;
+    const value = parsed.value.object.get("path") orelse return null;
+    if (value != .string) return null;
+    return alloc.dupe(u8, value.string) catch null;
+}
+
 pub fn admitToolCall(ctx: DispatchContext, registry: Registry, call: message.ToolCall) DispatchError!AdmissionResult {
     var call_ctx = ctx;
     const validated = try decodeAndValidateRegisteredToolCall(call_ctx, registry, call);
@@ -862,7 +872,11 @@ pub fn admitToolCall(ctx: DispatchContext, registry: Registry, call: message.Too
                 return .{ .failure = reason };
             }
 
+            const decision_path = argumentPathOwned(call_ctx.allocator, call.arguments_json);
+            defer if (decision_path) |owned| call_ctx.allocator.free(owned);
+            call_ctx.decision_target_path = decision_path;
             var decision = permission_gate.decideOrdinary(input.tool, input.value, call_ctx);
+            call_ctx.decision_target_path = null;
             var decision_transferred = false;
             defer if (!decision_transferred) decision.deinit(call_ctx.allocator);
 
@@ -902,7 +916,9 @@ pub fn admitToolCall(ctx: DispatchContext, registry: Registry, call: message.Too
             }
 
             if (core_permissions.isFilesystemMutationTool(input.tool.name)) {
+                call_ctx.decision_target_path = decision_path;
                 var execution_decision = permission_gate.decideOrdinary(input.tool, input.value, call_ctx);
+                call_ctx.decision_target_path = null;
                 defer execution_decision.deinit(call_ctx.allocator);
                 switch (execution_decision.action) {
                     .allow => {},

@@ -114,11 +114,9 @@ fn insideWorkspace(root: []const u8, path: []const u8) bool {
 
 fn approvedInsideWorkspace(tool: anytype, input: anytype, ctx: anytype) ?Decision {
     if (comptime !@hasField(@TypeOf(ctx), "approve_inside_workspace")) return null;
-    std.debug.print("approve-enter flag={} root={s} reads_only={} path={s}\n", .{ ctx.approve_inside_workspace, ctx.workspace_root, tool.reads_only_fn(input), targetPathOf(input) orelse "<none>" });
     if (!ctx.approve_inside_workspace) return null;
     if (tool.reads_only_fn(input)) return null;
-    const path = targetPathOf(input) orelse return null;
-    std.debug.print("approve-inside path={s} root={s}\n", .{ path, ctx.workspace_root });
+    const path = (if (comptime @hasField(@TypeOf(ctx), "decision_target_path")) ctx.decision_target_path else null) orelse targetPathOf(input) orelse return null;
     if (insideWorkspace(ctx.workspace_root, path)) return .{
         .action = .allow,
         .reason = "write inside the workspace is approved by approve-inside-workspace",
