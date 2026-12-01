@@ -1803,6 +1803,93 @@ const eventsOnce = (emitter, name) => new Promise((resolve, reject) => {
 
 const eventsModule = { EventEmitter: FxEmitter, once: eventsOnce }
 
+class FxReadlineInterface extends FxEmitter {
+  constructor(input, output) {
+    super()
+    this.input = input
+    this.output = output
+    this.closed = false
+    this.pending = ''
+    this.decoder = new TextDecoder()
+    this.onData = (chunk) => {
+      this.pending += typeof chunk === 'string' ? chunk : this.decoder.decode(chunk, { stream: true })
+      const lines = this.pending.split(/\r?\n/)
+      this.pending = lines.pop()
+      for (const line of lines) {
+        if (this.closed) return
+        this.emit('line', line)
+      }
+    }
+    this.onEnd = () => {
+      this.pending += this.decoder.decode()
+      if (!this.closed && this.pending.length > 0) {
+        const rest = this.pending
+        this.pending = ''
+        this.emit('line', rest)
+      }
+      this.close()
+    }
+    if (input && typeof input.on === 'function') {
+      input.on('data', this.onData)
+      input.on('end', this.onEnd)
+    }
+  }
+  close() {
+    if (this.closed) return
+    this.closed = true
+    if (this.input && typeof this.input.removeListener === 'function') {
+      this.input.removeListener('data', this.onData)
+      this.input.removeListener('end', this.onEnd)
+    }
+    this.emit('close')
+  }
+  question(query, options, callback) {
+    const done = typeof options === 'function' ? options : callback
+    if (this.output && typeof this.output.write === 'function') this.output.write(String(query))
+    this.once('line', (answer) => done(answer))
+  }
+  pause() { return this }
+  resume() { return this }
+  setPrompt() {}
+  getPrompt() { return '' }
+  prompt() {}
+  write() {}
+  [Symbol.asyncIterator]() {
+    const queued = []
+    const waiting = []
+    let finished = false
+    this.on('line', (line) => {
+      if (waiting.length > 0) waiting.shift()({ value: line, done: false })
+      else queued.push(line)
+    })
+    this.once('close', () => {
+      finished = true
+      while (waiting.length > 0) waiting.shift()({ value: undefined, done: true })
+    })
+    const iterator = {
+      next: () => {
+        if (queued.length > 0) return Promise.resolve({ value: queued.shift(), done: false })
+        if (finished) return Promise.resolve({ value: undefined, done: true })
+        return new Promise((resolve) => waiting.push(resolve))
+      },
+      return: () => {
+        this.close()
+        return Promise.resolve({ value: undefined, done: true })
+      },
+      [Symbol.asyncIterator]() { return this },
+    }
+    return iterator
+  }
+}
+
+const readlineModule = {
+  createInterface(options, output) {
+    const isOptions = options !== null && typeof options === 'object' && typeof options.on !== 'function'
+    const input = isOptions ? options.input : options
+    return new FxReadlineInterface(input, isOptions ? options.output : output)
+  },
+}
+
 const stream = { PassThrough, Readable, Writable, Transform: PassThrough, pipeline }
 
 const compareBytes = (left, right) => {
@@ -4255,6 +4342,7 @@ export const fxRuntime = {
   crypto,
   stream,
   eventsModule,
+  readlineModule,
   buffer,
   url,
   util,

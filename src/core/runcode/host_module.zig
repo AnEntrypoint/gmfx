@@ -36,6 +36,7 @@ pub const table = [_]Row{
     provided("buffer", "buffer", &.{ "Buffer", "constants" }),
     provided("child_process", "childProcess", &.{ "execFile", "execFileSync", "spawn", "spawnSync" }),
     provided("events", "eventsModule", &.{ "EventEmitter", "once" }),
+    provided("readline", "readlineModule", &.{"createInterface"}),
     provided("crypto", "crypto", &.{ "createHash", "randomBytes", "randomUUID" }),
     provided("dns/promises", "dnsPromises", &.{"lookup"}),
     provided("serve", "serveModule", &.{"serve"}),
