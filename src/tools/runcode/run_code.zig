@@ -580,7 +580,7 @@ test "an esm body imports node built-ins by their Node names through the fx:host
         \\  try { node = await import('node:' + name); } catch (error) { continue; }
         \\  const alias = await import(name);
         \\  if (node !== alias) missing.push(name);
-        \\  for (const key of Object.keys(node)) if (node[key] !== undefined && alias[key] === undefined) missing.push(name + '.' + key);
+        \\  for (const key of Object.keys(node)) if (Object.getOwnPropertyDescriptor(node, key)?.value !== undefined && alias[key] === undefined) missing.push(name + '.' + key);
         \\}
         \\let gap = '';
         \\try { await import('node:inspector'); } catch (error) { gap = error.message; }
