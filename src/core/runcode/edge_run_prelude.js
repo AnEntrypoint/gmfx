@@ -77,7 +77,7 @@ const run = async () => {
   if (typeof fn !== 'function') throw new Error('the body does not load')
   const result = await fn(gm, requireFx, undefined)
   const text = JSON.stringify(result)
-  finish(text === undefined ? 'null' : text, undefined, -1)
+  finish(text === undefined ? 'null' : text, undefined, process.exitCode === undefined ? -1 : Number(process.exitCode) & 255)
 }
 if (!fx.mainEntry && fx.budgetMs > 0) {
   setTimeout(() => {
