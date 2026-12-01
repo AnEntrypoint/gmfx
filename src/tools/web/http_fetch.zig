@@ -474,6 +474,7 @@ fn normalizedOptions(options: FetchOptions) FetchOptions {
         .cancel_flag = options.cancel_flag,
         .post_body = options.post_body,
         .allow_loopback = options.allow_loopback,
+        .ca_file = options.ca_file,
         .request_headers = options.request_headers,
         .content_type = options.content_type,
     };
