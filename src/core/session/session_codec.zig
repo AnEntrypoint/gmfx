@@ -5292,7 +5292,10 @@ test "legacy compacted authority absence remains incomplete across durable reloa
         .{},
     );
     defer legacy_parsed.deinit();
-    const legacy = try parseHistoryTurn(alloc, legacy_parsed.value);
+    const legacy = parseHistoryTurn(alloc, legacy_parsed.value) catch |err| {
+        std.debug.print("DBG_LEGACY parse {s}\n", .{@errorName(err)});
+        return err;
+    };
     defer session.freeHistoryTurn(alloc, legacy);
     try std.testing.expect(!legacy.compacted_summary.root_user_messages_complete);
     try std.testing.expect(!legacy.compacted_summary.permission_feedback_complete);

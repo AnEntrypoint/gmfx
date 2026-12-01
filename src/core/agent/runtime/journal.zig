@@ -995,13 +995,19 @@ test "a committed compaction summary replaces the turns before it" {
     const next = try testTurn(alloc, "next", "next answer");
     defer types.freeHistoryTurn(alloc, next);
 
-    const bytes = try testJournal(alloc, &.{
+    const bytes = testJournal(alloc, &.{
         .{ .turn_committed = old },
         .{ .turn_committed = summary },
         .{ .turn_committed = next },
-    });
+    }) catch |err| {
+        std.debug.print("DBG_JOURNAL testJournal {s}\n", .{@errorName(err)});
+        return err;
+    };
     defer alloc.free(bytes);
-    var folded = try fold(alloc, bytes);
+    var folded = fold(alloc, bytes) catch |err| {
+        std.debug.print("DBG_JOURNAL fold {s} bytes={s}\n", .{ @errorName(err), bytes });
+        return err;
+    };
     defer folded.deinit(alloc);
     try std.testing.expectEqual(@as(usize, 2), folded.history.len);
     try std.testing.expect(folded.history[0] == .compacted_summary);

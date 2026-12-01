@@ -515,9 +515,17 @@ test "nothing is compacted unless it is due or required" {
     const arena = arena_state.allocator();
     const history = [_]HistoryTurn{.{ .assistant = .{ .user = .{ .text = @constCast("hi") }, .assistant = @constCast("hello") } }};
 
-    try testing.expect(try choose(arena, &history, null, .{ .compact_at_tokens = 100_000, .usable_tokens = 120_000 }, selection, .{}) == null);
+    const idle = choose(arena, &history, null, .{ .compact_at_tokens = 100_000, .usable_tokens = 120_000 }, selection, .{}) catch |err| {
+        std.debug.print("DBG_WINDOW idle {s}\n", .{@errorName(err)});
+        return err;
+    };
+    try testing.expect(idle == null);
 
-    const forced = (try choose(arena, &history, null, .{ .compact_at_tokens = 100_000, .usable_tokens = 120_000, .request_tokens = 130_000 }, selection, .{})).?;
+    const forced_choice = choose(arena, &history, null, .{ .compact_at_tokens = 100_000, .usable_tokens = 120_000, .request_tokens = 130_000 }, selection, .{}) catch |err| {
+        std.debug.print("DBG_WINDOW forced {s}\n", .{@errorName(err)});
+        return err;
+    };
+    const forced = forced_choice.?;
     try testing.expectEqual(@as(usize, 0), forced.kept_tokens);
     try testing.expectEqual(@as(usize, 1), forced.older.len);
 
