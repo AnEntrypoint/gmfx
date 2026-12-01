@@ -3168,6 +3168,7 @@ const processEventApi = nativeProcess !== null ? {
   listenerCount: (name) => processEvents.listenerCount(name),
 }
 
+let processExitCode = undefined
 const processObject = {
   ...processEventApi,
   get env() { return processInfo().env },
@@ -3176,7 +3177,8 @@ const processObject = {
   get pid() { return processInfo().pid },
   get platform() { return processInfo().platform },
   get version() { return processInfo().version },
-  exitCode: undefined,
+  get exitCode() { return nativeProcess === null ? processExitCode : nativeProcess.exitCode },
+  set exitCode(value) { if (nativeProcess === null) processExitCode = value; else nativeProcess.exitCode = value },
   cwd: () => processInfo().cwd,
   exit: (code = 0) => {
     if (nativeProcess === null) throw new Error('process.exit is not available in this runtime')

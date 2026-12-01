@@ -42,6 +42,9 @@ if [ "$G" = patch ]; then
   check "routing: a node:fs write in ask is refused by the write tool" "$(run "$P/js/fs.mjs" ask | grep -o tool_permission_denied)" tool_permission_denied
   check "red: node:fs writes in yolo" "$(run "$P/js/fs.mjs" yolo | grep -o 'fs wrote')" 'fs wrote'
   check "cjs: require of node:fs works in a run-code body" "$(run "$P/js/cjs-fs.js" yolo | grep -o 'cjs fs function')" 'cjs fs function'
+  "$FX" run-code --file native/edgejs/freddie-repro/exit-code/body.mjs --permission-mode yolo > "$P/exit-code.out" 2>&1
+  EC_RC=$?
+  checkc "run-code: process.exitCode set by a body becomes the exit code" "$EC_RC" 3 "rc=$EC_RC $(cat "$P/exit-code.out" | tail -n 3)"
   for case_file in native/edgejs/patch-cases/*.js; do
     n=$(basename "$case_file")
     mkdir -p "$P/patchroot/$n/apps/cli/src"

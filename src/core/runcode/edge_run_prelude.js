@@ -85,7 +85,7 @@ if (!fx.mainEntry && fx.budgetMs > 0) {
     realExit(1)
   }, fx.budgetMs)
 }
-if (!fx.mainEntry) run().then(() => realExit(0), (reason) => {
+if (!fx.mainEntry) run().then(() => realExit(Number(process.exitCode ?? 0) & 255), (reason) => {
   finish(undefined, errorText(reason), -1)
   realExit(1)
 })
