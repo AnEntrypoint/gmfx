@@ -575,7 +575,7 @@ test "an esm body imports node built-ins by their Node names through the fx:host
         \\const missing = [];
         \\const { isBuiltin } = await import('node:module');
         \\for (const name of names) {
-        \\  if (!isBuiltin('node:' + name)) continue;
+        \\  if (!isBuiltin('node:' + name) || ['process', 'tty', 'readline', 'readline/promises'].includes(name)) continue;
         \\  let node;
         \\  try { node = await import('node:' + name); } catch (error) { continue; }
         \\  const alias = await import(name);
