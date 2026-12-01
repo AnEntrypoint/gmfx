@@ -4,19 +4,19 @@ Status: specification, written against fx source at the checkout in /workspace/f
 
 ## 0. Ground truth today
 
-- fx embeds txiki.js: build.zig runs cmake on native/txiki and links libfx_txiki.a, libfx_quickjs_ng.a and libuv.a. exists.
+- fx runs on edge.js: a build with `-Dedgejs=<dir>` links the edge static libraries (libuv, QuickJS-NG and the compiled shim). A build without it has no JavaScript engine, and `fx freddie` says so. exists.
 - The embedded runner is src/core/runcode/runcode.zig. It is reached by the model tool run_code (src/tools/runcode/run_code.zig) and by the CLI subcommand `fx run-code --file <path> [--deadline-ms N] [--format esm|cjs] [--permission-mode <mode>]` (src/main.zig, runCli). exists.
 - The body sees one global, `gm`, built by src/core/runcode/runcode_bootstrap.js from a catalog: one entry per registered tool (kind `tool`) plus 22 host verbs (kind `host`). Tool verbs are synchronous, return the result text, and throw `Error(reply.error)` on failure. Host verbs return `{ok, ...}` objects. exists.
 - Each catalog entry is `{name, description, kind, input_schema}`: kind `tool` per registered tool (schema from its model_schema), `host` per host verb (description and schema from the host_verbs.zig table), `mcp` per MCP tool the session's catalog lists (mcp_list_tools), dispatched through tool_dispatch under its own name. `gm.verbs()` returns the catalog, `gm.verbs({names:true})` the names, `gm.verbs({name})` one entry, and an unknown name throws `unknown verb: <name>`. A context with `admitted_tool_names` (a subagent's allowlist, or a main profile's narrowed tools) lists only admitted verbs, and a call to any other registered tool or gated host verb returns `EFX_TOOL_NOT_ADMITTED` before dispatch. exists.
 - Hard-coded aliases in the bootstrap: `run_shell -> Bash`, `grep -> grep_files`, `find -> glob_files`, `fetch -> FetchURL`. exists.
 - Body deadline: `deadline_ms` default 120000, max 3600000. Result JSON: `{ok:true,value,console,console_dropped}` or `{ok:false,error,console,console_dropped}`. exists.
-- Loader today: `require` of relative files (fx.read_text), bare specifiers through `fx.resolve` (src/core/runcode/resolve.zig), which first consults the Node alias table (src/core/runcode/host_module.zig, section 4.2), then node_modules package exports, then the embedded `@freddie/freddie-runtime` copy (src/core/runcode/cordis/*.js, listed in cordis.zig). `node:X` and a bare Node built-in name `X` resolve through that one table for both `import` (runcode_shim.c normalize_module) and `require` (runcode_bootstrap.js). `tjs:` loads txiki built-ins under `import` and is refused by `require`. ES modules via `format: "esm"` with hoisted imports (imports.zig). exists.
+- Loader today: `require` of relative files (fx.read_text), bare specifiers through `fx.resolve` (src/core/runcode/resolve.zig), which first consults the Node alias table (src/core/runcode/host_module.zig, section 4.2), then node_modules package exports, then the embedded `@freddie/freddie-runtime` copy (src/core/runcode/cordis/*.js, listed in cordis.zig). `node:X` and a bare Node built-in name `X` resolve through that one table for both `import` (the resolve hook in src/core/runcode/edge_run_prelude.js) and `require` (runcode_bootstrap.js). `tjs:` names are reserved for fx's virtual modules. ES modules via `format: "esm"` with hoisted imports (imports.zig). exists.
 - `fx:host` exists in its first form (section 1.0). Not present anywhere in the tree (grep for js-root, FX_JS_ROOT, import.meta.hot, rollback, .fx/js): JS root resolution, import map, hot reload, last-known-good. All planned.
-- txiki network, TLS, websocket, http server, hashing, miniz are stubs: native/txiki/glue/txiki_stubs.c defines empty tjs__mod_tls_init, tjs__mod_httpclient_init, tjs__mod_httpserver_init, tjs__mod_ws_init, tjs__mod_hashing_init, tjs__mod_miniz_init. exists (as stubs).
+- fx ships no separate network stack. net, TLS and websocket come from edge's Node built-ins, which the permission gate refuses outside yolo (the prelude's `nodeIo` list). exists.
 
 ## 0.1 On edgejs (specs/edgejs-swap.md; docs/edgejs-engine.md)
 
-Decision 2026-11-23: edgejs is go behind a flag for fx only (`fx run-code --engine edge`, opt-in, policy gate, +59 MB). The txiki route below stays the contract and the default; the sections marked "txiki route" describe what edgejs would make Node provide instead, and are not removed.
+Decision 2026-11-23 (edgejs behind a flag) is superseded: edge.js is the only engine. `fx js`, `fx run-code`, `fx freddie` and `fx:host` run on edge (see the removal decision in the hyperagent specs). The sections below describe the contract, not a second engine.
 
 What stays in fx:host on edgejs:
 - `version` and `capabilities` (section 1), so a host can omit what it lacks.
@@ -79,7 +79,7 @@ host.version = { interface: 1, minor: 0, host: 'fx', hostVersion: '<fx version>'
 | tools.mcp | tools.capability_search, select_tools, ReadMcpResourceTool | yes | no | exists |
 | agent.core | agent | yes | yes (libfx wasm) | exists as libfx; in-process binding planned |
 | agent.persistence | agent persistence | yes | yes | exists as libfx Persistence; fx:host binding planned |
-| net.fetch | fetch | yes | yes | planned (txiki httpclient stubbed) |
+| net.fetch | fetch | yes | yes | planned |
 | net.tls | fetch over https, serve with cert | yes | no | planned |
 | net.server | serve | yes | no | planned |
 | net.ws | websocket client and server | yes | partial | planned |
@@ -87,7 +87,7 @@ host.version = { interface: 1, minor: 0, host: 'fx', hostVersion: '<fx version>'
 | watch | watch | yes | no | planned |
 | proc | proc.spawn | yes | no | exists for run_command only; streaming spawn planned |
 | pty | pty | yes | no | exists inside src/core/terminal/native_session.zig; not exposed |
-| timers | timers | yes | yes | exists in txiki (libuv); not table-bound |
+| timers | timers | yes | yes | exists (libuv under edge); not table-bound |
 | dns | dns | yes | no | planned |
 | crypto | crypto | yes | yes | partial: random_bytes, hash_digest exist |
 | sqlite | sqlite | yes | no | planned |
@@ -221,7 +221,7 @@ Turn events (`FxTurnEvent`): text_delta, reasoning_delta, user_message, tool_sta
 
 `FxHostTool`: `{ name, description, inputSchema, execute(input, {signal, executionId, sessionId, context, observation}), idempotent?, writes? }`; the web search provider tool is `{ name: 'web_search', providerExecuted: true }`. The execute return becomes an `FxToolResult` (`text`, `images`, `isError`). exists in libfx.
 
-In the in-process binding, a custom tool is registered into the Zig registry as a JS-callback tool and passes the same gate as a native tool, with `writes` mapping to `requires_approval` and `idempotent` to `host_idempotent`: planned. Registration is dynamic (`dynamic_tool` appears in docs/txiki-embedding.md; no source registration path from JS exists).
+In the in-process binding, a custom tool is registered into the Zig registry as a JS-callback tool and passes the same gate as a native tool, with `writes` mapping to `requires_approval` and `idempotent` to `host_idempotent`: planned. Registration is dynamic (no source registration path from JS exists).
 
 ### 3.4 Custom providers
 
@@ -235,9 +235,9 @@ libfx hooks: `hooks: { onEvent(FxHookEvent), onError?, captureContent?, parent? 
 
 libfx `Persistence` interface: `load() => {checkpoint?, journal?, head?}`, `append({expected, idempotencyKey, data, barrier, marks?}) => {cursor}`, `saveCheckpoint?`, plus `createMemoryPersistence()`, `FxFencedError` (code FX_FENCED), `FxJournalVersionError` (FX_JOURNAL_VERSION). exists in libfx. `checkpoint` option and `session.checkpoint()` carry opaque bytes. fx's own session store is a directory per session with events.jsonl (src/core/session/session_layout.zig, session_replay.zig) and ACP methods session/new, load, resume, close, list, fork, delete (src/acp/server.zig). exists. Resume through the native store from JS: planned (`host.agent.sessions.list|open|fork|delete`). The journal format of libfx is not the native events.jsonl and not freddie's event-sourced format (G4).
 
-## 4. System services (txiki route)
+## 4. System services
 
-Today every service marked planned is a txiki stub or absent. Each is generated from the table, gated, and implemented over Zig, not libuv or mbedtls, so one network stack and one permission model exist.
+Today every service marked planned is absent or a gap row. Each is generated from the table, gated, and implemented over Zig, not libuv or mbedtls, so one network stack and one permission model exist.
 
 Class for gating: each service call is classified like a tool (read, write, command, network, listen) and goes through the same gate and rule names. Host verbs pass host_verb_gate today; the per-service classes for network and listen are planned.
 
@@ -250,16 +250,16 @@ Class for gating: each service call is classified like a tool (read, write, comm
 | watch | `watch(path, {recursive}, cb) => {close()}` events `create|change|remove|rename` | planned (only an mtime and size fingerprint check for instruction files: src/builtins/instruction_watch.zig) |
 | proc | `spawn({cmd, args, cwd, env, stdin, signal}) => {pid, stdout, stderr, stdin, exited, kill(sig)}` | planned (host verb run_command is run-to-completion with 16 MiB output cap) |
 | pty | `pty.open({cmd, args, cwd, env, cols, rows}) => {write, onData, resize, kill, exited}` | planned (openPty in src/core/terminal/native_session.zig) |
-| timers | `setTimeout, setInterval, setImmediate, clear*`, `performance.now()` | exists (txiki libuv); bounded by body deadline |
+| timers | `setTimeout, setInterval, setImmediate, clear*`, `performance.now()` | exists (libuv under edge); bounded by body deadline |
 | dns | `dns.lookup(host, {family})`, `dns.resolve` | planned (cordis fx_runtime fails dns.lookup and dns.resolve) |
-| crypto | `randomBytes(n)`, `hash(algorithm, bytes)`, `hmac`, `subtle` WebCrypto | partial: random_bytes (max 1 MiB) and hash_digest exist; hmac, subtle planned (txiki webcrypto init is a stub) |
+| crypto | `randomBytes(n)`, `hash(algorithm, bytes)`, `hmac`, `subtle` WebCrypto | partial: random_bytes (max 1 MiB) and hash_digest exist; hmac, subtle planned |
 | sqlite | `sqlite.open(path, {readonly}) => {exec, prepare(sql) => {all, get, run}, close}` | planned (no sqlite in tree) |
 | os | `platform, arch, homedir, tmpdir, hostname, cpus, networkInterfaces` | exists via process_info (partly; networkInterfaces fails in cordis) |
 | zlib | `inflate, deflate, gzip, gunzip, brotli, zstd` | planned (miniz stub) |
 
 ### 4.1 freddie runtime mapping
 
-The seam is packages/util/runtime (freddie), whose `txikiRuntime` object has these members, all of which must map: fs, fsPromises, path, crypto, stream, buffer, url, util, utilTypes, module, childProcess, os, workerThreads, asyncHooks, vm, http, https, zlib, inspector, stringDecoder, perfHooks, timersPromises, net, dnsPromises, process. The runtime's own src/node.js imports the 25 `node:` modules for the Node install; everything else in freddie outside the runtime imports `node:path` (9), `node:url` (6), `node:module` (6), `node:fs` (6), `node:crypto` (6), `node:fs/promises` (3), `node:child_process` (1) (grep of freddie packages and framework). Raw `tjs.*` names used by freddie's src/txiki.js: stat, lstat, open, readLink, readFile, readDir, remove, rename, copyFile, makeDir, makeTempDir, realPath, symlink, link, chmod, spawn, kill, exit, exePath, cwd, homeDir, tmpDir, env, args, pid, ppid, lookup, system.cpus, system.networkInterfaces.
+The seam is packages/util/runtime (freddie), whose runtime object has these members, all of which must map: fs, fsPromises, path, crypto, stream, buffer, url, util, utilTypes, module, childProcess, os, workerThreads, asyncHooks, vm, http, https, zlib, inspector, stringDecoder, perfHooks, timersPromises, net, dnsPromises, process. The runtime's own src/node.js imports the 25 `node:` modules for the Node install; everything else in freddie outside the runtime imports `node:path` (9), `node:url` (6), `node:module` (6), `node:fs` (6), `node:crypto` (6), `node:fs/promises` (3), `node:child_process` (1) (grep of freddie packages and framework). Raw `tjs.*` names used by freddie's runtime shim: stat, lstat, open, readLink, readFile, readDir, remove, rename, copyFile, makeDir, makeTempDir, realPath, symlink, link, chmod, spawn, kill, exit, exePath, cwd, homeDir, tmpDir, env, args, pid, ppid, lookup, system.cpus, system.networkInterfaces.
 
 | freddie runtime member | fx:host entry | status |
 | --- | --- | --- |
@@ -284,7 +284,7 @@ The seam is packages/util/runtime (freddie), whose `txikiRuntime` object has the
 | module (createRequire, stripTypeScriptTypes) | loader | planned; createRequire fails today |
 | inspector | none | named gap G14 (Session): drop or stub in freddie |
 
-### 4.2 Node alias table (txiki route; the identity on edgejs)
+### 4.2 Node alias table (the identity on edge)
 
 One table, src/core/runcode/host_module.zig. `node:<name>` and the bare `<name>` resolve to the same target, for `import` and `require` alike, before any node_modules lookup. A gap row, or a `node:` name with no row, fails with `'<specifier>' is not provided by fx:host yet; it is on the gap list in docs/host-interface.md`. A bare name with no row is a package name and goes to node_modules. Zig tests next to the table check that every row resolves in both forms, that `node:fs` and `fs` agree, that an unknown name is the named error, and that the table, the generated `fx:host` module list and fx_runtime.js agree; src/tools/runcode/run_code.zig imports every provided module in both forms and checks that no named export is undefined. Provided (exists):
 
@@ -356,9 +356,9 @@ interface ImportMetaHot {
 
 Present on every module loaded from the root, absent on `fx:host` itself. `data` is the hand-off bag: what `dispose` writes is what the next instance of the module reads. planned.
 
-### 5.4 Node names and refused specifiers (txiki route)
+### 5.4 Node names and refused specifiers
 
-`node:*` and bare Node built-in names resolve through the alias table (4.2); the gap rows fail with the named error. `tjs:*` loads txiki built-ins under `import` and is refused by `require`. exists. Planned: allowed specifiers limited to `fx:host`, relative and absolute file paths inside the root, import-map entries and package names under `<root>/node_modules`; a path outside the root (resolved through realpath) refused with `FxDenied` unless the gate allows reading it. Dynamic `import()` follows the same rules.
+`node:*` and bare Node built-in names resolve through the alias table (4.2); the gap rows fail with the named error. `tjs:*` names are reserved for fx's virtual modules. exists. Planned: allowed specifiers limited to `fx:host`, relative and absolute file paths inside the root, import-map entries and package names under `<root>/node_modules`; a path outside the root (resolved through realpath) refused with `FxDenied` unless the gate allows reading it. Dynamic `import()` follows the same rules.
 
 ## 6. Reload protocol: host.reload
 
@@ -388,7 +388,7 @@ None of this exists in the tree (grep for rollback, last known good, js-root: no
 | --- | --- | --- |
 | G1 | Host verbs (fs_*, run_command, random_bytes, hash_digest) bypass the permission gate | closed: every host verb passes host_verb_gate.refusal (table in src/core/runcode/host_verb_gate.zig) before dispatch |
 | G2 | No OS sandbox beyond the permission layer | confirmed: grep of src for seccomp, landlock, sandbox-exec, bwrap, unshare finds nothing |
-| G3 | No HTTP or WebSocket server for a host application (`serve`); txiki httpserver, ws and tls are stubs | confirmed |
+| G3 | No HTTP or WebSocket server for a host application (`serve`); edge's http, ws and tls are Node built-ins, refused outside yolo | confirmed |
 | G4 | freddie's event-sourced session format is not reusable as is: fx stores events.jsonl per session (src/core/session) and libfx has its own journal (`Persistence`); three formats exist. The plan keeps freddie's format only as a projection of fx's sessions | confirmed |
 | G5 | No native file watcher exposed to JS | planned |
 | G6 | Buffer and stream implementations are missing in the cordis copy (fail() entries) | verified |
@@ -472,7 +472,7 @@ A live page where `fx ask` runs bash and a `run_code` body that calls `fx:host` 
 
 One edge.js pin, recorded once by gm and adopted here unchanged: edge.js 0.2.5 at commit 57af3635598b30ab50fa163328c1ece5d373dc91 (source archive sha256 9921ef14...; the full digest is in gm's pin file), napi f33cd8af and quickjs fcf16049, QuickJS-NG engine. fx links the tree gm built from that pin through `-Dedgejs=<dir>`; `scripts/edgejs-libs.sh` prepares that directory from the edge.js cmake build directory (`EDGEJS_BUILD=<build dir> scripts/edgejs-libs.sh <dir>`). fx keeps no pin file of its own.
 
-Size: the txiki default binary was 20,480,016 bytes (docs/edgejs-engine.md, ReleaseSafe); the edge binary is 81,701,920 bytes at 03b93161 and 81,042,280 at a6d154af (stable channel, baseline cpu). An engine-free ReleaseSafe build of the same tree is 19,212,936 bytes, so the engine adds about 61.8 to 62.5 MB.
+Size: the earlier default binary was 20,480,016 bytes (ReleaseSafe; the engine is removed); the edge binary is 81,701,920 bytes at 03b93161 and 81,042,280 at a6d154af (stable channel, baseline cpu). An engine-free ReleaseSafe build of the same tree is 19,212,936 bytes, so the engine adds about 61.8 to 62.5 MB.
 
 ## 10. Loopback policy (network guard)
 
