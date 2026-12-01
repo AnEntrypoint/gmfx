@@ -889,10 +889,29 @@ fs.stat = (value, ...rest) => {
 
 const asAsync = (operation) => (...args) => new Promise((resolve) => resolve(operation(...args)))
 
+const handleRead = (fd) => (buffer, offsetOrOptions, lengthArg, positionArg) => {
+  let target = buffer
+  let offset = offsetOrOptions
+  let length = lengthArg
+  let position = positionArg
+  if (buffer !== undefined && buffer !== null && !ArrayBuffer.isView(buffer)) {
+    target = buffer.buffer
+    offset = buffer.offset
+    length = buffer.length
+    position = buffer.position
+  }
+  if (target === undefined || target === null) target = new Uint8Array(16384)
+  const start = offset ?? 0
+  const count = length ?? target.byteLength - start
+  const bytesRead = readSync(fd, target, start, count, position ?? null)
+  return { bytesRead, buffer: target }
+}
+
 const openHandle = (value, flags) => {
   const fd = openSync(value, flags)
   return {
     fd,
+    read: asAsync(handleRead(fd)),
     readFile: asAsync((options) => readFileSync(fd, options)),
     writeFile: asAsync((data, options) => writeFileSync(fd, data, options)),
     stat: asAsync(() => statOf(fd, true)),
@@ -3174,6 +3193,7 @@ const processObject = {
   get env() { return processInfo().env },
   get argv() { return processInfo().argv },
   get execPath() { return processInfo().execPath },
+  get stdin() { return nativeProcess === null ? undefined : nativeProcess.stdin },
   get pid() { return processInfo().pid },
   get platform() { return processInfo().platform },
   get version() { return processInfo().version },
