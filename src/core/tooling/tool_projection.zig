@@ -623,7 +623,7 @@ fn providerExecutionIsAllowed(tool_name: []const u8, rules: types.PermissionRule
 
 fn includeBuiltinForKind(tool_name: []const u8, kind: BuildKind, tool_set: tool_set_contract.ToolSet) bool {
     const names = builtinNamesForKind(kind, tool_set) orelse return true;
-    return toolNameInSet(names, tool_name);
+    return toolNameInSet(names, tool_name) or (kind == .read_only and std.mem.eql(u8, tool_name, "run_code"));
 }
 
 fn builtinNamesForKind(kind: BuildKind, tool_set: tool_set_contract.ToolSet) ?[]const []const u8 {

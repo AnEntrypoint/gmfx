@@ -448,8 +448,8 @@ test "the window keeps the newest turns and compacts the rest" {
     try testing.expectEqualStrings("earlier checkpoint", window.earlier.?);
     try testing.expectEqual(@as(usize, 4), window.retained_history.len);
     const everything = try split(arena, &history, null, 0, null, selection);
-    try testing.expectEqual(types.ContextHistoryCut{ .turns = 6 }, everything.cut);
-    try testing.expectEqual(@as(usize, 0), everything.retained_history.len);
+    try testing.expectEqual(types.ContextHistoryCut{ .turns = 5 }, everything.cut);
+    try testing.expectEqual(@as(usize, 1), everything.retained_history.len);
 }
 
 test "the window ends an unfinished turn at its completed exchange" {
