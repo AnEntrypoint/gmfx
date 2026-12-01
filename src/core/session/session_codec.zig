@@ -849,17 +849,6 @@ pub fn parseHistoryTurnWithImages(
     value: std.json.Value,
     sources: ImageSources,
 ) !session.HistoryTurn {
-    return parseHistoryTurnWithImagesInner(alloc, value, sources) catch |err| {
-        std.debug.print("DBG_CODEC parseHistoryTurnWithImages {s}\n", .{@errorName(err)});
-        return err;
-    };
-}
-
-fn parseHistoryTurnWithImagesInner(
-    alloc: Allocator,
-    value: std.json.Value,
-    sources: ImageSources,
-) !session.HistoryTurn {
     const kind = try requireString(try requireObject(value), "kind");
     if (std.mem.eql(u8, kind, "compacted_summary")) {
         const raw_object = try requireObject(value);
@@ -871,13 +860,13 @@ fn parseHistoryTurnWithImagesInner(
             return error.InvalidSessionFormat;
         }
         const object = if (has_feedback_completeness)
-            try exactObject(value, &.{ "kind", "summary", "removed_turn_count", "compaction_count", "reasoning_replay", "root_user_messages", "root_user_messages_complete", "permission_feedback", "permission_feedback_complete" })
+            try exactObjectWithOptional(value, &.{ "kind", "summary", "removed_turn_count", "compaction_count", "reasoning_replay", "root_user_messages", "root_user_messages_complete", "permission_feedback", "permission_feedback_complete" }, "reasoning_replay")
         else if (has_completeness)
-            try exactObject(value, &.{ "kind", "summary", "removed_turn_count", "compaction_count", "reasoning_replay", "root_user_messages", "root_user_messages_complete" })
+            try exactObjectWithOptional(value, &.{ "kind", "summary", "removed_turn_count", "compaction_count", "reasoning_replay", "root_user_messages", "root_user_messages_complete" }, "reasoning_replay")
         else if (has_root_user_messages)
-            try exactObject(value, &.{ "kind", "summary", "removed_turn_count", "compaction_count", "reasoning_replay", "root_user_messages" })
+            try exactObjectWithOptional(value, &.{ "kind", "summary", "removed_turn_count", "compaction_count", "reasoning_replay", "root_user_messages" }, "reasoning_replay")
         else
-            try exactObject(value, &.{ "kind", "summary", "removed_turn_count", "compaction_count", "reasoning_replay" });
+            try exactObjectWithOptional(value, &.{ "kind", "summary", "removed_turn_count", "compaction_count", "reasoning_replay" }, "reasoning_replay");
         const summary = try parseRequiredDurableBytes(alloc, object, "summary");
         errdefer mem_utils.free(alloc, summary);
         const root_user_messages: [][]u8 = if (has_root_user_messages)
@@ -2516,13 +2505,6 @@ fn parseExecutionMemory(alloc: Allocator, value: std.json.Value) !session.Execut
 }
 
 fn parseExecutionMemoryWith(alloc: Allocator, value: std.json.Value, sources: ImageSources) !session.ExecutionMemory {
-    return parseExecutionMemoryWithInner(alloc, value, sources) catch |err| {
-        std.debug.print("DBG_CODEC parseExecutionMemoryWith {s}\n", .{@errorName(err)});
-        return err;
-    };
-}
-
-fn parseExecutionMemoryWithInner(alloc: Allocator, value: std.json.Value, sources: ImageSources) !session.ExecutionMemory {
     const source = try requireObject(value);
     const schema_version = try requireU64(source, "schema_version");
     const object = switch (schema_version) {
@@ -3887,6 +3869,26 @@ fn exactObjectWithOptionalKeys(
             if (std.mem.eql(u8, key, candidate)) break true;
         } else false;
         if (!known) return error.InvalidSessionFormat;
+    }
+    return object;
+}
+
+pub fn exactObjectWithOptional(value: std.json.Value, keys: []const []const u8, optional: []const u8) !std.json.ObjectMap {
+    const object = try requireObject(value);
+    var iterator = object.iterator();
+    while (iterator.next()) |entry| {
+        var known = false;
+        for (keys) |key| {
+            if (std.mem.eql(u8, entry.key_ptr.*, key)) {
+                known = true;
+                break;
+            }
+        }
+        if (!known) return error.InvalidSessionFormat;
+    }
+    for (keys) |key| {
+        if (std.mem.eql(u8, key, optional)) continue;
+        if (object.get(key) == null) return error.InvalidSessionFormat;
     }
     return object;
 }
@@ -5310,10 +5312,7 @@ test "legacy compacted authority absence remains incomplete across durable reloa
         .{},
     );
     defer legacy_parsed.deinit();
-    const legacy = parseHistoryTurn(alloc, legacy_parsed.value) catch |err| {
-        std.debug.print("DBG_LEGACY parse {s}\n", .{@errorName(err)});
-        return err;
-    };
+    const legacy = try parseHistoryTurn(alloc, legacy_parsed.value);
     defer session.freeHistoryTurn(alloc, legacy);
     try std.testing.expect(!legacy.compacted_summary.root_user_messages_complete);
     try std.testing.expect(!legacy.compacted_summary.permission_feedback_complete);

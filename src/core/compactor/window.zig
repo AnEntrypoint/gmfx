@@ -515,11 +515,7 @@ test "nothing is compacted unless it is due or required" {
     const arena = arena_state.allocator();
     const history = [_]HistoryTurn{.{ .assistant = .{ .user = .{ .text = @constCast("hi") }, .assistant = @constCast("hello") } }};
 
-    const idle = choose(arena, &history, null, .{ .compact_at_tokens = 100_000, .usable_tokens = 120_000 }, selection, .{}) catch |err| {
-        std.debug.print("DBG_WINDOW idle {s}\n", .{@errorName(err)});
-        return err;
-    };
-    try testing.expect(idle == null);
+    try testing.expect(try choose(arena, &history, null, .{ .compact_at_tokens = 100_000, .usable_tokens = 120_000 }, selection, .{}) == null);
 
     try testing.expectError(error.ContextCapacityExceeded, choose(arena, &history, null, .{ .compact_at_tokens = 100_000, .usable_tokens = 120_000, .request_tokens = 130_000 }, selection, .{}));
 
