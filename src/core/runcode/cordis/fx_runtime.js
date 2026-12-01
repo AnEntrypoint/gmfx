@@ -916,6 +916,31 @@ const openHandle = (value, flags) => {
     writeFile: asAsync((data, options) => writeFileSync(fd, data, options)),
     stat: asAsync(() => statOf(fd, true)),
     sync: asAsync(() => host('fs_sync', { path: targetOf(fd) })),
+    chmod: asAsync((mode) => host('fs_chmod', { path: targetOf(fd), mode })),
+    truncate: asAsync((length = 0) => host('fs_truncate', { path: targetOf(fd), length })),
+    datasync: asAsync(() => host('fs_sync', { path: targetOf(fd) })),
+    appendFile: asAsync((data) => {
+      const bytes = typeof data === 'string' ? toBytes(data, 'utf8') : data
+      host('fs_write', { path: targetOf(fd), base64: encodeBase64(bytes), append: true })
+    }),
+    write: asAsync((data, ...rest) => {
+      const bytesWritten = writeSync(fd, data, ...rest)
+      return { bytesWritten, buffer: data }
+    }),
+    writev: asAsync((buffers, position = null) => {
+      let total = 0
+      for (const buffer of buffers) total += writeSync(fd, buffer, 0, buffer.byteLength, position === null ? null : position + total)
+      return { bytesWritten: total, buffers }
+    }),
+    readv: asAsync((buffers, position = null) => {
+      let total = 0
+      for (const buffer of buffers) {
+        const count = readSync(fd, buffer, 0, buffer.byteLength, position === null ? null : position + total)
+        total += count
+        if (count < buffer.byteLength) break
+      }
+      return { bytesRead: total, buffers }
+    }),
     close: asAsync(() => closeSync(fd)),
   }
 }

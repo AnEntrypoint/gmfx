@@ -1,0 +1,16 @@
+import { promises as fsp, statSync } from 'node:fs'
+const path = '/tmp/fx-filehandle-methods.txt'
+const handle = await fsp.open(path, 'w+')
+await handle.write('hello world')
+await handle.truncate(5)
+await handle.appendFile('!!')
+await handle.datasync()
+await handle.chmod(0o640)
+const text = await handle.readFile({ encoding: 'utf8' })
+const first = new Uint8Array(3)
+const second = new Uint8Array(4)
+const readv = await handle.readv([first, second], 0)
+const writev = await handle.writev([new TextEncoder().encode('XY')], 0)
+await handle.close()
+const mode = (statSync(path).mode & 0o777).toString(8)
+console.log('FH_METHODS ' + JSON.stringify({ text, readv: readv.bytesRead, writev: writev.bytesWritten, mode }))

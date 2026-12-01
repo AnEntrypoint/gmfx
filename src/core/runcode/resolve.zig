@@ -50,8 +50,8 @@ pub fn resolve(alloc: std.mem.Allocator, mode: Mode, base: []const u8, specifier
     if (try importMapTarget(arena, specifier)) |mapped| return alloc.dupe(u8, mapped);
     const request = (try splitRequest(arena, specifier)) orelse return error.ModuleNotFound;
     const conditions: []const []const u8 = switch (mode) {
-        .import => &.{ "import", "default" },
-        .require => &.{ "require", "default" },
+        .import => &.{ "node", "import", "default" },
+        .require => &.{ "node", "require", "default" },
     };
     if (!std.mem.startsWith(u8, base, embedded_prefix)) {
         var dir = std.fs.path.dirname(base) orelse "/";
