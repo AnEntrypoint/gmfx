@@ -2507,7 +2507,7 @@ const spawnStreams = (file, args = [], options = {}) => {
   const child = new ChildProcess(file, args, options)
   if (reply.ok === false) {
     if (reply.error === 'NotDir') throw Object.assign(spawnFailure(file, args, 'ENOTDIR'), { message: 'spawn ENOTDIR' })
-    const error = spawnFailure(file, args, 'ENOENT')
+    const error = spawnFailure(file, args, reply.code === 'EFX_PERMISSION_DENIED' ? 'EPERM' : 'ENOENT')
     nextTick(() => {
       child.emit('error', error)
       child.emit('close', -2, null)
