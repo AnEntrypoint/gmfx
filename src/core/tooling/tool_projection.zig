@@ -458,6 +458,7 @@ const test_all_tools = [_]tool_dispatch.Tool{
 };
 
 const test_order = [_][]const u8{
+    "run_code",
     "read_file",
     "glob_files",
     "grep_files",
