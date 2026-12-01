@@ -1088,6 +1088,17 @@ const nodeError = (code, message) => {
 const nextTick = (callback) => queueMicrotask(callback)
 
 class Readable extends FxEmitter {
+  static toWeb(source) {
+    return new globalThis.ReadableStream({
+      start(controller) {
+        source.on('data', (chunk) => controller.enqueue(chunk))
+        source.on('end', () => controller.close())
+        source.on('error', (error) => controller.error(error))
+      },
+      cancel() { if (typeof source.destroy === 'function') source.destroy() },
+    })
+  }
+
   constructor(options = {}) {
     super()
     if (typeof options.read === 'function') this._read = options.read
@@ -1498,6 +1509,13 @@ const cleanup = (entry) => {
 }
 
 class Writable extends FxEmitter {
+  static toWeb(sink) {
+    return new globalThis.WritableStream({
+      write(chunk) { return new Promise((resolve, reject) => sink.write(chunk, (error) => (error ? reject(error) : resolve()))) },
+      close() { return new Promise((resolve) => sink.end(resolve)) },
+    })
+  }
+
   constructor(options = {}) {
     super()
     if (typeof options.write === 'function') this.writeImpl = options.write
@@ -3698,7 +3716,8 @@ const agentTurn = (options, sessionId, sessionOptions, input, promptOptions) => 
       for (let step = 0; step < maxSteps; step += 1) {
         if (signal && signal.aborted) return finish('cancelled')
         const header = { step, sessionId, model, system, messageCount: messages.length, toolNames: tools.map((tool) => tool.name), options: sampling }
-        const before = call(hooks.beforeStep, { ...header, messages })
+        const before = await call(hooks.beforeStep, { ...header, messages })
+        if (before && Array.isArray(before.replace)) messages.splice(0, messages.length, ...before.replace)
         if (before && Array.isArray(before.messages)) messages.push(...before.messages)
         if (before && before.stop) return finish(typeof before.stop === 'string' ? before.stop : 'end_turn')
         yield { type: 'step_start', ...header, messageCount: messages.length }
