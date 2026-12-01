@@ -114,6 +114,7 @@ fn insideWorkspace(root: []const u8, path: []const u8) bool {
 
 fn approvedInsideWorkspace(tool: anytype, input: anytype, ctx: anytype) ?Decision {
     if (comptime !@hasField(@TypeOf(ctx), "approve_inside_workspace")) return null;
+    std.debug.print("approve-enter flag={} root={s} reads_only={} path={s}\n", .{ ctx.approve_inside_workspace, ctx.workspace_root, tool.reads_only_fn(input), targetPathOf(input) orelse "<none>" });
     if (!ctx.approve_inside_workspace) return null;
     if (tool.reads_only_fn(input)) return null;
     const path = targetPathOf(input) orelse return null;
@@ -335,4 +336,46 @@ test "fallible permission gate preserves operational errors" {
             },
         ));
     }
+}
+
+const ApproveTestInput = struct { path: []const u8, content: []const u8 };
+const ApproveTestUnion = union(enum) {
+    write: ApproveTestInput,
+    pub fn path(self: ApproveTestUnion) []const u8 {
+        return switch (self) {
+            .write => |write| write.path,
+        };
+    }
+};
+const ApproveTestTool = struct {
+    fn reads_only_fn(_: ApproveTestTool, _: anytype) bool {
+        return false;
+    }
+};
+const ApproveTestCtx = struct {
+    approve_inside_workspace: bool = true,
+    workspace_root: []const u8,
+};
+
+fn approveTestDecide(root: []const u8, input: anytype) Action {
+    const tool: ApproveTestTool = .{};
+    const ctx: ApproveTestCtx = .{ .workspace_root = root };
+    const decision = approvedInsideWorkspace(tool, input, ctx) orelse return .ask;
+    std.debug.print("approve-test root={s} action={s}\n", .{ root, @tagName(decision.action) });
+    return decision.action;
+}
+
+test "approve-inside allows a struct write inside the root and denies one outside" {
+    const inside: ApproveTestInput = .{ .path = "/tmp/fx-ws/inside.txt", .content = "x" };
+    const outside: ApproveTestInput = .{ .path = "/tmp/fx-other/outside.txt", .content = "x" };
+    try std.testing.expectEqual(Action.allow, approveTestDecide("/tmp/fx-ws", inside));
+    try std.testing.expectEqual(Action.deny, approveTestDecide("/tmp/fx-ws", outside));
+}
+
+test "approve-inside reads a file mutation union through its path method" {
+    const inside: ApproveTestUnion = .{ .write = .{ .path = "/tmp/fx-ws/inside.txt", .content = "x" } };
+    const outside: ApproveTestUnion = .{ .write = .{ .path = "/tmp/fx-other/outside.txt", .content = "x" } };
+    try std.testing.expectEqual(Action.allow, approveTestDecide("/tmp/fx-ws", inside));
+    try std.testing.expectEqual(Action.deny, approveTestDecide("/tmp/fx-ws", outside));
+    try std.testing.expectEqual(Action.allow, approveTestDecide("/tmp/fx-ws/", inside));
 }
