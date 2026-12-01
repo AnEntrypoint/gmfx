@@ -3356,21 +3356,46 @@ const processObject = {
   nextTick: (callback, ...args) => {
     Promise.resolve().then(() => callback(...args))
   },
-  stdout: { write: (chunk) => {
-    globalThis.console.log(processText(stdoutDecoder, chunk))
-    return true
-  } },
-  stderr: { write: (chunk) => {
-    globalThis.console.error(processText(stderrDecoder, chunk))
-    return true
-  } },
+  get stdout() {
+    if (hostStdout === null) hostStdout = hostOutputStream(1, stdoutDecoder, (text) => globalThis.console.log(text))
+    return hostStdout
+  },
+  get stderr() {
+    if (hostStderr === null) hostStderr = hostOutputStream(2, stderrDecoder, (text) => globalThis.console.error(text))
+    return hostStderr
+  },
 }
 
+let hostStdout = null
+let hostStderr = null
 const stdoutDecoder = new TextDecoder()
 const stderrDecoder = new TextDecoder()
 const processText = (decoder, chunk) => {
   const text = typeof chunk === 'string' ? chunk : decoder.decode(chunk, { stream: true })
   return text.replace(/\n$/, '')
+}
+
+const hostOutputStream = (fd, decoder, log) => {
+  const stream = new FxEmitter()
+  stream.fd = fd
+  stream.writable = true
+  stream.write = (chunk, encoding, callback) => {
+    const done = typeof encoding === 'function' ? encoding : callback
+    log(processText(decoder, chunk))
+    if (typeof done === 'function') Promise.resolve().then(() => done(null))
+    return true
+  }
+  stream.end = (chunk, encoding, callback) => {
+    const done = typeof chunk === 'function' ? chunk : typeof encoding === 'function' ? encoding : callback
+    if (chunk !== undefined && typeof chunk !== 'function') stream.write(chunk, typeof encoding === 'string' ? encoding : undefined)
+    stream.writable = false
+    Promise.resolve().then(() => {
+      stream.emit('finish')
+      if (typeof done === 'function') done()
+    })
+    return stream
+  }
+  return stream
 }
 
 const headerEntries = (value) => {
