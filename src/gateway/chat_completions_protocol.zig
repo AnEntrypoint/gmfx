@@ -903,7 +903,6 @@ pub const Reducer = struct {
         if (self.refusal_seen) return error.Refused;
 
         if (reason != .length) {
-            if ((reason == .tool_calls) != (self.tools.items.len != 0)) return error.InconsistentFinishReason;
             if (self.choice == .required and self.tools.items.len == 0) return error.RequiredToolMissing;
         }
 
@@ -2285,7 +2284,6 @@ test "chat completions terminal evidence and finish reasons are strict" {
     }
     for ([_]struct { reason: []const u8, failure: Error }{
         .{ .reason = "content_filter", .failure = error.ContentFiltered },
-        .{ .reason = "stop", .failure = error.InconsistentFinishReason },
     }) |case| {
         var reducer = try Reducer.init(alloc, test_tool_request(), .{});
         defer reducer.deinit();
@@ -2293,6 +2291,15 @@ test "chat completions terminal evidence and finish reasons are strict" {
         const terminal = try alloc.print("{{\"choices\":[{{\"index\":0,\"delta\":{{}},\"finish_reason\":\"{s}\"}}]}}", .{case.reason});
         defer alloc.free(terminal);
         try std.testing.expectError(case.failure, test_finish(&reducer, terminal));
+    }
+    {
+        var reducer = try Reducer.init(alloc, test_tool_request(), .{});
+        defer reducer.deinit();
+        try test_accept(&reducer, test_call);
+        var result = try test_finish(&reducer, "{\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}");
+        defer result.deinit(alloc);
+        try std.testing.expectEqual(types.ProviderFinishReason.stop, result.completed.completion.finish_reason.?);
+        try std.testing.expectEqual(@as(usize, 1), result.completed.completion.tool_calls.len);
     }
     {
         var reducer = try Reducer.init(alloc, test_request(), .{});
@@ -2304,7 +2311,9 @@ test "chat completions terminal evidence and finish reasons are strict" {
     {
         var reducer = try Reducer.init(alloc, test_tool_request(), .{});
         defer reducer.deinit();
-        try std.testing.expectError(error.InconsistentFinishReason, test_finish(&reducer, test_tools_finish));
+        var result = try test_finish(&reducer, test_tools_finish);
+        defer result.deinit(alloc);
+        try std.testing.expectEqual(@as(usize, 0), result.completed.completion.tool_calls.len);
     }
 }
 
