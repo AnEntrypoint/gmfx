@@ -8,6 +8,14 @@ const shell_description =
     "Run one completion-only command inside the browser workspace with action=run. This clean root-fixed shell is the workspace interface. Native host paths, git, Node, npm, Python, managed running handles, TTY input, and operating-system access are unavailable.";
 
 const shell = buildShellSpec();
+const run_code_tool = @import("../tools/runcode/run_code.zig");
+const run_code_spec = blk: {
+    var spec = builtin_tools.run_code;
+    const text = run_code_tool.describeFor(&.{shell}, false);
+    spec.description = text;
+    spec.model_schema.description = text;
+    break :blk spec;
+};
 
 fn buildShellSpec() tool_dispatch.Tool {
     var spec = builtin_tools.shell;
@@ -45,9 +53,9 @@ fn buildShellSpec() tool_dispatch.Tool {
     return spec;
 }
 
-const all = [_]tool_dispatch.Tool{shell};
+const all = [_]tool_dispatch.Tool{ shell, run_code_spec };
 pub const registry = tool_dispatch.Registry{ .tools = all[0..] };
-const advertisement_order = [_][]const u8{"shell"};
+const advertisement_order = [_][]const u8{"run_code"};
 const advertisement_set = tool_set.ToolSet{
     .registry = registry,
     .order = advertisement_order[0..],
@@ -56,14 +64,16 @@ const advertisement_set = tool_set.ToolSet{
 
 pub fn selectToolSet(comptime native_tools: bool, workspace_available: bool) tool_set.ToolSet {
     if (comptime native_tools) return builtin_tools.advertisement_set;
-    return if (workspace_available) advertisement_set else tool_set.empty;
+    _ = workspace_available;
+    return advertisement_set;
 }
 
-test "browser workspace projects exactly one completion-only shell" {
-    try std.testing.expectEqual(@as(usize, 1), registry.tools.len);
+test "browser workspace registers the shell as a run_code verb and advertises run_code alone" {
+    try std.testing.expectEqual(@as(usize, 2), registry.tools.len);
     try std.testing.expectEqualStrings("shell", registry.tools[0].name);
+    try std.testing.expectEqualStrings("run_code", registry.tools[1].name);
     try std.testing.expectEqual(@as(usize, 1), advertisement_set.order.len);
-    try std.testing.expectEqualStrings("shell", advertisement_set.order[0]);
+    try std.testing.expectEqualStrings("run_code", advertisement_set.order[0]);
     try std.testing.expectEqual(@as(usize, 0), advertisement_set.read_only_tool_names.len);
 
     const schema = registry.tools[0].model_schema;
@@ -133,10 +143,11 @@ test "tool set selection preserves native and gates the browser projection" {
     try std.testing.expect(native.registry.lookup("shell") == builtin_tools.registry.lookup("shell"));
 
     const absent = selectToolSet(false, false);
-    try std.testing.expectEqual(@as(usize, 0), absent.registry.tools.len);
-    try std.testing.expectEqual(@as(usize, 0), absent.order.len);
+    try std.testing.expectEqual(@as(usize, 2), absent.registry.tools.len);
+    try std.testing.expectEqual(@as(usize, 1), absent.order.len);
+    try std.testing.expectEqualStrings("run_code", absent.order[0]);
 
     const present = selectToolSet(false, true);
-    try std.testing.expectEqual(@as(usize, 1), present.registry.tools.len);
+    try std.testing.expectEqual(@as(usize, 2), present.registry.tools.len);
     try std.testing.expectEqualStrings("shell", present.registry.tools[0].name);
 }

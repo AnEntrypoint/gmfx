@@ -39,6 +39,10 @@ pub fn describedHostVerb(name: []const u8) bool {
 }
 
 pub fn describe(comptime tools: []const tool_dispatch.Tool) []const u8 {
+    return describeFor(tools, true);
+}
+
+pub fn describeFor(comptime tools: []const tool_dispatch.Tool, comptime with_host_verbs: bool) []const u8 {
     comptime {
         @setEvalBranchQuota(100_000);
         var text: []const u8 = description_head;
@@ -48,7 +52,7 @@ pub fn describe(comptime tools: []const tool_dispatch.Tool) []const u8 {
             text = text ++ (if (first) "" else ",") ++ tool.name;
             first = false;
         }
-        for (host_verbs.names) |name| {
+        if (with_host_verbs) for (host_verbs.names) |name| {
             if (!describedHostVerb(name)) continue;
             text = text ++ "," ++ name;
         }
