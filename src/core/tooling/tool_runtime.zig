@@ -3456,6 +3456,7 @@ const BlockInnerWrite = struct {
 };
 
 test "in ask mode the permission prompt for a write inside run_code names the inner verb" {
+    if (comptime !build_options.edgejs) return error.SkipZigTest;
     const alloc = std.testing.allocator;
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();
@@ -3509,6 +3510,7 @@ const InnerPermissionDenier = struct {
 };
 
 test "an inner verb takes its permission from the runtime source and the body sees the structured denial" {
+    if (comptime !build_options.edgejs) return error.SkipZigTest;
     const alloc = std.testing.allocator;
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();
@@ -3551,6 +3553,7 @@ test "a denied shell verb is flagged for the carrier and a denied file verb is n
 }
 
 test "a PreToolUse hook matching write_file refuses the write inside run_code as data" {
+    if (comptime !build_options.edgejs) return error.SkipZigTest;
     const alloc = std.testing.allocator;
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();
