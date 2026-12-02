@@ -9,12 +9,35 @@ const shell_description =
 
 const shell = buildShellSpec();
 const run_code_tool = @import("../tools/runcode/run_code.zig");
+const browser_run_code_unavailable = "run_code needs the JavaScript runtime, which the browser build does not include";
+
+fn callBrowserRunCode(ctx: tool_dispatch.DispatchContext, erased: tool_dispatch.ToolInput) tool_dispatch.DispatchError!tool_dispatch.ToolResult {
+    _ = erased;
+    return .{ .failure = try ctx.allocator.dupe(u8, browser_run_code_unavailable) };
+}
+
 const run_code_spec = blk: {
-    var spec = builtin_tools.run_code;
     const text = run_code_tool.describeFor(&.{shell}, false);
-    spec.description = text;
-    spec.model_schema.description = text;
-    break :blk spec;
+    break :blk tool_dispatch.Tool{
+        .name = run_code_tool.tool_name,
+        .description = text,
+        .model_schema = .{
+            .name = run_code_tool.tool_name,
+            .description = text,
+            .input_schema = .{
+                .properties = &run_code_tool.properties,
+                .required = &.{"body"},
+                .additional_properties = false,
+            },
+        },
+        .executor_kind = .host,
+        .activity_kind = .command,
+        .decode = run_code_tool.decode,
+        .call = callBrowserRunCode,
+        .runtime_provider = .verb_host,
+        .reads_only_fn = run_code_tool.readsOnly,
+        .irreversible_fn = run_code_tool.irreversible,
+    };
 };
 
 fn buildShellSpec() tool_dispatch.Tool {
