@@ -204,7 +204,10 @@ pub fn build(b: *std.Build) void {
     const pgso_tests = b.addTest(.{ .root_module = exe.root_module });
     pgso_tests.pie = true;
     const install_pgso_tests = b.addInstallArtifact(pgso_tests, .{ .dest_sub_path = "fx-test" });
-    b.step("install-test", "Install the unit test executable without running it").dependOn(&install_pgso_tests.step);
+    const install_product_for_tests = b.addInstallArtifact(exe, .{});
+    const install_test_step = b.step("install-test", "Install the unit test executable and the product it re-executes");
+    install_test_step.dependOn(&install_pgso_tests.step);
+    install_test_step.dependOn(&install_product_for_tests.step);
 
     const session_manager_tests = b.addTest(.{ .root_module = session_manager });
 

@@ -24,7 +24,7 @@ import shlex
 from collections.abc import Mapping, Sequence
 from typing import ClassVar
 
-from scripts.pgso.model import PgsoError, sha256_file
+from scripts.pgso.model import PgsoError, sha256_file, zig_link_target
 from scripts.pgso.pipeline import (
     _LLVM_FUNCTION_NAME,
     _OUTLINED_IR_CALL,
@@ -219,7 +219,7 @@ def _zig_cc_argv(
         str(toolchain.zig),
         "cc",
         "-target",
-        toolchain.target,
+        zig_link_target(toolchain.target),
         "-O2",
         *ZIG_CC_LINK_FLAGS,
         *flags,

@@ -103,3 +103,11 @@ def size_gate(
 def require_empty_stderr(stage: str, stderr: str) -> None:
     if stderr:
         raise PgsoError(f"{stage} wrote unexpected stderr: {stderr}")
+
+LINUX_GLIBC_LINK_VERSION = "2.39"
+
+
+def zig_link_target(target: str) -> str:
+    if target.endswith("-linux"):
+        return f"{target}-gnu.{LINUX_GLIBC_LINK_VERSION}"
+    return target

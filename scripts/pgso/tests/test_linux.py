@@ -100,7 +100,7 @@ class LinuxPlatformTests(unittest.TestCase):
         toolchain = self.toolchain()
         toolchain.target = linux.X86_64.TARGET
         argv = linux._zig_cc_argv(toolchain, (self.root / "a.o",), self.root / "out")
-        self.assertEqual("x86_64-linux", argv[argv.index("-target") + 1])
+        self.assertEqual("x86_64-linux-gnu.2.39", argv[argv.index("-target") + 1])
 
     def test_elf_layout_reads_the_static_control_contract(self) -> None:
         layout = linux.parse_elf_layout(CONTROL_HEADERS, "", CONTROL_SECTIONS)

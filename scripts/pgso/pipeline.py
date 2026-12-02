@@ -13,6 +13,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from scripts.pgso.model import (
+    zig_link_target,
     ArtifactEvidence,
     PgsoError,
     sha256_file,
@@ -721,7 +722,7 @@ def _discover_compiler_runtime(
             str(toolchain.zig),
             "cc",
             "-target",
-            toolchain.target,
+            zig_link_target(toolchain.target),
             "-###",
             str(paths.instrumented_object),
             *native_link_archives(paths),
