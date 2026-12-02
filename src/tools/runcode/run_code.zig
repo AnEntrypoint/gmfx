@@ -52,9 +52,11 @@ pub fn describeFor(comptime tools: []const tool_dispatch.Tool, comptime with_hos
             text = text ++ (if (first) "" else ",") ++ tool.name;
             first = false;
         }
-        if (with_host_verbs) for (host_verbs.names) |name| {
-            if (!describedHostVerb(name)) continue;
-            text = text ++ "," ++ name;
+        if (with_host_verbs) {
+            for (host_verbs.names) |name| {
+                if (!describedHostVerb(name)) continue;
+                text = text ++ "," ++ name;
+            }
         }
         const final = text ++ ".";
         if (final.len > model_tool_schema.description_max_bytes) @compileError("the run_code description must fit the model description cap");

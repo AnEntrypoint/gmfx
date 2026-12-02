@@ -1,4 +1,5 @@
 const std = @import("std");
+const build_options = @import("build_options");
 const todo_list = @import("../todo/todo_list.zig");
 const goal_state = @import("../goal/state.zig");
 const cron_runtime = @import("../cron/runtime.zig");
@@ -3474,6 +3475,7 @@ test "in ask mode the permission prompt for a write inside run_code names the in
 }
 
 test "headless ask admits run_code as the carrier and refuses the inner write through the permission path" {
+    if (comptime !build_options.edgejs) return error.SkipZigTest;
     const alloc = std.testing.allocator;
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();
@@ -3571,6 +3573,7 @@ test "a PreToolUse hook matching write_file refuses the write inside run_code as
 }
 
 test "auto mode applies a configured deny rule to an inner write and asks no one" {
+    if (comptime !build_options.edgejs) return error.SkipZigTest;
     const alloc = std.testing.allocator;
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();
@@ -3602,6 +3605,7 @@ const InnerPostToolUseCounter = struct {
 };
 
 test "PostToolUse fires once for each inner verb a run_code body calls" {
+    if (comptime !build_options.edgejs) return error.SkipZigTest;
     const alloc = std.testing.allocator;
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();
@@ -3623,6 +3627,7 @@ test "PostToolUse fires once for each inner verb a run_code body calls" {
 }
 
 test "file mutation verbs inside run_code write and edit the file on disk" {
+    if (comptime !build_options.edgejs) return error.SkipZigTest;
     const alloc = std.testing.allocator;
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();
@@ -3647,6 +3652,7 @@ test "file mutation verbs inside run_code write and edit the file on disk" {
 }
 
 test "a context notice produced by a verb inside run_code reaches the run_code result" {
+    if (comptime !build_options.edgejs) return error.SkipZigTest;
     const alloc = std.testing.allocator;
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();
