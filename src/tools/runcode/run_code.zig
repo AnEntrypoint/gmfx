@@ -804,6 +804,7 @@ test "a failed inner command's result json reaches the run_code result and fails
 }
 
 test "a denied inner call reports the permission denial and fails the run_code result" {
+    if (comptime !build_options.edgejs) return error.SkipZigTest;
     const builtin_tools = @import("../../builtins/tools.zig");
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
@@ -829,6 +830,7 @@ test "a denied inner call reports the permission denial and fails the run_code r
 }
 
 test "an inner call that succeeds leaves the run_code result without command json" {
+    if (comptime !build_options.edgejs) return error.SkipZigTest;
     const builtin_tools = @import("../../builtins/tools.zig");
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
@@ -852,6 +854,7 @@ test "an inner call that succeeds leaves the run_code result without command jso
 }
 
 test "the batching notice follows the third consecutive single-verb body and not the second" {
+    if (comptime !build_options.edgejs) return error.SkipZigTest;
     const builtin_tools = @import("../../builtins/tools.zig");
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
@@ -875,6 +878,7 @@ test "the batching notice follows the third consecutive single-verb body and not
 }
 
 test "an error thrown while loading a required file names the file and its line" {
+    if (comptime !build_options.edgejs) return error.SkipZigTest;
     const builtin_tools = @import("../../builtins/tools.zig");
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();
@@ -924,6 +928,7 @@ test "the verb catalog lists each MCP tool of the session with its input schema"
 }
 
 test "verbs gives names alone, one verb's description and input schema, and refuses an unknown name" {
+    if (comptime !build_options.edgejs) return error.SkipZigTest;
     const builtin_tools = @import("../../builtins/tools.zig");
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
