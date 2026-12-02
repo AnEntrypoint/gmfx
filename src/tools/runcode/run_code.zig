@@ -26,6 +26,18 @@ pub const not_admitted_code = "EFX_TOOL_NOT_ADMITTED";
 
 const description_head = "Run a JavaScript function body and return its value. gm.<verb>(args) calls a verb, gm.verbs({names:true}) lists names, gm.verbs({name}) gives a description and input schema. MCP tools are verbs named mcp__<server>__<tool>. Verbs: ";
 
+pub fn describedHostVerb(name: []const u8) bool {
+    const hidden_prefixes = [_][]const u8{ "proc_", "zstd_", "dns_", "watch_", "serve_", "ws_", "pty_", "sqlite_", "signal_" };
+    const hidden_names = [_][]const u8{ "fs_sync", "net_interfaces", "net_authorize" };
+    for (hidden_prefixes) |prefix| {
+        if (std.mem.startsWith(u8, name, prefix)) return false;
+    }
+    for (hidden_names) |hidden| {
+        if (std.mem.eql(u8, name, hidden)) return false;
+    }
+    return true;
+}
+
 pub fn describe(comptime tools: []const tool_dispatch.Tool) []const u8 {
     comptime {
         @setEvalBranchQuota(100_000);
@@ -37,7 +49,7 @@ pub fn describe(comptime tools: []const tool_dispatch.Tool) []const u8 {
             first = false;
         }
         for (host_verbs.names) |name| {
-            if (std.mem.startsWith(u8, name, "proc_") or std.mem.startsWith(u8, name, "zstd_") or std.mem.eql(u8, name, "fs_sync") or std.mem.startsWith(u8, name, "dns_") or std.mem.startsWith(u8, name, "watch_") or std.mem.startsWith(u8, name, "serve_") or std.mem.startsWith(u8, name, "ws_") or std.mem.startsWith(u8, name, "pty_") or std.mem.startsWith(u8, name, "sqlite_") or std.mem.startsWith(u8, name, "signal_") or std.mem.eql(u8, name, "net_interfaces") or std.mem.eql(u8, name, "net_authorize")) continue;
+            if (!describedHostVerb(name)) continue;
             text = text ++ "," ++ name;
         }
         const final = text ++ ".";
@@ -545,6 +557,7 @@ pub fn call(ctx: tool_dispatch.DispatchContext, erased: tool_dispatch.ToolInput,
 }
 
 test "model-facing run_code call runs its body through the embedded runtime" {
+    if (comptime !build_options.edgejs) return error.SkipZigTest;
     const builtin_tools = @import("../../builtins/tools.zig");
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
@@ -566,6 +579,7 @@ test "model-facing run_code call runs its body through the embedded runtime" {
 }
 
 test "an esm body imports node built-ins by their Node names through the fx:host alias table" {
+    if (comptime !build_options.edgejs) return error.SkipZigTest;
     const builtin_tools = @import("../../builtins/tools.zig");
     const host_module = @import("../../core/runcode/host_module.zig");
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
@@ -705,6 +719,7 @@ const RecordingGate = struct {
 };
 
 test "inner call ids carry the parent call id, so two bodies never repeat one" {
+    if (comptime !build_options.edgejs) return error.SkipZigTest;
     const builtin_tools = @import("../../builtins/tools.zig");
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
@@ -732,6 +747,7 @@ test "inner call ids carry the parent call id, so two bodies never repeat one" {
 }
 
 test "an image an inner verb returns reaches the run_code result's attachments" {
+    if (comptime !build_options.edgejs) return error.SkipZigTest;
     const builtin_tools = @import("../../builtins/tools.zig");
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
@@ -760,6 +776,7 @@ test "an image an inner verb returns reaches the run_code result's attachments" 
 }
 
 test "a failed inner command's result json reaches the run_code result and fails it" {
+    if (comptime !build_options.edgejs) return error.SkipZigTest;
     const builtin_tools = @import("../../builtins/tools.zig");
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();

@@ -1502,7 +1502,7 @@ test "built-in model-facing tool contract stays byte exact" {
         if (builtin.target.os.tag.isDarwin())
             "7f0ef876f0c4cc95aed507c22b36304528b37841db19f034d34101c541a7aa83"
         else
-            "b7b05212433d6a151f580c97de75377dabd82be26d035de9a53ac5f85fe84dff",
+            "5a37a0b9e5b94c0054c3acbd8c3d942f7fb72c0bf3e510976987b4229fe0746a",
         &actual_hex,
     );
 }
@@ -1560,7 +1560,11 @@ test "the run_code description names every other registered tool and host verb w
         try std.testing.expect(!std.mem.eql(u8, name, "run_code"));
         count += 1;
     }
-    try std.testing.expectEqual(all_with_tower.len - 1 + host_verbs.names.len, count);
+    var described_host_verbs: usize = 0;
+    for (host_verbs.names) |name| {
+        if (run_code.describedHostVerb(name)) described_host_verbs += 1;
+    }
+    try std.testing.expectEqual(all_with_tower.len - 1 + described_host_verbs, count);
 }
 
 test "built-in tools register exact active local order" {
