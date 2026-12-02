@@ -114,7 +114,7 @@ ARTIFACT_LAYOUTS = {
     "unit_tests": ("install-test", "fx-test", "unit-tests.bc"),
 }
 
-NATIVE_ARCHIVE_NAMES = ("libfx_txiki.a", "libfx_quickjs_ng.a", "libuv.a")
+NATIVE_ARCHIVE_NAMES = ("libfx_sqlite.a",)
 NATIVE_CXX_RUNTIME_FLAG = "-lc++"
 
 

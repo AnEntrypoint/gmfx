@@ -205,9 +205,9 @@ class PgsoPipelineTests(unittest.TestCase):
         benchmark = PipelinePaths.create(self.root / "native-bench", selector="ui_activity")
         self.assertEqual((), native_link_archives(benchmark))
         self.assertEqual((), native_link_libraries(benchmark))
-        missing = pathlib.Path(self.native_archives[1])
+        missing = pathlib.Path(self.native_archives[0])
         missing.unlink()
-        with self.assertRaisesRegex(PgsoError, "native link archive is missing or empty.*libfx_quickjs_ng.a"):
+        with self.assertRaisesRegex(PgsoError, "native link archive is missing or empty.*libfx_sqlite.a"):
             native_link_archives(self.paths)
         with self.assertRaises(PgsoError):
             candidate_link_argv(self.toolchain, self.paths)
@@ -228,8 +228,8 @@ class PgsoPipelineTests(unittest.TestCase):
             _discover_compiler_runtime(self.toolchain, self.paths)
         command = captured[0]
         object_index = command.index(str(self.paths.instrumented_object))
-        self.assertEqual(self.native_archives, command[object_index + 1:object_index + 4])
-        self.assertEqual(str(self.toolchain.profile_runtime), command[object_index + 4])
+        self.assertEqual(self.native_archives, command[object_index + 1:object_index + 2])
+        self.assertEqual(str(self.toolchain.profile_runtime), command[object_index + 2])
         self.assertEqual("-lc++", command[-1])
         self.assertLess(command.index("-o"), len(command) - 1)
 
@@ -251,9 +251,9 @@ class PgsoPipelineTests(unittest.TestCase):
         object_index = command.index(str(self.paths.profile_use_object))
         self.assertEqual(
             self.native_archives,
-            command[object_index + 1:object_index + 4],
+            command[object_index + 1:object_index + 2],
         )
-        self.assertEqual(object_index + 4, command.index(str(runtime)))
+        self.assertEqual(object_index + 2, command.index(str(runtime)))
         self.assertEqual(("-o", str(self.paths.candidate_binary), "-lc++"), command[-3:])
         self.assertNotIn(str(toolchain.tools.zig_darwin_sdk / "libSystem.tbd"), command)
         self.assertIn(str(self.paths.logs / "candidate-order.txt"), command)
@@ -892,16 +892,14 @@ print('{{}}')""",
         )
         self.assertEqual(
             (
-                "libfx_txiki.a",
-                "libfx_quickjs_ng.a",
-                "libuv.a",
+                "libfx_sqlite.a",
             ),
             tuple(pathlib.Path(archive).name for archive in self.native_archives),
         )
         object_index = instrumented.index(str(self.paths.instrumented_object))
         self.assertEqual(
             self.native_archives,
-            instrumented[object_index + 1:object_index + 4],
+            instrumented[object_index + 1:object_index + 2],
         )
         self.assertLess(
             instrumented.index(self.native_archives[-1]),

@@ -136,8 +136,7 @@ pub fn build(b: *std.Build) void {
     const session_manager = addSessionManager(b, exe.root_module, target, optimize, null, fuzz_corpora);
     session_manager.sanitize_thread = sanitize_thread;
 
-    exe.root_module.addCSourceFile(.{ .file = b.path("native/sqlite/sqlite3.c"), .flags = &.{ "-DSQLITE_THREADSAFE=0", "-DSQLITE_OMIT_LOAD_EXTENSION", "-DSQLITE_DQS=0" } });
-    exe.root_module.addIncludePath(b.path("native/sqlite"));
+    addSqliteSource(b, exe.root_module);
     const sqlite_c = b.addTranslateC(.{ .root_source_file = b.path("native/sqlite/sqlite3.h"), .target = target, .optimize = optimize, .link_libc = true });
     sqlite_c.addIncludePath(b.path("native/sqlite"));
     exe.root_module.addImport("sqlite_c", sqlite_c.createModule());
@@ -429,6 +428,16 @@ pub fn build(b: *std.Build) void {
             output_name,
         );
         pgso_ir_step.dependOn(&install_ir.step);
+        if (artifact == .fx) {
+            const sqlite_archive = b.addLibrary(.{
+                .linkage = .static,
+                .name = "fx_sqlite",
+                .root_module = b.createModule(.{ .target = target, .optimize = optimize, .link_libc = true }),
+            });
+            addSqliteSource(b, sqlite_archive.root_module);
+            const install_sqlite = b.addInstallArtifact(sqlite_archive, .{ .dest_dir = .{ .override = .{ .custom = "pgso/native" } } });
+            pgso_ir_step.dependOn(&install_sqlite.step);
+        }
 
         if (artifact == .unit_tests) pgso_ir_step.dependOn(b.getInstallStep());
     } else {
@@ -573,6 +582,11 @@ fn discoverNodeIncludeDir(b: *std.Build) []const u8 {
     };
     const trimmed = std.mem.trim(u8, out, " \t\r\n");
     return b.allocator.dupe(u8, trimmed) catch std.process.fatal("could not allocate Node include path", .{});
+}
+
+fn addSqliteSource(b: *std.Build, module: *std.Build.Module) void {
+    module.addCSourceFile(.{ .file = b.path("native/sqlite/sqlite3.c"), .flags = &.{ "-DSQLITE_THREADSAFE=0", "-DSQLITE_OMIT_LOAD_EXTENSION", "-DSQLITE_DQS=0" } });
+    module.addIncludePath(b.path("native/sqlite"));
 }
 
 fn discoverGccArchive(b: *std.Build, name: []const u8) []const u8 {
