@@ -1562,7 +1562,7 @@ test "the run_code description names every other registered tool and host verb w
     }
     var described_host_verbs: usize = 0;
     for (host_verbs.names) |name| {
-        if (run_code.describedHostVerb(name)) described_host_verbs += 1;
+        if (run_code_tool.describedHostVerb(name)) described_host_verbs += 1;
     }
     try std.testing.expectEqual(all_with_tower.len - 1 + described_host_verbs, count);
 }
