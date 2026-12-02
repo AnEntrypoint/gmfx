@@ -7,6 +7,8 @@ pub const max_inline_output_bytes = 8 * 1024;
 const max_args_bytes = 120;
 const required_inline_verbs = [_][]const u8{"Skill"};
 const max_whole_value_bytes = 4096;
+const max_error_line_bytes = 200;
+const max_summary_line_bytes = 120;
 
 const Entry = struct {
     verb: []const u8,
@@ -19,6 +21,8 @@ const Entry = struct {
     output: ?[]const u8 = null,
     output_handle: ?[]const u8 = null,
     output_bytes: ?usize = null,
+    @"error": ?[]const u8 = null,
+    summary: ?[]const u8 = null,
 };
 
 pub const Invoked = struct {
@@ -50,6 +54,7 @@ const Reply = struct {
     ok: bool = false,
     text: ?[]const u8 = null,
     deferred: bool = false,
+    @"error": ?[]const u8 = null,
 };
 
 const Body = struct {
@@ -60,6 +65,7 @@ const Outcome = struct {
     ok: bool = false,
     notice: ?[]const u8 = null,
     deferred: bool = false,
+    @"error": ?[]const u8 = null,
 };
 
 pub const InvokeFn = *const fn (context: *anyopaque, alloc: std.mem.Allocator, name: []const u8, args_json: []const u8) anyerror!Invoked;
@@ -117,6 +123,8 @@ pub const Ledger = struct {
             .output = saved.output,
             .output_handle = saved.handle,
             .output_bytes = saved.bytes,
+            .@"error" = if (outcome.@"error") |message| try firstLine(arena, message, max_error_line_bytes) else null,
+            .summary = if (outcome.ok) if (invoked.output) |text| try firstLine(arena, text, max_summary_line_bytes) else null else null,
         });
     }
 
@@ -224,17 +232,29 @@ fn compactArgs(alloc: std.mem.Allocator, arena: std.mem.Allocator, args_json: []
     return out.written();
 }
 
+fn firstLine(arena: std.mem.Allocator, text: []const u8, limit: usize) !?[]const u8 {
+    var lines = std.mem.splitScalar(u8, text, '\n');
+    while (lines.next()) |line| {
+        const trimmed = std.mem.trim(u8, line, " \t\r");
+        if (trimmed.len == 0) continue;
+        return try arena.dupe(u8, text_utils.utf8PrefixByBytes(trimmed, limit));
+    }
+    return null;
+}
+
 fn replyOutcome(alloc: std.mem.Allocator, arena: std.mem.Allocator, reply: []const u8) !Outcome {
     const parsed = std.json.parseFromSlice(Reply, alloc, reply, .{ .ignore_unknown_fields = true }) catch return .{};
     defer parsed.deinit();
-    const text = parsed.value.text orelse return .{ .ok = parsed.value.ok, .deferred = parsed.value.deferred };
-    const body = std.json.parseFromSlice(Body, alloc, text, .{ .ignore_unknown_fields = true }) catch return .{ .ok = parsed.value.ok, .deferred = parsed.value.deferred };
-    defer body.deinit();
-    return .{
+    var outcome: Outcome = .{
         .ok = parsed.value.ok,
-        .notice = if (body.value.notice) |notice| try arena.dupe(u8, notice) else null,
         .deferred = parsed.value.deferred,
+        .@"error" = if (parsed.value.@"error") |message| try arena.dupe(u8, message) else null,
     };
+    const text = parsed.value.text orelse return outcome;
+    const body = std.json.parseFromSlice(Body, alloc, text, .{ .ignore_unknown_fields = true }) catch return outcome;
+    defer body.deinit();
+    outcome.notice = if (body.value.notice) |notice| try arena.dupe(u8, notice) else null;
+    return outcome;
 }
 
 fn jsonContent(arena: std.mem.Allocator, text: []const u8) ![]u8 {
@@ -404,6 +424,30 @@ test "the ledger marks a context-deferred verb reply as deferred rather than fai
     const text = try ledger.report(alloc, try alloc.dupe(u8, "{\"ok\":true}"));
     defer alloc.free(text);
     try std.testing.expect(std.mem.indexOf(u8, text, "\"deferred\":true") != null);
+}
+
+fn failedInvoke(_: *anyopaque, alloc: std.mem.Allocator, _: []const u8, _: []const u8) anyerror!Invoked {
+    return .{ .reply = try alloc.dupe(u8, "{\"ok\":false,\"error\":\"no such file\\nsecond line\"}") };
+}
+
+fn listingInvoke(_: *anyopaque, alloc: std.mem.Allocator, _: []const u8, _: []const u8) anyerror!Invoked {
+    return .{ .reply = try alloc.dupe(u8, "{\"ok\":true,\"text\":\"x\"}"), .output = try alloc.dupe(u8, "\n  a.txt\nb.txt") };
+}
+
+test "the ledger keeps a failed verb's first error line and a succeeded verb's first output line" {
+    const alloc = std.testing.allocator;
+    var unused: u8 = 0;
+    var ledger = Ledger.init(alloc, &unused, failedInvoke, null);
+    defer ledger.deinit();
+    alloc.free(try Ledger.invoke(&ledger, alloc, "fs_stat", "{}"));
+    try std.testing.expectEqualStrings("no such file", ledger.entries.items[0].@"error".?);
+    try std.testing.expect(ledger.entries.items[0].summary == null);
+
+    var listing = Ledger.init(alloc, &unused, listingInvoke, null);
+    defer listing.deinit();
+    alloc.free(try Ledger.invoke(&listing, alloc, "list_files", "{}"));
+    try std.testing.expectEqualStrings("a.txt", listing.entries.items[0].summary.?);
+    try std.testing.expect(listing.entries.items[0].@"error" == null);
 }
 
 const BodyHolder = struct {

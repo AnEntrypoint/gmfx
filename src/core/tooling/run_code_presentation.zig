@@ -28,6 +28,8 @@ const InnerCall = struct {
     output: ?[]const u8 = null,
     output_handle: ?[]const u8 = null,
     output_bytes: ?usize = null,
+    @"error": ?[]const u8 = null,
+    summary: ?[]const u8 = null,
 };
 
 pub const Row = struct {
@@ -40,6 +42,8 @@ pub const Row = struct {
     output: ?[]const u8 = null,
     output_handle: ?[]const u8 = null,
     output_bytes: ?usize = null,
+    error_text: ?[]const u8 = null,
+    summary: ?[]const u8 = null,
 };
 
 const Report = struct {
@@ -107,6 +111,8 @@ pub fn rows(arena: Allocator, call: ToolCall, output: []const u8) Allocator.Erro
         .output = inner.output,
         .output_handle = inner.output_handle,
         .output_bytes = inner.output_bytes,
+        .error_text = inner.@"error",
+        .summary = inner.summary,
     };
     return out;
 }
@@ -182,7 +188,10 @@ pub fn detail(alloc: Allocator, registry: tool_dispatch.Registry, call: ToolCall
     var out: std.ArrayList(u8) = .empty;
     errdefer out.deinit(alloc);
     for (report.calls) |inner| {
-        try out.print(alloc, "  {s}({s}) -> {s}\n", .{ inner.verb, try argsSummary(scratch, registry, inner), if (inner.ok) "ok" else "error" });
+        const outcome = if (inner.ok) "ok" else "error";
+        const tail = (if (inner.ok) inner.summary else inner.@"error") orelse "";
+        const suffix = if (tail.len == 0) "" else try std.fmt.allocPrint(scratch, ": {s}", .{tail});
+        try out.print(alloc, "  {s}({s}) -> {s}{s}\n", .{ inner.verb, try argsSummary(scratch, registry, inner), outcome, suffix });
         if (inner.notice) |notice| try out.print(alloc, "    notice: {s}\n", .{notice});
     }
     if (valueNotice(scratch, report)) |notice| try out.print(alloc, "  notice: {s}\n", .{notice});
@@ -309,4 +318,11 @@ test "run_code detail lists each inner call with its own presenter's summary and
     defer std.testing.allocator.free(failed);
     try std.testing.expectEqualStrings("  ... 2 more calls\nerror: boom\n```js\n  const a = await gm.read_file({path:'a.txt'});\nreturn 3;\n```", failed);
     try std.testing.expect(try detail(std.testing.allocator, test_builtin_tools.registry, .{ .id = "r", .name = "read_file", .arguments_json = "{}" }, test_output) == null);
+}
+test "run_code detail gives each inner call its one-line result or its error line" {
+    const output = "{\"ok\":false,\"calls\":[{\"verb\":\"read_file\",\"args\":\"{}\",\"ok\":true,\"summary\":\"12 lines\"},{\"verb\":\"fs_stat\",\"args\":\"{}\",\"ok\":false,\"error\":\"no such file\"}],\"calls_dropped\":0}";
+    const text = (try detail(std.testing.allocator, test_builtin_tools.registry, test_call, output)).?;
+    defer std.testing.allocator.free(text);
+    try std.testing.expect(std.mem.find(u8, text, "-> ok: 12 lines\n") != null);
+    try std.testing.expect(std.mem.find(u8, text, "-> error: no such file\n") != null);
 }
