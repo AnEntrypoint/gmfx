@@ -5,8 +5,10 @@ import json
 import os
 import pathlib
 import re
+import shlex
 import shutil
 import stat
+import subprocess
 import sys
 import uuid
 from collections.abc import Mapping, Sequence
@@ -526,21 +528,40 @@ def candidate_object_argv(
 ZIG_BUILD_TIMEOUT_S = 1800
 
 
+ARCHIVE_FAILURE = re.compile(r"^error: (ar rcs .*)$", re.MULTILINE)
+
+
+def archive_failure_detail(text: str) -> str:
+    details = []
+    for match in ARCHIVE_FAILURE.finditer(text):
+        argv = shlex.split(match.group(1))
+        probe = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
+        details.append(f"{argv[0]} rcs {argv[2]} exit {probe.returncode}: {probe.stderr.strip()[-400:]}")
+        if len(details) == 3:
+            break
+    return "; ".join(details) or "no archive failure in zig output"
+
+
 def build_control(
     toolchain: Toolchain,
     spec: ArtifactSpec,
     paths: PipelinePaths,
 ) -> pathlib.Path:
-    result = run_checked(
-        (
-            *zig_build_argv(toolchain, spec, paths, emit_ir=False),
-            *toolchain.platform.CONTROL_BUILD_FLAGS,
-        ),
-        cwd=spec.repo_root,
-        env=zig_build_env(paths),
-        timeout_s=ZIG_BUILD_TIMEOUT_S,
-        log_path=paths.logs / "build-control.json",
-    )
+    log_path = paths.logs / "build-control.json"
+    try:
+        result = run_checked(
+            (
+                *zig_build_argv(toolchain, spec, paths, emit_ir=False),
+                *toolchain.platform.CONTROL_BUILD_FLAGS,
+            ),
+            cwd=spec.repo_root,
+            env=zig_build_env(paths),
+            timeout_s=ZIG_BUILD_TIMEOUT_S,
+            log_path=log_path,
+        )
+    except PgsoError as error:
+        record = json.loads(log_path.read_text(encoding="utf-8"))
+        raise PgsoError(f"{error}; archive: {archive_failure_detail(record.get('stderr', ''))}") from error
     _require_nonempty_file(paths.control_binary, "ReleaseSafe control")
     toolchain.platform.record_control_build(toolchain, result, paths)
     return paths.control_binary
