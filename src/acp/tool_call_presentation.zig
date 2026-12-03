@@ -88,8 +88,12 @@ pub fn describeToolCall(
 }
 
 pub fn activeToolSet(state: *const server.ServerState) tool_set_contract.ToolSet {
+    if (comptime host_target.is_wasm) {
+        const code_mode = browser_workspace_tools.selectToolSet(false, false);
+        if (state.host_tools.code_tools.len > 0) return state.host_tools.codeModeSet(code_mode.order);
+        return code_mode;
+    }
     if (state.host_tools.tools.len > 0) return state.host_tools.toolSet();
-    if (comptime host_target.is_wasm) return browser_workspace_tools.selectToolSet(false, false);
     return if (state.cfg.allow_native_tools) builtin_tools.advertisement_set else tool_set_contract.empty;
 }
 

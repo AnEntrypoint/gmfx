@@ -11,7 +11,7 @@ const shell = buildShellSpec();
 const run_code_tool = @import("../tools/runcode/run_code.zig");
 
 fn callBrowserRunCode(ctx: tool_dispatch.DispatchContext, erased: tool_dispatch.ToolInput) tool_dispatch.DispatchError!tool_dispatch.ToolResult {
-    return run_code_tool.call(ctx, erased, registry);
+    return run_code_tool.call(ctx, erased, ctx.code_mode_registry orelse registry);
 }
 
 const run_code_spec = blk: {

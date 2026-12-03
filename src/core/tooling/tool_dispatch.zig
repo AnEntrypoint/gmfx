@@ -362,6 +362,7 @@ pub const DispatchContext = struct {
     vision_provider: ?VisionProvider = null,
     browser_provider: ?BrowserProvider = null,
     host_tool_provider: ?HostToolProvider = null,
+    code_mode_registry: ?Registry = null,
     ask_question_ctx: ?*anyopaque = null,
     observer: ?*observation.Observer = null,
     ask_question_batch: ?AskQuestionBatchFn = null,

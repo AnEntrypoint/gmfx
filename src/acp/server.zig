@@ -16,6 +16,7 @@ const app_runtime_setup = @import("../core/app/app_runtime_setup.zig");
 const compactor = @import("../core/compactor/compactor.zig");
 const builtin_skills = @import("../builtins/skills.zig");
 const builtin_tools = @import("../builtins/tools.zig");
+const browser_workspace_tools = @import("../builtins/browser_workspace_tools.zig");
 const credentials = @import("../core/auth/credentials.zig");
 const secret = @import("../core/auth/secret.zig");
 const auth_runtime = @import("../core/auth/auth_runtime.zig");
@@ -2755,6 +2756,7 @@ fn parseInitializeRequest(
                 libfx_provider_tool_registry,
             );
             errdefer request.host_tools.deinit();
+            try request.host_tools.withCodeTools(browser_workspace_tools.registry.tools);
             if (libfx.object.get("instructions")) |instructions| {
                 if (instructions != .string or instructions.string.len > 64 * 1024) {
                     return error.InvalidInitializeParams;

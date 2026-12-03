@@ -26,6 +26,7 @@ pub const Runtime = struct {
     tools: []const tool_dispatch.Tool = &.{},
     order: []const []const u8 = &.{},
     dynamic_tools: []const stream_provider.DynamicFunctionTool = &.{},
+    code_tools: []const tool_dispatch.Tool = &.{},
 
     pub fn init(backing: Allocator, value: ?std.json.Value) ParseError!Runtime {
         return initWithProviderRegistry(backing, value, .{});
@@ -159,6 +160,23 @@ pub const Runtime = struct {
             backing.destroy(arena);
         }
         self.* = .{};
+    }
+
+    pub fn withCodeTools(self: *Runtime, base: []const tool_dispatch.Tool) Allocator.Error!void {
+        const arena = self.arena orelse return;
+        const alloc = arena.allocator();
+        const combined = try alloc.alloc(tool_dispatch.Tool, base.len + self.tools.len);
+        @memcpy(combined[0..base.len], base);
+        @memcpy(combined[base.len..], self.tools);
+        self.code_tools = combined;
+    }
+
+    pub fn codeModeSet(self: *const Runtime, order: []const []const u8) tool_set.ToolSet {
+        return .{
+            .registry = .{ .tools = self.code_tools },
+            .order = order,
+            .read_only_tool_names = &.{},
+        };
     }
 
     pub fn toolSet(self: *const Runtime) tool_set.ToolSet {
