@@ -47,6 +47,9 @@ jobs:
         with:
           version: "0.17.0"
 
+      - name: Pinned edge.js libraries
+        uses: ./.github/actions/edgejs
+
       - name: Build dev binary
         run: zig build -Doptimize=ReleaseSafe ${{ matrix.zig_args }} -Dupdate-channel=dev
 
@@ -82,6 +85,9 @@ jobs:
         uses: mlugg/setup-zig@v2
         with:
           version: "0.17.0"
+
+      - name: Pinned edge.js libraries
+        uses: ./.github/actions/edgejs
 
       - name: Package core web artifacts
         run: |

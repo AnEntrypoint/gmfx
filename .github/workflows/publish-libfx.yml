@@ -136,6 +136,9 @@ jobs:
         with:
           version: "0.17.0"
 
+      - name: Pinned edge.js libraries
+        uses: ./.github/actions/edgejs
+
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -192,6 +195,9 @@ jobs:
         uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29
         with:
           version: "0.17.0"
+
+      - name: Pinned edge.js libraries
+        uses: ./.github/actions/edgejs
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020

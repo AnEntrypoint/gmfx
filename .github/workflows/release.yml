@@ -170,6 +170,9 @@ jobs:
         with:
           version: "0.17.0"
 
+      - name: Pinned edge.js libraries
+        uses: ./.github/actions/edgejs
+
       - name: Build
         run: zig build -Doptimize=ReleaseSafe -Dcpu=baseline
 

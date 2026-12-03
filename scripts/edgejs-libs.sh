@@ -10,6 +10,6 @@ rm -f "$OUT"/*
 cxx_flags=$(awk '/edge_cli.cc.o:/{f=1;next} f&&/^build/{exit} f' "$BUILD/build.ninja" | sed -n 's/^  DEFINES = //p;s/^  FLAGS = //p;s/^  INCLUDES = //p' | tr '\n' ' ')
 [ -n "$cxx_flags" ] || { echo "no edge_cli compile flags in $BUILD/build.ninja" >&2; exit 1; }
 eval "g++ -c $cxx_flags native/edgejs/fx_edge.cc -o $OUT/fx_edge.o"
-find "$BUILD" -name '*.a' -exec ln -sf {} "$OUT/" \;
-ln -sf "$(g++ -print-file-name=libstdc++.so)" "$OUT/libstdc++.so"
+find "$BUILD" -name '*.a' -exec cp -f {} "$OUT/" \;
+cp -fL "$(g++ -print-file-name=libstdc++.so)" "$OUT/libstdc++.so"
 echo "edgejs libs ready in $OUT"

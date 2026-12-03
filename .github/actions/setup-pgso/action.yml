@@ -185,3 +185,5 @@ runs:
         test "$("$binary" --version)" = "hyperfine 1.20.0"
         echo "path=$binary" >> "$GITHUB_OUTPUT"
 
+    - name: Pinned edge.js libraries
+      uses: ./.github/actions/edgejs

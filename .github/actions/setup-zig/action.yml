@@ -58,3 +58,6 @@ runs:
         path: ${{ github.workspace }}/.zig-cache
         key: ${{ steps.key.outputs.key }}
         restore-keys: ${{ github.ref != 'refs/heads/main' && steps.key.outputs.prefix || '' }}
+
+    - name: Pinned edge.js libraries
+      uses: ./.github/actions/edgejs

@@ -66,6 +66,9 @@ jobs:
           version: "0.17.0"
           use-cache: false
 
+      - name: Pinned edge.js libraries
+        uses: ./.github/actions/edgejs
+
       - name: Test size reporter
         if: github.event_name == 'pull_request'
         run: python3 -m unittest scripts.tests.test_binary_size -v
@@ -126,6 +129,9 @@ jobs:
         with:
           version: ${{ steps.base-zig.outputs.version }}
           use-cache: false
+
+      - name: Pinned edge.js libraries
+        uses: ./.github/actions/edgejs
 
       - name: Build base binary
         if: steps.base-cache.outputs.cache-hit != 'true'

@@ -1,0 +1,30 @@
+name: Pinned edge.js
+description: >-
+  Restore the pinned edge.js libraries that every fx build links, or build them
+  with scripts/edgejs-build.sh from the pin set in tools/edgejs. The key covers
+  the pins, the patches, the fetch and build scripts, and the shim, so only a
+  change to one of them rebuilds the libraries.
+
+runs:
+  using: composite
+  steps:
+    - name: Key the edge.js cache
+      id: key
+      shell: bash
+      env:
+        EDGE_INPUTS: ${{ hashFiles('tools/edgejs/pins.json', 'tools/edgejs/patches/**', 'tools/edgejs/fetch.py', 'scripts/edgejs-build.sh', 'scripts/edgejs-libs.sh', 'native/edgejs/fx_edge.cc') }}
+      run: printf 'key=edgejs-v1-%s-%s-%s\n' "$RUNNER_OS" "$RUNNER_ARCH" "$EDGE_INPUTS" >> "$GITHUB_OUTPUT"
+
+    - name: Restore edge.js libraries
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: .edgejs/lib
+        key: ${{ steps.key.outputs.key }}
+
+    - name: Build edge.js libraries
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        if [ "$RUNNER_OS" = macOS ]; then command -v ninja >/dev/null || brew install ninja; fi
+        sh scripts/edgejs-build.sh

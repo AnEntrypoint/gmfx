@@ -70,6 +70,9 @@ jobs:
           version: "0.17.0"
           use-cache: false
 
+      - name: Pinned edge.js libraries
+        uses: ./.github/actions/edgejs
+
       - name: Test signing and release routing
         run: python3 -m unittest scripts.tests.test_macos_signing scripts.tests.test_signed_macos -q
 
@@ -93,6 +96,9 @@ jobs:
         with:
           version: "0.17.0"
           use-cache: false
+
+      - name: Pinned edge.js libraries
+        uses: ./.github/actions/edgejs
 
 
 
@@ -149,6 +155,9 @@ jobs:
         with:
           version: "0.17.0"
           use-cache: false
+
+      - name: Pinned edge.js libraries
+        uses: ./.github/actions/edgejs
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
