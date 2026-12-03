@@ -1379,7 +1379,18 @@ fn serveAccept(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
 fn serveRespond(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     const id = integerArg(args, "conn") orelse return invalidField(alloc, "conn", "an integer");
     const status = integerArg(args, "status") orelse 200;
-    const body = stringArg(args, "body") orelse "";
+    var decoded_body: ?[]u8 = null;
+    defer if (decoded_body) |bytes| alloc.free(bytes);
+    const body: []const u8 = if (stringArg(args, "body_base64")) |encoded| blk: {
+        const size = std.base64.standard.Decoder.calcSizeForSlice(encoded) catch return invalidField(alloc, "body_base64", "base64");
+        const bytes = try alloc.alloc(u8, size);
+        std.base64.standard.Decoder.decode(bytes, encoded) catch {
+            alloc.free(bytes);
+            return invalidField(alloc, "body_base64", "base64");
+        };
+        decoded_body = bytes;
+        break :blk bytes;
+    } else stringArg(args, "body") orelse "";
     const headers_text = stringArg(args, "headers_json") orelse "[]";
     var parsed = std.json.parseFromSlice(std.json.Value, alloc, headers_text, .{}) catch return encode(alloc, .{ .ok = false, .@"error" = "InvalidHeaders" });
     defer parsed.deinit();

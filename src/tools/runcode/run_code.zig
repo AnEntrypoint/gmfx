@@ -546,7 +546,7 @@ pub fn call(ctx: tool_dispatch.DispatchContext, erased: tool_dispatch.ToolInput,
         .deadline_ms = input.deadline_ms,
         .root = ctx.workspace_root,
         .verbs = .{ .context = &ledger, .catalog = catalog, .invoke = call_ledger.Ledger.invoke, .deny_node_io = ctx.permission_mode != .yolo },
-    }) catch return .{ .failure = try ctx.allocator.dupe(u8, "run_code could not start the JavaScript runtime") };
+    }) catch |err| return .{ .failure = try std.fmt.allocPrint(ctx.allocator, "run_code could not start the JavaScript runtime: {s}", .{@errorName(err)}) };
     defer outcome.deinit(ctx.allocator);
     const base = runcode.reportJson(ctx.allocator, outcome, batchingNotice(ctx.single_verb_bodies, bridge.calls)) catch return .{ .failure = try ctx.allocator.dupe(u8, "run_code could not format its result") };
     const report = ledger.report(ctx.allocator, base) catch return .{ .failure = try ctx.allocator.dupe(u8, "run_code could not format its result") };

@@ -83,8 +83,10 @@ test("an engine that throws reports engine failure in status bit 0", async () =>
   const instance = instanceWith();
   const { imports } = edgeImports({ run: async () => { throw new Error("no environment"); } }, () => instance, shim);
   const status = 900;
-  assert.equal(await imports.fx_js_run(0, put(instance, 0, "{}"), 512, 1024, status), -1);
+  const length = await imports.fx_js_run(0, put(instance, 0, "{}"), 512, 1024, status);
+  assert.ok(length > 0);
   assert.equal(new Uint8Array(instance.exports.memory.buffer)[status] & 1, 1);
+  assert.match(JSON.parse(read(instance, 512, length)).error, /no environment/);
 });
 
 test("a cancel goes to the engine and reports its status", () => {
@@ -179,4 +181,12 @@ test("fx-core exports the verb allocator and a verb call reaches fx_verb_call in
   let handler = null;
   edgeImports({ attachVerbs: (fn) => { handler = fn; } }, () => instance).attach();
   await assert.rejects(handler(4096, "fs_read", "{}"), /fx_verb_call failed with -1/);
+});
+
+test("an engine that throws reports its exception text in the run report", async () => {
+  const instance = instanceWith();
+  const { imports } = edgeImports({ run: async () => { throw new Error("ReferenceError: gm is not defined"); } }, () => instance, shim);
+  const length = await imports.fx_js_run(0, put(instance, 0, "{}"), 512, 1024, 900);
+  assert.ok(length > 0);
+  assert.match(JSON.parse(read(instance, 512, length)).error, /ReferenceError: gm is not defined/);
 });

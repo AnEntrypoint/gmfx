@@ -2721,7 +2721,7 @@ const createServer = (handler = () => {}) => {
               const joined = new Uint8Array(total)
               let offset = 0
               for (const piece of pieces) { joined.set(piece, offset); offset += piece.byteLength }
-              return host('serve_respond', { conn: request.conn, status: res.statusCode, body: new TextDecoder().decode(joined), headers_json: JSON.stringify([...headers.values()]) })
+              return host('serve_respond', { conn: request.conn, status: res.statusCode, body_base64: encodeBase64(joined), headers_json: JSON.stringify([...headers.values()]) })
             },
             on() { return res },
             once() { return res },
