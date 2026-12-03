@@ -1377,6 +1377,12 @@ fn innerRowTarget(
     return resolveTarget(ctx, arena, row.call);
 }
 
+fn withRowSummary(arena: Allocator, described: []const u8, detail: ?[]const u8) ![]const u8 {
+    const text = detail orelse return described;
+    if (text.len == 0) return described;
+    return arena.print("{s}: {s}", .{ described, text });
+}
+
 fn innerFailureLabel(row: run_code_presentation.Row) []const u8 {
     return if (row.deferred) types.context_deferred_tool_status_label else "Failed";
 }
@@ -1388,10 +1394,14 @@ fn innerRowLine(
     advertised_dynamic_tool_names: []const []const u8,
 ) ![]const u8 {
     const target = try innerRowTarget(hooks.resolve_tool_action_display_target, hooks.ctx, arena, row);
-    const base = if (row.ok)
+    const described = if (row.ok)
         try hooks.describe_tool_action_completed(hooks.ctx, arena, row.call, target, advertised_dynamic_tool_names)
     else
         try hooks.describe_tool_action_denied(hooks.ctx, arena, row.call, target, innerFailureLabel(row), advertised_dynamic_tool_names);
+    const base = if (row.ok)
+        try withRowSummary(arena, described, row.summary)
+    else
+        try withRowSummary(arena, described, row.error_text);
     return formatToolStatusWithStats(arena, base, row.additions, row.deletions, hooks.diff_marker_styles);
 }
 
@@ -3359,4 +3369,12 @@ test "failure status detail terminal-encodes the actionable edit failure reason"
     const detail = (try failureStatusDetail(arena, call, result, failure_output, &.{})).?;
     try std.testing.expect(std.mem.findScalar(u8, detail, 0x1b) == null);
     try std.testing.expect(std.mem.find(u8, detail, "\\x1b") != null);
+}
+test "an inner row names its result or its error after the description" {
+    var arena_state = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena_state.deinit();
+    const arena = arena_state.allocator();
+    try std.testing.expectEqualStrings("Failed read_file a.txt: no such file", try withRowSummary(arena, "Failed read_file a.txt", "no such file"));
+    try std.testing.expectEqualStrings("Read a.txt: 12 lines", try withRowSummary(arena, "Read a.txt", "12 lines"));
+    try std.testing.expectEqualStrings("Read a.txt", try withRowSummary(arena, "Read a.txt", null));
 }
