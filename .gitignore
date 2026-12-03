@@ -58,3 +58,6 @@ benchmarks/baseline.json
 .zencoder/
 
 __pycache__/
+
+# The pinned edge.js build (scripts/edgejs-build.sh)
+.edgejs/

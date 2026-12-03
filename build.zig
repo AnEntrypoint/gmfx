@@ -97,8 +97,8 @@ pub fn build(b: *std.Build) void {
 
     build_options.addOption(bool, "libfx", false);
     build_options.addOption(bool, "builtin_tools", true);
-    const edgejs = b.option([]const u8, "edgejs", "Link the edgejs runtime: a directory holding fx_edge.o and the edgejs static libraries");
-    build_options.addOption(bool, "edgejs", edgejs != null);
+    const edgejs = b.option([]const u8, "edgejs", "The directory holding fx_edge.o and the pinned edge.js static libraries (default: .edgejs/lib, made by scripts/edgejs-build.sh)") orelse ".edgejs/lib";
+    build_options.addOption(bool, "edgejs", true);
 
     const fuzz_corpora = readFuzzCorpora(b);
     const fuzz_corpus = addFuzzCorpusModule(b, fuzz_corpora);
@@ -130,7 +130,7 @@ pub fn build(b: *std.Build) void {
     });
     if (target.result.os.tag == .linux and optimize != .debug) exe.linkage = .static;
     exe.root_module.addImport("build_options", build_options.createModule());
-    if (edgejs) |dir| linkEdgejs(b, exe, dir);
+    linkEdgejs(b, exe, edgejs);
     exe.root_module.addImport("fuzz_corpus", fuzz_corpus);
     exe.root_module.addImport("fuzz_seed", fuzz_seed);
     const session_manager = addSessionManager(b, exe.root_module, target, optimize, null, fuzz_corpora);
@@ -610,7 +610,7 @@ fn linkEdgejs(b: *std.Build, exe: *std.Build.Step.Compile, dir: []const u8) void
     const io = b.graph.io;
     exe.linkage = .dynamic;
     exe.rdynamic = true;
-    var handle = std.Io.Dir.cwd().openDir(io, dir, .{ .iterate = true }) catch |err| std.process.fatal("could not open {s}: {t}", .{ dir, err });
+    var handle = std.Io.Dir.cwd().openDir(io, dir, .{ .iterate = true }) catch |err| std.process.fatal("could not open {s}: {t}; run scripts/edgejs-build.sh to build the pinned edge.js libraries", .{ dir, err });
     defer handle.close(io);
     var entries = handle.iterate();
     while (entries.next(io) catch |err| std.process.fatal("could not list {s}: {t}", .{ dir, err })) |entry| {
