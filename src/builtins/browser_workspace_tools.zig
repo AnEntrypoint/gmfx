@@ -9,11 +9,9 @@ const shell_description =
 
 const shell = buildShellSpec();
 const run_code_tool = @import("../tools/runcode/run_code.zig");
-const browser_run_code_unavailable = "run_code needs the JavaScript runtime, which the browser build does not include";
 
 fn callBrowserRunCode(ctx: tool_dispatch.DispatchContext, erased: tool_dispatch.ToolInput) tool_dispatch.DispatchError!tool_dispatch.ToolResult {
-    _ = erased;
-    return .{ .failure = try ctx.allocator.dupe(u8, browser_run_code_unavailable) };
+    return run_code_tool.call(ctx, erased, registry);
 }
 
 const run_code_spec = blk: {

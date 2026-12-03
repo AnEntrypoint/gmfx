@@ -621,6 +621,11 @@ pub fn isHostVerb(name: []const u8) bool {
 }
 
 pub fn call(alloc: Allocator, name: []const u8, args_json: []const u8) ![]u8 {
+    if (comptime builtin.cpu.arch == .wasm32) return alloc.dupe(u8, "{\"ok\":false,\"error\":\"this host verb needs the native build\"}");
+    return callNative(alloc, name, args_json);
+}
+
+fn callNative(alloc: Allocator, name: []const u8, args_json: []const u8) ![]u8 {
     var parsed = std.json.parseFromSlice(std.json.Value, alloc, args_json, .{}) catch {
         return invalid(alloc, "arguments must be valid JSON");
     };
