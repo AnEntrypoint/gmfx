@@ -27,7 +27,7 @@ pub const not_admitted_code = "EFX_TOOL_NOT_ADMITTED";
 const description_head = "Run a JavaScript function body and return its value. gm.<verb>(args) calls a verb, gm.verbs({names:true}) lists names, gm.verbs({name}) gives a description and input schema. MCP tools are verbs named mcp__<server>__<tool>. Verbs: ";
 
 pub fn describedHostVerb(name: []const u8) bool {
-    const hidden_prefixes = [_][]const u8{ "proc_", "zstd_", "dns_", "watch_", "serve_", "ws_", "pty_", "sqlite_", "signal_" };
+    const hidden_prefixes = [_][]const u8{ "proc_", "zstd_", "brotli_", "dns_", "watch_", "serve_", "ws_", "pty_", "sqlite_", "signal_" };
     const hidden_names = [_][]const u8{ "fs_sync", "net_interfaces", "net_authorize" };
     for (hidden_prefixes) |prefix| {
         if (std.mem.startsWith(u8, name, prefix)) return false;

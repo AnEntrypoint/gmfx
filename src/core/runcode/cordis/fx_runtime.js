@@ -3043,6 +3043,11 @@ class ZlibStream extends PassThrough {
 
 const zstdCompressBytes = (input) => decodeBase64(host('zstd_compress', { base64: encodeBase64(input) }).base64)
 const zstdDecompressBytes = (input) => decodeBase64(host('zstd_decompress', { base64: encodeBase64(input) }).base64)
+const brotliCompressBytes = (input) => decodeBase64(host('brotli_compress', { base64: encodeBase64(input) }).base64)
+const brotliDecompressBytes = (input) => decodeBase64(host('brotli_decompress', { base64: encodeBase64(input) }).base64)
+const brotliOptionsRefused = (options) => {
+  if (options !== undefined) throw zlibError('ERR_FX_BROTLI_OPTIONS', 'zlib brotli options are not supported yet')
+}
 const zstdOptionsRefused = (options) => {
   if (options !== undefined) throw zlibError('ERR_FX_ZSTD_OPTIONS', 'zlib zstd options are not supported yet')
 }
@@ -3060,7 +3065,16 @@ const zlib = {
   gunzip: zlibAsync(gunzipBytes),
   deflate: zlibAsync(deflateBytes),
   inflate: zlibAsync(inflateBytes),
-  brotliCompress: fail('zlib.brotliCompress'),
+  brotliCompress: zlibAsync(brotliCompressBytes),
+  brotliCompressSync: (data, options) => {
+    brotliOptionsRefused(options)
+    return wrapBytes(brotliCompressBytes(asInput(data)))
+  },
+  brotliDecompress: zlibAsync(brotliDecompressBytes),
+  brotliDecompressSync: (data, options) => {
+    brotliOptionsRefused(options)
+    return wrapBytes(brotliDecompressBytes(asInput(data)))
+  },
   constants: {},
   createZstdDecompress: fail('zlib.createZstdDecompress'),
   zstdCompress: zlibAsync(zstdCompressBytes),

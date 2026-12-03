@@ -351,6 +351,22 @@ pub const verbs = [_]Verb{
         },
     },
     .{
+        .name = "brotli_compress",
+        .description = "Compress base64 bytes as one brotli stream (quality 11); returns base64. Needs the edge build.",
+        .input_schema = .{
+            .properties = &.{.{ .name = "base64", .json_type = .string }},
+            .required = &.{"base64"},
+        },
+    },
+    .{
+        .name = "brotli_decompress",
+        .description = "Decompress base64 brotli bytes; returns base64. Needs the edge build.",
+        .input_schema = .{
+            .properties = &.{.{ .name = "base64", .json_type = .string }},
+            .required = &.{"base64"},
+        },
+    },
+    .{
         .name = "fs_stat",
         .description = "Report type, size, mode and mtimeMs of a path.",
         .input_schema = .{
@@ -638,6 +654,8 @@ fn dispatch(alloc: Allocator, name: []const u8, args: std.json.ObjectMap) anyerr
     if (std.mem.eql(u8, name, "fs_sync")) return fsSync(alloc, args);
     if (std.mem.eql(u8, name, "zstd_compress")) return zstdCompress(alloc, args);
     if (std.mem.eql(u8, name, "zstd_decompress")) return zstdDecompress(alloc, args);
+    if (std.mem.eql(u8, name, "brotli_compress")) return brotliCompress(alloc, args);
+    if (std.mem.eql(u8, name, "brotli_decompress")) return brotliDecompress(alloc, args);
     if (std.mem.eql(u8, name, "fs_stat")) return fsStat(alloc, args);
     if (std.mem.eql(u8, name, "fs_read")) return fsRead(alloc, args);
     if (std.mem.eql(u8, name, "fs_write")) return fsWrite(alloc, args);
@@ -1534,6 +1552,45 @@ fn zstdCompress(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     const written = zstd.ZSTD_compress(out.ptr, capacity, input.ptr, input.len, 3);
     if (zstd.ZSTD_isError(written) != 0) return error.ZstdCompressFailed;
     return encodedBase64Reply(alloc, out[0..written]);
+}
+
+const brotli = if (build_options.edgejs) struct {
+    extern "c" fn BrotliEncoderMaxCompressedSize(input_size: usize) usize;
+    extern "c" fn BrotliEncoderCompress(quality: c_int, lgwin: c_int, mode: c_int, input_size: usize, input: [*]const u8, encoded_size: *usize, encoded: [*]u8) c_int;
+    extern "c" fn BrotliDecoderDecompress(encoded_size: usize, encoded: [*]const u8, decoded_size: *usize, decoded: [*]u8) c_int;
+} else struct {};
+
+const brotli_decoder_success = 1;
+const brotli_decoder_needs_more_output = 3;
+const max_brotli_output_bytes = 512 * 1024 * 1024;
+
+fn brotliCompress(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
+    if (comptime !build_options.edgejs) return error.BrotliNeedsEdgeBuild;
+    const input = try decodedBase64Arg(alloc, args);
+    defer alloc.free(input);
+    const capacity = brotli.BrotliEncoderMaxCompressedSize(input.len);
+    const out = try alloc.alloc(u8, capacity);
+    defer alloc.free(out);
+    var written: usize = capacity;
+    if (brotli.BrotliEncoderCompress(11, 22, 0, input.len, input.ptr, &written, out.ptr) == 0) return error.BrotliCompressFailed;
+    return encodedBase64Reply(alloc, out[0..written]);
+}
+
+fn brotliDecompress(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
+    if (comptime !build_options.edgejs) return error.BrotliNeedsEdgeBuild;
+    const input = try decodedBase64Arg(alloc, args);
+    defer alloc.free(input);
+    var size: usize = @max(input.len * 4, 4096);
+    while (size <= max_brotli_output_bytes) {
+        const output = try alloc.alloc(u8, size);
+        defer alloc.free(output);
+        var written: usize = size;
+        const result = brotli.BrotliDecoderDecompress(input.len, input.ptr, &written, output.ptr);
+        if (result == brotli_decoder_success) return encodedBase64Reply(alloc, output[0..written]);
+        if (result != brotli_decoder_needs_more_output) return error.BrotliDecompressFailed;
+        size *= 2;
+    }
+    return error.BrotliDecompressFailed;
 }
 
 fn zstdDecompress(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {

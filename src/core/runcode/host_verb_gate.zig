@@ -53,6 +53,8 @@ pub const table = [_]Row{
     .{ .verb = "fs_sync", .class = .write, .path_keys = &.{"path"} },
     .{ .verb = "zstd_compress", .class = .none },
     .{ .verb = "zstd_decompress", .class = .none },
+    .{ .verb = "brotli_compress", .class = .none },
+    .{ .verb = "brotli_decompress", .class = .none },
     .{ .verb = "fs_read", .class = .read, .path_keys = &.{"path"} },
     .{ .verb = "fs_write", .class = .write, .path_keys = &.{"path"} },
     .{ .verb = "fs_read_range", .class = .read, .path_keys = &.{"path"} },
