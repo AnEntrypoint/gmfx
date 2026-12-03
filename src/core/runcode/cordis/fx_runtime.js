@@ -2698,13 +2698,21 @@ const createServer = (handler = () => {}) => {
           if (!emit('upgrade', req, { conn: request.conn }, '')) host('ws_close', { conn: request.conn })
         } else {
           const pieces = []
+          const headers = new Map()
           const res = {
             statusCode: 200,
             headersSent: false,
             writableEnded: false,
-            setHeader: () => {},
-            getHeader: () => undefined,
-            writeHead: (code) => { res.statusCode = code; res.headersSent = true; return res },
+            setHeader: (name, value) => { headers.set(String(name).toLowerCase(), [String(name), String(value)]); return res },
+            getHeader: (name) => headers.get(String(name).toLowerCase())?.[1],
+            removeHeader: (name) => { headers.delete(String(name).toLowerCase()); return res },
+            writeHead: (code, reason, extra) => {
+              res.statusCode = code
+              const map = typeof reason === 'object' && reason !== null ? reason : extra
+              if (map && typeof map === 'object') for (const [name, value] of Object.entries(map)) res.setHeader(name, value)
+              res.headersSent = true
+              return res
+            },
             write: (chunk) => { pieces.push(typeof chunk === 'string' ? new TextEncoder().encode(chunk) : chunk); return true },
             end: (body) => {
               if (body !== undefined && body !== null) pieces.push(typeof body === 'string' ? new TextEncoder().encode(body) : body)
@@ -2713,7 +2721,7 @@ const createServer = (handler = () => {}) => {
               const joined = new Uint8Array(total)
               let offset = 0
               for (const piece of pieces) { joined.set(piece, offset); offset += piece.byteLength }
-              return host('serve_respond', { conn: request.conn, status: res.statusCode, body: new TextDecoder().decode(joined) })
+              return host('serve_respond', { conn: request.conn, status: res.statusCode, body: new TextDecoder().decode(joined), headers_json: JSON.stringify([...headers.values()]) })
             },
             on() { return res },
             once() { return res },

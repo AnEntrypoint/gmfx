@@ -90,11 +90,45 @@ pub fn readRequest(alloc: Allocator, io: std.Io, conn: *Conn) !Request {
     return .{ .method = method, .path = path, .upgrade = wants_upgrade, .key = key_copy, .body = body, .headers_json = headers_json };
 }
 
-pub fn respond(alloc: Allocator, io: std.Io, conn: *Conn, status: u16, body: []const u8) !void {
+fn reasonPhrase(status: u16) []const u8 {
+    return switch (status) {
+        200 => "OK",
+        201 => "Created",
+        202 => "Accepted",
+        204 => "No Content",
+        301 => "Moved Permanently",
+        302 => "Found",
+        304 => "Not Modified",
+        400 => "Bad Request",
+        401 => "Unauthorized",
+        403 => "Forbidden",
+        404 => "Not Found",
+        405 => "Method Not Allowed",
+        500 => "Internal Server Error",
+        else => "Unknown",
+    };
+}
+
+fn headerLineUsable(name: []const u8, value: []const u8) bool {
+    if (std.ascii.eqlIgnoreCase(name, "content-length") or std.ascii.eqlIgnoreCase(name, "connection")) return false;
+    return std.mem.findScalar(u8, name, '\r') == null and std.mem.findScalar(u8, name, '\n') == null and
+        std.mem.findScalar(u8, value, '\r') == null and std.mem.findScalar(u8, value, '\n') == null;
+}
+
+pub fn respond(alloc: Allocator, io: std.Io, conn: *Conn, status: u16, body: []const u8, headers: []const [2][]const u8) !void {
     var writer = conn.stream.writer(io, &conn.write_buf);
-    const head = try std.fmt.allocPrint(alloc, "HTTP/1.1 {d} OK\r\nContent-Type: text/plain\r\nContent-Length: {d}\r\nConnection: close\r\n\r\n", .{ status, body.len });
-    defer alloc.free(head);
-    try writer.interface.writeAll(head);
+    var head: std.Io.Writer.Allocating = .init(alloc);
+    defer head.deinit();
+    try head.writer.print("HTTP/1.1 {d} {s}\r\n", .{ status, reasonPhrase(status) });
+    var has_type = false;
+    for (headers) |pair| {
+        if (!headerLineUsable(pair[0], pair[1])) continue;
+        if (std.ascii.eqlIgnoreCase(pair[0], "content-type")) has_type = true;
+        try head.writer.print("{s}: {s}\r\n", .{ pair[0], pair[1] });
+    }
+    if (!has_type) try head.writer.writeAll("Content-Type: text/plain\r\n");
+    try head.writer.print("Content-Length: {d}\r\nConnection: close\r\n\r\n", .{body.len});
+    try writer.interface.writeAll(head.written());
     try writer.interface.writeAll(body);
     try writer.interface.flush();
     conn.stream.close(io);

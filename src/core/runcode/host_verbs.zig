@@ -197,6 +197,7 @@ pub const verbs = [_]Verb{
                 .{ .name = "conn", .json_type = .integer },
                 .{ .name = "status", .json_type = .integer },
                 .{ .name = "body", .json_type = .string },
+                .{ .name = "headers_json", .json_type = .string },
             },
             .required = &.{ "conn", "status" },
         },
@@ -1379,8 +1380,21 @@ fn serveRespond(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     const id = integerArg(args, "conn") orelse return invalidField(alloc, "conn", "an integer");
     const status = integerArg(args, "status") orelse 200;
     const body = stringArg(args, "body") orelse "";
+    const headers_text = stringArg(args, "headers_json") orelse "[]";
+    var parsed = std.json.parseFromSlice(std.json.Value, alloc, headers_text, .{}) catch return encode(alloc, .{ .ok = false, .@"error" = "InvalidHeaders" });
+    defer parsed.deinit();
+    if (parsed.value != .array) return encode(alloc, .{ .ok = false, .@"error" = "InvalidHeaders" });
+    var pairs: std.ArrayList([2][]const u8) = .empty;
+    defer pairs.deinit(alloc);
+    for (parsed.value.array.items) |item| {
+        if (item != .array or item.array.items.len != 2) return encode(alloc, .{ .ok = false, .@"error" = "InvalidHeaders" });
+        const name = item.array.items[0];
+        const value = item.array.items[1];
+        if (name != .string or value != .string) return encode(alloc, .{ .ok = false, .@"error" = "InvalidHeaders" });
+        try pairs.append(alloc, .{ name.string, value.string });
+    }
     const entry = serve_conns.fetchRemove(id) orelse return encode(alloc, .{ .ok = false, .@"error" = "no such connection" });
-    try net_serve.respond(serve_store, io_mod.getIo(), entry.value, @intCast(status), body);
+    try net_serve.respond(serve_store, io_mod.getIo(), entry.value, @intCast(status), body, pairs.items);
     serve_store.destroy(entry.value);
     return encode(alloc, .{ .ok = true });
 }
