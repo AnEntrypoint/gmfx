@@ -234,7 +234,7 @@ fn decode(
     return .{ .input = .{ .ptr = input, .deinit_fn = rawInputDeinit } };
 }
 
-fn call(
+pub fn call(
     ctx: tool_dispatch.DispatchContext,
     input: tool_dispatch.ToolInput,
 ) tool_dispatch.DispatchError!tool_dispatch.ToolResult {

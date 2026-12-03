@@ -10,6 +10,7 @@ const core_types = @import("../../core/shared/types.zig");
 const permission_gate = @import("../../core/permissions/permission_gate.zig");
 const command_admission = @import("../../core/permissions/command_admission.zig");
 const host_verbs = @import("../../core/runcode/host_verbs.zig");
+const host_tool_runtime = @import("../../core/tooling/host_tool_runtime.zig");
 const host_verb_gate = @import("../../core/runcode/host_verb_gate.zig");
 const managed_execution = @import("../../core/execution/managed_execution.zig");
 const tool_mcp_registry = @import("../../core/tooling/tool_mcp_registry.zig");
@@ -350,6 +351,7 @@ fn bodyNeedsMcpCatalog(body: []const u8) bool {
 }
 
 fn verbReachable(tool: tool_dispatch.Tool) bool {
+    if (tool.call == &host_tool_runtime.call) return true;
     return tool.model_visible or switch (tool.executor_kind) {
         .create_goal, .get_goal, .set_goal_budget, .update_goal => true,
         else => false,
