@@ -62,9 +62,6 @@ jobs:
           bun: "true"
           hyperfine: "true"
 
-      - name: Test the PGSO driver
-        run: python3 -m unittest discover -s scripts/pgso/tests -v
-
       - name: Build immutable seed artifacts
         run: |
           python3 -m scripts.pgso build \

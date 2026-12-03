@@ -153,8 +153,9 @@ class LinuxPlatformTests(unittest.TestCase):
         self.assertEqual({str(crt1): sha256_file(crt1), str(libc): sha256_file(libc)}, record["inputs"])
 
         for stderr, message in (
-            ("ld.lld -r /cache/partial.o -o /cache/partial\n", "one final ld.lld link, found 0"),
-            ("ld.lld /cache/fx_zcu.o -o a\nld.lld /cache/fx_zcu.o -o b\n", "found 2"),
+            ("ld.lld -r /cache/partial.o -o /cache/partial\n", "one final ld.lld link to fx, found 0"),
+            ("ld.lld /cache/fx_zcu.o -o /cache/fx\nld.lld /cache/fx_zcu.o -o /cache/fx\n", "found 2"),
+            ("ld.lld /cache/fx_zcu.o -o /cache/test\n", "to fx, found 0"),
             ("ld.lld /cache/x.o -o /cache/fx\n", "one Zig object"),
         ):
             with self.subTest(message=message), self.assertRaisesRegex(PgsoError, message):
@@ -163,6 +164,18 @@ class LinuxPlatformTests(unittest.TestCase):
                     CommandResult(("zig",), 0, "", stderr, 1.0),
                     self.paths,
                 )
+
+    def test_unit_tests_control_records_the_test_link_among_the_product_link(self) -> None:
+        paths = PipelinePaths.create(self.root / "unit", selector="unit_tests")
+        stderr = (
+            "ld.lld /cache/fx_zcu.o -o /cache/fx\n"
+            "ld.lld /cache/test_zcu.o -pie -o /cache/test\n"
+        )
+        linux.record_control_build(self.toolchain(), CommandResult(("zig",), 0, "", stderr, 1.0), paths)
+
+        record = json.loads((paths.logs / "control-link.json").read_text())
+        self.assertEqual("/cache/test_zcu.o", record["zig_object"])
+        self.assertEqual(["ld.lld", "/cache/test_zcu.o", "-pie", "-o", "/cache/test"], record["argv"])
 
     def test_relink_swaps_only_the_zig_object_and_output(self) -> None:
         crt1, libc = self.root / "crt1.o", self.root / "libc.a"

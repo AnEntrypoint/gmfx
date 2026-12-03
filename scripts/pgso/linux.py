@@ -1,17 +1,3 @@
-"""The Linux PGSO platforms: ld.lld links of the static musl fx, and ELF checks.
-
-Zig links the static musl control with its own ld.lld. A `zig cc` link of the
-same object picks different inputs and flags, so the control build records
-Zig's exact link command (`zig build --verbose-link`), and the instrumented
-and candidate links reuse it with only the Zig object swapped. That keeps the
-candidate's ELF layout identical to the control's, which `inspect_candidate`
-checks.
-
-`ARM64` and `X86_64` are the platforms. Only the host check, the profile
-runtime, and `zig cc` depend on the architecture; every other step is shared.
-The shared pipeline reaches a platform through `Toolchain.platform`; see
-scripts/pgso/platforms.py for the functions every platform provides.
-"""
 from __future__ import annotations
 
 import dataclasses
@@ -40,6 +26,8 @@ from scripts.pgso.toolchain import Toolchain, _capture
 LIBLLVM_NAME = "libLLVM.so"
 
 CONTROL_BUILD_FLAGS = ("--verbose-link",)
+
+ZIG_LINK_OUTPUTS = {"unit_tests": "test"}
 
 
 STARTUP_SCENARIOS = (
@@ -89,7 +77,6 @@ class CandidateMetadata:
 
 
 def check_host(host_arch: str) -> str:
-    """The host architecture, after checking the host can build and run the target."""
     if platform.system() != "Linux":
         raise PgsoError("Linux PGSO requires a Linux host")
     found = platform.machine()
@@ -103,7 +90,6 @@ def discover_tools(
     clang: pathlib.Path,
     profile_runtime_triple: str,
 ) -> tuple[Tools, pathlib.Path]:
-    """LLVM's linker and ELF reader from the configured root, and the profile runtime."""
     llvm_root = clang.resolve().parent
     found: dict[str, pathlib.Path] = {}
     for name in ("ld.lld", "llvm-readelf"):
@@ -140,31 +126,34 @@ def os_versions(paths: PipelinePaths) -> dict[str, str]:
     return {"os_release": release, "kernel_release": platform.release()}
 
 
+def control_link_output(paths: PipelinePaths) -> str:
+    return ZIG_LINK_OUTPUTS.get(paths.selector, paths.control_binary.name)
 
 
-
-def _final_link(text: str) -> list[str]:
-    links = [
-        line.strip()
-        for line in text.splitlines()
-        if line.strip().startswith("ld.lld ") and " -r " not in line
-    ]
+def _final_link(text: str, output: str) -> list[str]:
+    links = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped.startswith("ld.lld ") or " -r " in line:
+            continue
+        argv = shlex.split(stripped)
+        if "-o" in argv and pathlib.PurePosixPath(argv[argv.index("-o") + 1]).name == output:
+            links.append(argv)
     if len(links) != 1:
-        raise PgsoError(f"control build must print one final ld.lld link, found {len(links)}")
-    return shlex.split(links[0])
+        raise PgsoError(f"control build must print one final ld.lld link to {output}, found {len(links)}")
+    return links[0]
 
 
 def record_control_build(toolchain: Toolchain, result: CommandResult, paths: PipelinePaths) -> None:
-    """Keep Zig's link of the control, and the hashes of the inputs it reuses."""
     if result.stdout_truncated or result.stderr_truncated:
         raise PgsoError("control build output was truncated before its link command")
-    argv = _final_link(result.stdout + "\n" + result.stderr)
+    argv = _final_link(result.stdout + "\n" + result.stderr, control_link_output(paths))
     objects = [item for item in argv if item.endswith("_zcu.o")]
     if len(objects) != 1:
         raise PgsoError(f"control link must name one Zig object, found {objects}")
     if argv.count("-o") != 1:
         raise PgsoError("control link must name one output")
-    inputs = sorted({item for item in argv[1:] if item.endswith((".o", ".a")) and item != objects[0]})
+    inputs = sorted({item for item in argv[1:] if item.endswith((".o", ".a", ".so")) and item != objects[0]})
     record = {
         "argv": argv,
         "zig_object": objects[0],
@@ -198,7 +187,6 @@ def relink_argv(
     flags: Sequence[str] = (),
     inputs: Sequence[pathlib.Path] = (),
 ) -> list[str]:
-    """The control's link with `obj` and `inputs` in place of its Zig object."""
     argv, zig_object = _control_link(paths)
     argv = [str(toolchain.tools.ld_lld), *argv[1:]]
     at = argv.index(zig_object)
@@ -228,9 +216,6 @@ def _zig_cc_argv(
         str(output),
         "-lc",
     )
-
-
-
 
 
 def _readelf(toolchain: Toolchain, binary: pathlib.Path, log_path: pathlib.Path, *flags: str) -> str:
@@ -293,7 +278,6 @@ def read_control_identity(
     binary: pathlib.Path,
     log_path: pathlib.Path,
 ) -> dict[str, object]:
-    """The control's ELF layout, as evidence fields."""
     return {"elf_layout": read_elf_layout(toolchain, binary, log_path)}
 
 
@@ -302,9 +286,6 @@ def control_identity_from_evidence(control: Mapping[str, object]) -> dict[str, o
     if not isinstance(layout, dict):
         raise PgsoError("seed control ELF layout is invalid")
     return {"elf_layout": layout}
-
-
-
 
 
 def link_instrumented(
@@ -352,11 +333,7 @@ def link_instrumented(
         raise PgsoError(f"instrumented executable lacks profile sections: {missing}")
 
 
-
-
-
 def public_api_flags(toolchain: Toolchain, paths: PipelinePaths) -> tuple[str, ...]:
-    """Every symbol the seed defines stays external: `main` and Zig's weak libc."""
     public = _defined_external_symbols(
         toolchain,
         paths.bitcode,
@@ -368,7 +345,6 @@ def public_api_flags(toolchain: Toolchain, paths: PipelinePaths) -> tuple[str, .
 
 
 def prepare_candidate_bitcode(toolchain: Toolchain, paths: PipelinePaths) -> None:
-    """Give each private fx function a symbol, so the symbol order can place it."""
     if paths.selector != "fx":
         return
     named = paths.profile_use_bitcode.with_name(paths.profile_use_bitcode.name + ".named")
@@ -390,7 +366,6 @@ def candidate_object_flags(paths: PipelinePaths) -> tuple[str, ...]:
 
 
 def parse_function_symbols(text: str) -> dict[str, tuple[str, int, int]]:
-    """{name: (section index, value, size)} for the defined functions `readelf --symbols` lists."""
     functions: dict[str, tuple[str, int, int]] = {}
     for line in text.splitlines():
 
@@ -410,7 +385,6 @@ def order_symbols(
     order_text: str,
     functions: Mapping[str, tuple[str, int, int]],
 ) -> tuple[list[str], dict[str, object], set[tuple[str, int]]]:
-    """The profile order as candidate symbols, one per function body."""
     names = [line.strip() for line in order_text.splitlines() if line.strip() and not line.startswith("#")]
     ordered: list[str] = []
     seen: set[tuple[str, int]] = set()
@@ -432,7 +406,6 @@ def append_outlined_helpers(
     profile_use_ir: pathlib.Path,
     seen: set[tuple[str, int]],
 ) -> tuple[list[str], dict[str, int]]:
-    """Add each IR-outlined helper after the earliest ordered function that calls it."""
     helpers = {name for name in functions if _OUTLINED_IR_HELPER.fullmatch(name)}
     calls: dict[str, list[str]] = {}
     current = None
@@ -470,7 +443,6 @@ def append_outlined_helpers(
 
 
 def removed_sections(linker_stdout: str, obj: pathlib.Path) -> set[str]:
-    """The sections of `obj` that `--print-gc-sections` reports removed."""
     removed: set[str] = set()
     for line in linker_stdout.splitlines():
         match = _GC_REMOVED.fullmatch(line.strip())
@@ -482,7 +454,6 @@ def removed_sections(linker_stdout: str, obj: pathlib.Path) -> set[str]:
 
 
 def map_addresses(link_map: str, names: Sequence[str]) -> dict[str, int]:
-    """The output address of each of `names` that the lld map lists."""
     needed = set(names)
     found: dict[str, int] = {}
     for line in link_map.splitlines():
@@ -500,11 +471,7 @@ def map_addresses(link_map: str, names: Sequence[str]) -> dict[str, int]:
     return found
 
 
-
-
-
 def unnamed_function_sections(link_map: str, obj: pathlib.Path) -> list[str]:
-    """The function sections of `obj` in the lld map that have no symbol to order."""
     marker = f"{obj}:("
     unnamed = []
     for line in link_map.splitlines():
@@ -522,7 +489,6 @@ def check_applied_order(
     found: Mapping[str, int],
     removed: set[str],
 ) -> list[str]:
-    """The ordered symbols the linker removed, after checking it applied the order."""
     missing = [name for name in ordered if name not in found]
     unexplained = [
         name for name in missing
@@ -537,11 +503,6 @@ def check_applied_order(
 
 
 def link_order_text(paths: PipelinePaths, profile_order: pathlib.Path) -> str:
-    """The startup functions in first-use order, then the profile order.
-
-    The startup exemption removed the cold startup functions' records, so the
-    profile order leaves them out.
-    """
     _require_nonempty_file(paths.startup_order, "startup function order")
     return paths.startup_order.read_text(encoding="utf-8") + profile_order.read_text(encoding="utf-8")
 
@@ -628,7 +589,6 @@ def _link_ordered_candidate(toolchain: Toolchain, paths: PipelinePaths) -> None:
 
 
 def link_candidate_binary(toolchain: Toolchain, paths: PipelinePaths) -> None:
-    """Link the candidate from `paths.profile_use_object`; both links strip with `-s`."""
     if paths.selector == "fx":
         _link_ordered_candidate(toolchain, paths)
     else:
@@ -648,7 +608,6 @@ def inspect_candidate(
     paths: PipelinePaths,
     control: Mapping[str, object],
 ) -> CandidateMetadata:
-    """The candidate's ELF layout, checked against the control's."""
     layout = read_elf_layout(toolchain, paths.candidate_binary, paths.logs / "candidate-elf.json")
     expected = control["elf_layout"]
     if not isinstance(expected, dict):
@@ -671,7 +630,6 @@ def candidate_evidence(metadata: CandidateMetadata) -> dict[str, object]:
 
 @dataclasses.dataclass(frozen=True)
 class Platform:
-    """One Linux architecture, with the names scripts/pgso/platforms.py lists."""
 
     TARGET: str
     DISPLAY_NAME: str
@@ -728,8 +686,6 @@ X86_64 = Platform(
 
 
     SIZE_CEILING_MIB=8.750,
-
-
 
 
     CODEGEN_FLAGS=("-enable-machine-outliner=conservative-pgo",),

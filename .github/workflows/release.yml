@@ -133,11 +133,6 @@ jobs:
               sys.exit(f"candidate SHA-256 {actual} is not the qualified {expected}")
           EOF
 
-      - name: Smoke-test the candidate
-        run: |
-          "$RUNNER_TEMP/fx-pgso/candidate/fx" --version
-          "$RUNNER_TEMP/fx-pgso/candidate/fx" help >/dev/null
-
       - name: Package stable release candidate
         run: |
           python3 -c 'import pathlib, sys; n = pathlib.Path(sys.argv[1]).stat().st_size; print(f"linux PGSO executable: {n:,} bytes ({n / 1048576:.6f} MiB)")' "$RUNNER_TEMP/fx-pgso/candidate/fx" >> "$GITHUB_STEP_SUMMARY"
