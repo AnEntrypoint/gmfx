@@ -1341,6 +1341,8 @@ fn serveListen(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     return encode(alloc, .{ .ok = true, .id = id, .port = @as(i64, server.socket.address.getPort()) });
 }
 
+const idle_connection_wait_ms: i64 = 1000;
+
 fn waitReadable(fd: std.posix.fd_t, wait_ms: i64) !bool {
     var fds = [_]std.posix.pollfd{.{ .fd = fd, .events = std.posix.POLL.IN, .revents = 0 }};
     return (try std.posix.poll(&fds, @intCast(@max(wait_ms, 0)))) > 0;
@@ -1353,6 +1355,11 @@ fn serveAccept(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
         if (!try waitReadable(server.socket.handle, wait)) return encode(alloc, .{ .ok = true, .none = true });
     }
     const conn = try net_serve.accept(serve_store, io_mod.getIo(), server);
+    if (!try waitReadable(conn.stream.socket.handle, idle_connection_wait_ms)) {
+        conn.stream.close(io_mod.getIo());
+        serve_store.destroy(conn);
+        return encode(alloc, .{ .ok = true, .none = true });
+    }
     var request = net_serve.readRequest(serve_store, io_mod.getIo(), conn) catch |err| {
         conn.stream.close(io_mod.getIo());
         serve_store.destroy(conn);
