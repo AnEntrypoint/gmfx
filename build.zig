@@ -201,7 +201,10 @@ pub fn build(b: *std.Build) void {
     const test_paths_module = test_paths.createModule();
     exe.root_module.addImport("test_paths", test_paths_module);
 
-    const pgso_tests = b.addTest(.{ .root_module = exe.root_module });
+    const pgso_tests = b.addTest(.{
+        .root_module = exe.root_module,
+        .test_runner = .{ .path = b.path("tests/test_runner.zig"), .mode = .simple },
+    });
     pgso_tests.pie = true;
     const install_pgso_tests = b.addInstallArtifact(pgso_tests, .{ .dest_sub_path = "fx-test" });
     const install_product_for_tests = b.addInstallArtifact(exe, .{});

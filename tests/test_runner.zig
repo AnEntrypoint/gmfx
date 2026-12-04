@@ -604,6 +604,27 @@ const TestFn = @TypeOf(builtin.test_functions[0]);
 var selected_tests: []const TestFn = &.{};
 
 fn selectTests(environ: std.process.Environ) void {
+    selectFiltered(environ);
+    applyShard(environ);
+}
+
+fn applyShard(environ: std.process.Environ) void {
+    const text = environ.getPosix("FX_TEST_SHARD") orelse return;
+    const slash = std.mem.indexOfScalar(u8, text, '/') orelse @panic("FX_TEST_SHARD is index/count");
+    const index = std.fmt.parseInt(usize, text[0..slash], 10) catch @panic("FX_TEST_SHARD index is not a number");
+    const count = std.fmt.parseInt(usize, text[slash + 1 ..], 10) catch @panic("FX_TEST_SHARD count is not a number");
+    if (count == 0 or index >= count) @panic("FX_TEST_SHARD index must be below the count");
+    const storage = std.heap.page_allocator.alloc(TestFn, selected_tests.len) catch @panic("out of memory");
+    var kept: usize = 0;
+    for (selected_tests, 0..) |test_fn, position| {
+        if (position % count != index) continue;
+        storage[kept] = test_fn;
+        kept += 1;
+    }
+    selected_tests = storage[0..kept];
+}
+
+fn selectFiltered(environ: std.process.Environ) void {
     const text = environ.getPosix("FX_TEST_FILTER") orelse "";
     if (text.len == 0) {
         selected_tests = builtin.test_functions;
