@@ -1764,6 +1764,78 @@ class PassThrough extends Readable {
   }
 }
 
+class Duplex extends Readable {
+  constructor(options = {}) {
+    super({ objectMode: false, highWaterMark: options.highWaterMark, read: options.read })
+    this._readableState = this
+    this._writableState = { length: 0, needDrain: false, errorEmitted: false, finished: false, ended: false, objectMode: false, highWaterMark: 16384, corked: 0, destroyed: false }
+    this.allowHalfOpen = options.allowHalfOpen ?? true
+    this.writable = true
+    if (typeof options.write === 'function') this._write = options.write
+    if (typeof options.final === 'function') this._final = options.final
+    if (typeof options.destroy === 'function') this._destroy = options.destroy
+  }
+  _write(chunk, encoding, callback) { callback(coded('ERR_METHOD_NOT_IMPLEMENTED', 'The _write() method is not implemented')) }
+  write(chunk, encoding, callback) {
+    const done = typeof encoding === 'function' ? encoding : callback
+    const state = this._writableState
+    if (this.destroyed) {
+      if (typeof done === 'function') Promise.resolve().then(() => done(coded('ERR_STREAM_DESTROYED', 'Cannot call write after a stream was destroyed')))
+      return false
+    }
+    const bytes = typeof chunk === 'string' ? new TextEncoder().encode(chunk) : chunk
+    state.length += bytes.length
+    this._write(bytes, typeof encoding === 'string' ? encoding : 'buffer', (error) => {
+      state.length -= bytes.length
+      if (error) {
+        state.errorEmitted = true
+        this.destroy(error)
+        if (typeof done === 'function') done(error)
+        return
+      }
+      if (typeof done === 'function') done()
+    })
+    return true
+  }
+  end(chunk, encoding, callback) {
+    if (chunk !== undefined && chunk !== null && typeof chunk !== 'function') this.write(chunk, encoding)
+    this._writableState.ended = true
+    this._writableState.finished = true
+    this.writable = false
+    const finish = () => {
+      if (typeof this._final === 'function') this._final(() => this.emit('finish'))
+      else this.emit('finish')
+    }
+    nextTick(finish)
+    if (typeof callback === 'function') this.once('finish', callback)
+    return this
+  }
+  cork() { this._writableState.corked += 1 }
+  uncork() { if (this._writableState.corked > 0) this._writableState.corked -= 1 }
+  setDefaultEncoding() { return this }
+  setTimeout() { return this }
+  setNoDelay() { return this }
+  setKeepAlive() { return this }
+  ref() { return this }
+  unref() { return this }
+  destroy(error) {
+    if (this.destroyed) return this
+    this.destroyed = true
+    this._writableState.destroyed = true
+    this.writable = false
+    this.readable = false
+    const finish = (cause) => {
+      nextTick(() => {
+        if (cause) this.emit('error', cause)
+        this.emit('close', false)
+      })
+    }
+    if (typeof this._destroy === 'function') this._destroy(error ?? null, (cause) => finish(cause))
+    else finish(error)
+    return this
+  }
+}
+
 const pipeline = (...streams) => {
   const callback = typeof streams[streams.length - 1] === 'function' ? streams.pop() : () => {}
   for (let index = 0; index < streams.length - 1; index += 1) streams[index].pipe(streams[index + 1])
@@ -1806,114 +1878,71 @@ const closeConnection = (conn) => {
     host('ws_close', { conn })
   } catch {}
 }
-const upgradeSocket = (conn) => {
-  const socket = new FxEmitter()
-  let pumping = false
-  const finish = () => {
-    if (socket.destroyed) return socket
-    socket.destroyed = true
-    socket.readable = false
-    socket.writable = false
-    closeConnection(conn)
-    Promise.resolve().then(() => socket.emit('close', false))
-    return socket
+class UpgradeSocket extends Duplex {
+  constructor(conn) {
+    super({ allowHalfOpen: true })
+    this.conn = conn
+    this.polling = false
+    this.connected = true
   }
-  const queued = []
-  const writable = { length: 0, needDrain: false, errorEmitted: false, finished: false, ended: false, objectMode: false, highWaterMark: 16384 }
-  let paused = false
-  const flushQueued = () => {
-    while (queued.length > 0 && !socket.destroyed) socket.emit('data', queued.shift())
+  _write(chunk, encoding, callback) {
+    host('conn_write', { conn: this.conn, body_base64: encodeBase64(chunk) })
+    callback()
   }
-  const readOnce = () => {
-    if (socket.destroyed) return
-    if (paused) {
-      setTimeout(readOnce, 25)
-      return
+  _read() {
+    if (!this.polling) {
+      this.polling = true
+      setTimeout(() => this.poll(), 0)
     }
-    if (queued.length > 0) {
-      flushQueued()
-      setTimeout(readOnce, 0)
-      return
-    }
+  }
+  poll() {
+    if (this.destroyed) return
     let reply
     try {
-      reply = host('conn_read', { conn, wait_ms: 25 })
+      reply = host('conn_read', { conn: this.conn, wait_ms: 25 })
     } catch (error) {
-      try { socket.emit('error', error) } catch {}
-      finish()
+      this.emit('error', error)
+      this.destroy()
       return
     }
     if (reply.none === true) {
-      setTimeout(readOnce, 0)
+      setTimeout(() => this.poll(), 0)
       return
     }
     if (reply.eof === true) {
-      socket.emit('end')
-      finish()
+      this.push(null)
+      this.destroy()
       return
     }
-    socket.emit('data', Buffer.from(decodeBase64(reply.body_base64)))
-    setTimeout(readOnce, 0)
+    this.push(Buffer.from(decodeBase64(reply.body_base64)))
+    setTimeout(() => this.poll(), 0)
   }
-  const startReading = (name) => {
-    if (name !== 'data' || pumping) return
-    pumping = true
-    setTimeout(readOnce, 0)
+  end(chunk, encoding, callback) {
+    if (chunk !== undefined && chunk !== null && typeof chunk !== 'function') this.write(chunk, encoding)
+    return this.destroy()
   }
-  Object.assign(socket, {
-    conn,
-    destroyed: false,
-    readable: true,
-    writable: true,
-    _writableState: writable,
-    write(chunk, encoding, callback) {
-      const done = typeof encoding === 'function' ? encoding : callback
-      if (socket.destroyed) {
-        if (typeof done === 'function') Promise.resolve().then(() => done(coded('ERR_STREAM_DESTROYED', 'Cannot call write after a stream was destroyed')))
-        return false
-      }
-      const bytes = typeof chunk === 'string' ? new TextEncoder().encode(chunk) : chunk
-      host('conn_write', { conn, body_base64: encodeBase64(bytes) })
-      if (typeof done === 'function') Promise.resolve().then(() => done())
-      return true
-    },
-    end(chunk, encoding, callback) {
-      if (chunk !== undefined && chunk !== null && typeof chunk !== 'function') socket.write(chunk, encoding, callback)
-      writable.finished = true
-      writable.ended = true
-      return finish()
-    },
-    destroy: finish,
-    cork() {},
-    uncork() {},
-    unshift(chunk) {
-      queued.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk)
-      if (!socket.destroyed && socket.listenerCount('data') > 0) setTimeout(flushQueued, 0)
-    },
-    isPaused: () => paused,
-    pause() {
-      paused = true
-      return socket
-    },
-    resume() {
-      paused = false
-      return socket
-    },
-    setTimeout: () => socket,
-    setNoDelay: () => socket,
-    setKeepAlive: () => socket,
-    ref: () => socket,
-    unref: () => socket,
-  })
-  const listen = socket.on
-  socket.on = function (name, listener) {
-    listen.call(this, name, listener)
-    startReading(name)
+  destroy(error) {
+    if (this.destroyed) return this
+    this.destroyed = true
+    this.connected = false
+    this.writable = false
+    this.readable = false
+    closeConnection(this.conn)
+    Promise.resolve().then(() => {
+      if (error) this.emit('error', error)
+      this.emit('close', false)
+    })
     return this
   }
-  socket.addListener = socket.on
-  return socket
+  setTimeout() { return this }
+  setNoDelay() { return this }
+  setKeepAlive() { return this }
+  ref() { return this }
+  unref() { return this }
 }
+
+const upgradeSocket = (conn) => new UpgradeSocket(conn)
+
 const eventsModule = { EventEmitter: FxEmitter, once: eventsOnce }
 
 class FxReadlineInterface extends FxEmitter {
@@ -2003,7 +2032,7 @@ const readlineModule = {
   },
 }
 
-const stream = { Duplex: PassThrough, PassThrough, Readable, Writable, Transform: PassThrough, pipeline }
+const stream = { Duplex, PassThrough, Readable, Writable, Transform: PassThrough, pipeline }
 
 const compareBytes = (left, right) => {
   const shared = Math.min(left.length, right.length)
