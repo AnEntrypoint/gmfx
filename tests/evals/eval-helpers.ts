@@ -530,7 +530,17 @@ export async function runFx(
       env: providerVersionTestEnv(env),
       cwd: cwd ?? REPO_ROOT,
       stdio: ["pipe", "pipe", "pipe"],
+      detached: true,
     });
+    const killGroup = (): boolean => {
+      if (child.pid === undefined) return child.kill("SIGKILL");
+      try {
+        process.kill(-child.pid, "SIGKILL");
+        return true;
+      } catch {
+        return child.kill("SIGKILL");
+      }
+    };
 
     const stdoutBufs: Buffer[] = [];
     const stderrBufs: Buffer[] = [];
@@ -545,11 +555,16 @@ export async function runFx(
     const timer = setTimeout(() => {
       timedOut = true;
       processStateAtTimeout = captureFxProcessState();
-      killSent = child.kill("SIGKILL");
+      killSent = killGroup();
     }, timeoutMs);
 
     child.on("close", (code: number | null, signal: NodeJS.Signals | null) => {
       clearTimeout(timer);
+      if (child.pid !== undefined) {
+        try {
+          process.kill(-child.pid, "SIGKILL");
+        } catch {}
+      }
       resolvePromise({
         stdout: Buffer.concat(stdoutBufs).toString(),
         stderr: Buffer.concat(stderrBufs).toString(),

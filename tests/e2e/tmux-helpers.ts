@@ -482,6 +482,7 @@ export function serveFakeGateway(
   options: FakeGatewayOptions,
 ) {
   const requests: Array<{ body: string; headers: Headers }> = [];
+  const handlerErrors: unknown[] = [];
   const classifierRequests: Array<{ body: string; headers: Headers }> = [];
 
 
@@ -569,13 +570,20 @@ export function serveFakeGateway(
         return fakeGatewayTitleDefault();
       }
       requests.push({ body, headers });
-      return nextCompletion(body);
+      try {
+        return await nextCompletion(body);
+      } catch (error) {
+        handlerErrors.push(error);
+        console.error("fake gateway handler threw:", error);
+        return new Response(String(error), { status: 500 });
+      }
     },
   }));
   return {
     baseUrl: `http://127.0.0.1:${server.port}`,
     chatUrl: `http://127.0.0.1:${server.port}/v4/ai/language-model`,
     requests,
+    handlerErrors,
     classifierRequests,
     confirmationRequests,
     evaluationRequests,
