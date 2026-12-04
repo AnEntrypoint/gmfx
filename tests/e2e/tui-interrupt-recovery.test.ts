@@ -266,7 +266,7 @@ describe.skipIf(SKIP)("tui: interrupt recovery", () => {
       await waitForCondition(() => followUp.started, "follow-up request after tool completion");
       await session.waitForText("Thinking", TIMEOUT);
       const activeGrid = await session.capturePaneGrid();
-      expect(activeGrid.join("\n")).toContain("run_code read_file");
+      expect(activeGrid.join("\n")).toContain("Read probe.txt");
       expect(activeGrid.join("\n")).toContain("Thinking");
       expect(gateway.requests[1]!.body).toContain("<turn_aborted>");
       expect(gateway.requests[1]!.body).not.toContain("<user_steering>");
@@ -289,7 +289,7 @@ describe.skipIf(SKIP)("tui: interrupt recovery", () => {
         "final prompt completion",
       );
       const scrollback = await session.captureFullScrollback();
-      expect(scrollback).toContain("run_code read_file");
+      expect(scrollback).toContain("Read probe.txt");
       expect(countOccurrences(scrollback, "What can fx do differently?")).toBe(2);
       expect((await session.capturePaneGrid()).join("\n")).not.toContain("Thinking");
       expect(gateway.requests).toHaveLength(4);
