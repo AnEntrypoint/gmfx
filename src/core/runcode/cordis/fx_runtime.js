@@ -4513,24 +4513,17 @@ const rollbackModule = async (path) => {
 const loaderModule = { reload: reloadModule, hotFor, watchGraph, current: currentModule, reloadCount: () => loaderState.reloads, rollback: rollbackModule }
 
 const websocketOf = (conn, onClose) => {
-  const listeners = new Map()
   let open = true
-  const emit = (name, ...args) => {
-    for (const listener of listeners.get(name) ?? []) listener(...args)
-  }
+  const ws = new FxEmitter()
   const finish = () => {
     if (!open) return
     open = false
     ws.readyState = 3
     onClose?.(ws)
-    emit('close')
+    ws.emit('close', 1000, '')
   }
-  const ws = {
+  Object.assign(ws, {
     readyState: 1,
-    on(name, listener) {
-      listeners.set(name, [...(listeners.get(name) ?? []), listener])
-      return ws
-    },
     send(text) {
       if (!open) throw coded('ERR_FX_WEBSOCKET_CLOSED', 'websocket is not open')
       host('ws_send', { conn, body: String(text) })
@@ -4543,14 +4536,14 @@ const websocketOf = (conn, onClose) => {
     terminate() {
       ws.close()
     },
-  }
+  })
   const pump = () => {
     if (!open) return
     let frame
     try {
       frame = host('ws_recv', { conn, wait_ms: 25 })
     } catch (error) {
-      emit('error', error)
+      if (ws.listenerCount('error') > 0) ws.emit('error', error)
       finish()
       return
     }
@@ -4562,7 +4555,7 @@ const websocketOf = (conn, onClose) => {
       finish()
       return
     }
-    if (frame.opcode === 1) emit('message', frame.body)
+    if (frame.opcode === 1) ws.emit('message', frame.body)
     setTimeout(pump, 0)
   }
   setTimeout(pump, 0)
