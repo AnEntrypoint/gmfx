@@ -44,7 +44,7 @@ const profileStoredKeyTmuxTest = test.skipIf(!HAS_TMUX || process.platform === "
 const TIMEOUT = 30_000;
 
 function runCodeInput(verb: string, input: object) {
-  return { body: `return gm.${verb}(${JSON.stringify(input)});` };
+  return { body: `return await gm.${verb}(${JSON.stringify(input)});` };
 }
 
 function runCodeCall(verb: string, input: object) {

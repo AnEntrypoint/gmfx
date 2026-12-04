@@ -112,7 +112,7 @@ function verbCallEvent(toolCallId: string, verb: string, input: object) {
     type: "tool-call",
     toolCallId,
     toolName: "run_code",
-    input: { body: `return gm.${verb}(${JSON.stringify(input)});` },
+    input: { body: `return await gm.${verb}(${JSON.stringify(input)});` },
   };
 }
 

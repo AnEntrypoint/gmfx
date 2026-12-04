@@ -114,7 +114,7 @@ function expectWholeLog(fixture: Fixture, id: string) {
 }
 
 function verbBody(verb: string, input: object) {
-  return { body: `return gm.${verb}(${JSON.stringify(input)});` };
+  return { body: `return await gm.${verb}(${JSON.stringify(input)});` };
 }
 
 function promptToolParts(body: string) {

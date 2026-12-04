@@ -136,7 +136,7 @@ function fakeGatewayStreamingText(lines: string[], delayMs: number) {
 }
 
 function verbBody(verb: string, input: object) {
-  return { body: `return gm.${verb}(${JSON.stringify(input)});` };
+  return { body: `return await gm.${verb}(${JSON.stringify(input)});` };
 }
 
 function verbArguments(verb: string, input: object) {

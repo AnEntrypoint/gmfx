@@ -42,7 +42,7 @@ import { readTapeFrames } from "./render-lab/tape";
 import { commandReplays, logLines, onlySessionId, savedSessionIds, savedText, sessionDir, storeRoot } from "./saved-sessions";
 
 const verbBody = (verb: string, input: object | string) => ({
-  body: `return gm.${verb}(${typeof input === "string" ? input : JSON.stringify(input)});`,
+  body: `return await gm.${verb}(${typeof input === "string" ? input : JSON.stringify(input)});`,
 });
 
 const TIMEOUT = 30_000;

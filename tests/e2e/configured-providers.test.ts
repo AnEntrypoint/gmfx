@@ -5,7 +5,7 @@ import { FX_BIN, runFx } from "../evals/eval-helpers";
 import { completion, toolCompletion, createConfiguredProviderFixture as fixture } from "./fixtures/chat-completions";
 
 function verbCompletion(model: string, verb: string, input: object, callId?: string) {
-  return toolCompletion(model, "run_code", { body: `return gm.${verb}(${JSON.stringify(input)});` }, callId);
+  return toolCompletion(model, "run_code", { body: `return await gm.${verb}(${JSON.stringify(input)});` }, callId);
 }
 
 function verbReply(content: string) {

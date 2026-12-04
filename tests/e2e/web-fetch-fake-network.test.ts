@@ -44,7 +44,7 @@ function outerToolCalls(calls: Array<{ id: string; name: string; input: object }
       type: "tool-call",
       toolCallId: call.id,
       toolName: "run_code",
-      input: { body: `return gm.${call.name}(${JSON.stringify(call.input)});` },
+      input: { body: `return await gm.${call.name}(${JSON.stringify(call.input)});` },
     })),
     {
       type: "finish",

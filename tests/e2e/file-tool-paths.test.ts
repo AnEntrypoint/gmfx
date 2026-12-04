@@ -65,7 +65,7 @@ function toolCall(id: string, name: string, input: object) {
 }
 
 function verbCall(id: string, verb: string, input: object) {
-  return toolCall(id, "run_code", { body: `return gm.${verb}(${JSON.stringify(input)});` });
+  return toolCall(id, "run_code", { body: `return await gm.${verb}(${JSON.stringify(input)});` });
 }
 
 function permissionDecision() {

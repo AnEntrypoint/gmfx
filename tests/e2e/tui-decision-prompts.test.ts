@@ -150,7 +150,7 @@ function sse(events: object[], done = true) {
 }
 
 function runCodeInput(verb: string, input: object) {
-  return { body: `return gm.${verb}(${JSON.stringify(input)});` };
+  return { body: `return await gm.${verb}(${JSON.stringify(input)});` };
 }
 
 function outerToolCalls(calls: Array<{ id: string; name: string; input: object }>) {

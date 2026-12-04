@@ -61,7 +61,7 @@ const verbReply = (text: string) => {
 };
 
 const verbBody = (verb: string, input: object | string) => ({
-  body: `return gm.${verb}(${typeof input === "string" ? input : JSON.stringify(input)});`,
+  body: `return await gm.${verb}(${typeof input === "string" ? input : JSON.stringify(input)});`,
 });
 
 

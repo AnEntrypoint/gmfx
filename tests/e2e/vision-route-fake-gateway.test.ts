@@ -66,7 +66,7 @@ function sseText(text: string) {
 }
 
 function verbBody(verb: string, input: object) {
-  return { body: `return gm.${verb}(${JSON.stringify(input)});` };
+  return { body: `return await gm.${verb}(${JSON.stringify(input)});` };
 }
 
 function sseToolCall(toolName: string, input: object, toolCallId: string) {

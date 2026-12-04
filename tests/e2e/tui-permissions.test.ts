@@ -30,7 +30,7 @@ import { stdoutFrames } from "./render-lab/tape";
 import { onlySessionId, savedText } from "./saved-sessions";
 
 const verbBody = (verb: string, input: object | string) => ({
-  body: `return gm.${verb}(${typeof input === "string" ? input : JSON.stringify(input)});`,
+  body: `return await gm.${verb}(${typeof input === "string" ? input : JSON.stringify(input)});`,
 });
 
 const TIMEOUT = 30_000;
