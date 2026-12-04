@@ -195,7 +195,7 @@ export function fakeGatewayToolCall(
 
 export function fakeGatewayVerbCall(id: string, verb: string, input: object) {
   return fakeGatewayToolCall(id, "run_code", {
-    body: `return gm.${verb}(${JSON.stringify(input)});`,
+    body: `return await gm.${verb}(${JSON.stringify(input)});`,
   });
 }
 
