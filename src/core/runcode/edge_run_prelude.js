@@ -26,7 +26,8 @@ const finish = (value, error, code) => {
 }
 const callHost = (name, args) => fx.call(name, args)
 const errorText = (reason) => (reason !== null && typeof reason === 'object' && typeof reason.stack === 'string' && reason.stack !== '' ? reason.stack : String(reason))
-const bodyUrl = pathToFileURL(fx.sourceName.startsWith('/') ? fx.sourceName : fx.root + '/' + fx.sourceName.replace(/[<>]/g, '_') + '.mjs').href
+const sourceName = typeof fx.sourceName === 'string' && fx.sourceName !== '' ? fx.sourceName : '<body>'
+const bodyUrl = pathToFileURL(sourceName.startsWith('/') ? sourceName : fx.root + '/' + sourceName.replace(/[<>]/g, '_') + '.mjs').href
 const isVirtual = (specifier) => specifier.startsWith('fx:host') || specifier.startsWith('freddie:') || specifier.startsWith('tjs:')
 const isPath = (specifier) => specifier.startsWith('/') || specifier.startsWith('./') || specifier.startsWith('../')
 nodeModule.registerHooks({
@@ -49,6 +50,7 @@ nodeModule.registerHooks({
     if (isPath(specifier) || /^[a-z][a-z0-9+.-]*:/i.test(specifier) && !specifier.startsWith('node:')) return nextResolve(specifier, context)
     const parent = context.parentURL === undefined ? fx.root + '/<body>' : context.parentURL.startsWith('file://') ? decodeURIComponent(new URL(context.parentURL).pathname) : context.parentURL
     const reply = callHost('fx.resolve', 'import\n' + parent + '\n' + specifier)
+    if (typeof reply !== 'string') throw new ReferenceError('the host returned no resolution for ' + specifier + ' (' + typeof reply + ')')
     if (reply.startsWith('!')) throw new ReferenceError(reply.slice(1))
     if (isVirtual(reply)) return { url: reply, format: 'module', shortCircuit: true }
     let resolved = reply

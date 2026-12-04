@@ -113,6 +113,7 @@
       return loadFile(resolved);
     }
     const resolved = callHost('fx.resolve', 'require\n' + dir + '/(require)\n' + spec);
+    if (typeof resolved !== 'string') throw new Error("Cannot find module '" + spec + "': the host returned no resolution");
     if (resolved.startsWith('!')) throw new Error(resolved.slice(1));
     if (resolved.startsWith('fx:host/')) return loadedHost().modules[resolved.slice('fx:host/'.length)];
     if (resolved.startsWith('freddie:')) throw new Error("'" + spec + "' is an ES module; use import instead of require");

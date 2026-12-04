@@ -9,6 +9,7 @@ const required_inline_verbs = [_][]const u8{"Skill"};
 const max_whole_value_bytes = 4096;
 const max_error_line_bytes = 200;
 const max_summary_line_bytes = 120;
+const min_repeated_output_bytes = 32;
 
 const Entry = struct {
     verb: []const u8,
@@ -186,6 +187,14 @@ pub const Ledger = struct {
         for (shown) |*entry| {
             const notice = entry.notice orelse continue;
             if (std.mem.indexOf(u8, base, notice) != null) entry.notice = null;
+        }
+        var scratch = std.heap.ArenaAllocator.init(alloc);
+        defer scratch.deinit();
+        for (shown) |*entry| {
+            const text = entry.output orelse continue;
+            if (text.len < min_repeated_output_bytes) continue;
+            const escaped = try jsonContent(scratch.allocator(), text);
+            if (std.mem.indexOf(u8, base, escaped) != null) entry.output = null;
         }
         const substituted = try self.substituteStoredBodies(alloc, base);
         defer alloc.free(substituted);

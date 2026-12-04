@@ -1801,12 +1801,17 @@ const eventsOnce = (emitter, name) => new Promise((resolve, reject) => {
   if (name !== 'error') emitter.once('error', onError)
 })
 
+const closeConnection = (conn) => {
+  try {
+    host('ws_close', { conn })
+  } catch {}
+}
 const upgradeSocket = (conn) => {
   const socket = new FxEmitter()
   const close = () => {
     if (socket.destroyed) return socket
     socket.destroyed = true
-    host('ws_close', { conn })
+    closeConnection(conn)
     Promise.resolve().then(() => socket.emit('close', false))
     return socket
   }
@@ -2800,7 +2805,7 @@ const createServer = (handler = () => {}) => {
           off() { return req },
         }
         if (req.upgrade) {
-          if (!emit('upgrade', req, upgradeSocket(request.conn), '')) host('ws_close', { conn: request.conn })
+          if (!emit('upgrade', req, upgradeSocket(request.conn), '')) closeConnection(request.conn)
         } else {
           const pieces = []
           const headers = new Map()
@@ -4417,7 +4422,7 @@ const websocketOf = (conn, onClose) => {
     },
     close() {
       if (!open) return
-      host('ws_close', { conn })
+      closeConnection(conn)
       finish()
     },
     terminate() {
@@ -4483,7 +4488,7 @@ const wsModule = {
     return {
       send: (text) => host('ws_send', { conn: id, body: String(text) }),
       recv: () => host('ws_recv', { conn: id }).body,
-      close: () => host('ws_close', { conn: id }),
+      close: () => closeConnection(id),
     }
   },
 }
