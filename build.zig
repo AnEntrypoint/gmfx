@@ -440,7 +440,7 @@ pub fn build(b: *std.Build) void {
             addSqliteSource(b, sqlite_archive.root_module);
             const install_sqlite = b.addInstallArtifact(sqlite_archive, .{ .dest_dir = .{ .override = .{ .custom = "pgso/native" } } });
             pgso_ir_step.dependOn(&install_sqlite.step);
-            if (edgejs) |dir| installEdgejsForPgso(b, pgso_ir_step, dir);
+            installEdgejsForPgso(b, pgso_ir_step, edgejs);
         }
 
         if (artifact == .unit_tests) pgso_ir_step.dependOn(b.getInstallStep());
