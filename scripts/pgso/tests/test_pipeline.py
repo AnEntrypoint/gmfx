@@ -222,6 +222,9 @@ class PgsoPipelineTests(unittest.TestCase):
         argv = native_link_archives(self.paths)
         self.assertEqual(1, argv.count(str(native / "fx_edge.o")))
         self.assertEqual(2, argv.count(str(native / "libedge_extra.a")))
+        single = native_link_archives(self.paths, repeat_archives=False)
+        self.assertEqual(1, single.count(str(native / "libedge_extra.a")))
+        self.assertEqual(1, single.count(str(native / "fx_edge.o")))
 
     def test_compiler_runtime_probe_links_native_archives(self) -> None:
         captured: list[tuple[str, ...]] = []

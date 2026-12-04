@@ -336,7 +336,7 @@ def _require_nonempty_file(path: pathlib.Path, label: str) -> None:
         raise PgsoError(f"{label} is missing or empty: {path}")
 
 
-def native_link_archives(paths: PipelinePaths) -> tuple[str, ...]:
+def native_link_archives(paths: PipelinePaths, *, repeat_archives: bool = True) -> tuple[str, ...]:
     if paths.selector != "fx":
         return ()
     native = paths.ir_prefix / "pgso" / "native"
@@ -348,7 +348,8 @@ def native_link_archives(paths: PipelinePaths) -> tuple[str, ...]:
         _require_nonempty_file(member, "native link archive")
     objects = tuple(path for path in edge if path.suffix == ".o")
     libraries = tuple(path for path in edge if path.suffix == ".a")
-    return tuple(str(path) for path in (*archives, *objects, *libraries, *libraries))
+    repeated = libraries * 2 if repeat_archives else libraries
+    return tuple(str(path) for path in (*archives, *objects, *repeated))
 
 
 def native_link_libraries(paths: PipelinePaths) -> tuple[str, ...]:
