@@ -343,7 +343,10 @@ def native_link_archives(paths: PipelinePaths) -> tuple[str, ...]:
     archives = tuple(native / name for name in NATIVE_ARCHIVE_NAMES)
     for archive in archives:
         _require_nonempty_file(archive, "native link archive")
-    return tuple(str(archive) for archive in archives)
+    edge = tuple(sorted(path for path in native.glob("*") if path.suffix in (".a", ".o") and path.name not in NATIVE_ARCHIVE_NAMES))
+    for member in edge:
+        _require_nonempty_file(member, "native link archive")
+    return tuple(str(path) for path in (*archives, *edge, *edge))
 
 
 def native_link_libraries(paths: PipelinePaths) -> tuple[str, ...]:

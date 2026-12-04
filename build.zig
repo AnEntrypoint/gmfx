@@ -440,6 +440,7 @@ pub fn build(b: *std.Build) void {
             addSqliteSource(b, sqlite_archive.root_module);
             const install_sqlite = b.addInstallArtifact(sqlite_archive, .{ .dest_dir = .{ .override = .{ .custom = "pgso/native" } } });
             pgso_ir_step.dependOn(&install_sqlite.step);
+            if (edgejs) |dir| installEdgejsForPgso(b, pgso_ir_step, dir);
         }
 
         if (artifact == .unit_tests) pgso_ir_step.dependOn(b.getInstallStep());
@@ -614,9 +615,31 @@ fn linkEdgejs(b: *std.Build, exe: *std.Build.Step.Compile, dir: []const u8) void
     defer handle.close(io);
     var entries = handle.iterate();
     while (entries.next(io) catch |err| std.process.fatal("could not list {s}: {t}", .{ dir, err })) |entry| {
-        if (!std.mem.endsWith(u8, entry.name, ".o") and !std.mem.endsWith(u8, entry.name, ".a") and !std.mem.endsWith(u8, entry.name, ".so")) continue;
-        if (std.mem.eql(u8, entry.name, "libnapi_quickjs_node_api.a")) continue;
-        exe.root_module.addObjectFile(.{ .cwd_relative = b.pathJoin(&.{ dir, entry.name }) });
+        if (!isEdgejsObject(entry.name)) continue;
+        exe.root_module.addObjectFile(edgejsObjectPath(b, dir, entry.name));
+    }
+}
+
+fn isEdgejsObject(name: []const u8) bool {
+    if (std.mem.eql(u8, name, "libnapi_quickjs_node_api.a")) return false;
+    return std.mem.endsWith(u8, name, ".o") or std.mem.endsWith(u8, name, ".a") or std.mem.endsWith(u8, name, ".so");
+}
+
+fn edgejsObjectPath(b: *std.Build, dir: []const u8, name: []const u8) std.Build.LazyPath {
+    const joined = b.pathJoin(&.{ dir, name });
+    if (std.fs.path.isAbsolute(joined)) return .{ .cwd_relative = joined };
+    return b.path(joined);
+}
+
+fn installEdgejsForPgso(b: *std.Build, step: *std.Build.Step, dir: []const u8) void {
+    const io = b.graph.io;
+    var handle = std.Io.Dir.cwd().openDir(io, dir, .{ .iterate = true }) catch |err| std.process.fatal("could not open {s}: {t}; run scripts/edgejs-build.sh to build the pinned edge.js libraries", .{ dir, err });
+    defer handle.close(io);
+    var entries = handle.iterate();
+    while (entries.next(io) catch |err| std.process.fatal("could not list {s}: {t}", .{ dir, err })) |entry| {
+        if (!isEdgejsObject(entry.name) or std.mem.endsWith(u8, entry.name, ".so")) continue;
+        const install = b.addInstallFile(edgejsObjectPath(b, dir, entry.name), b.fmt("pgso/native/{s}", .{entry.name}));
+        step.dependOn(&install.step);
     }
 }
 

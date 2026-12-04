@@ -198,6 +198,7 @@ pub const verbs = [_]Verb{
                 .{ .name = "status", .json_type = .integer },
                 .{ .name = "body", .json_type = .string },
                 .{ .name = "headers_json", .json_type = .string },
+                .{ .name = "body_base64", .json_type = .string },
             },
             .required = &.{ "conn", "status" },
         },
