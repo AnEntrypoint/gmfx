@@ -341,7 +341,9 @@ export function heldFakeGatewayFinalText() {
     if (closed) return;
     closed = true;
     stopTimer();
-    controller?.close();
+    try {
+      controller?.close();
+    } catch {}
   };
   const finish = (text: string) => {
     if (closed) return;
@@ -372,7 +374,13 @@ export function heldFakeGatewayFinalText() {
           return;
         }
         const keepAlive = () => {
-          if (!closed) value.enqueue(encoder.encode(": hold-response\n\n"));
+          if (closed) return;
+          try {
+            value.enqueue(encoder.encode(": hold-response\n\n"));
+          } catch {
+            closed = true;
+            stopTimer();
+          }
         };
         keepAlive();
         timer = setInterval(keepAlive, 50);
