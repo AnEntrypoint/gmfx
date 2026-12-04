@@ -188,6 +188,16 @@ pub fn wsClose(io: std.Io, conn: *Conn) !void {
     conn.stream.close(io);
 }
 
+pub fn rawRead(conn: *Conn, buf: []u8) !usize {
+    return std.posix.read(conn.stream.socket.handle, buf);
+}
+
+pub fn rawWrite(io: std.Io, conn: *Conn, bytes: []const u8) !void {
+    var writer = conn.stream.writer(io, &conn.write_buf);
+    try writer.interface.writeAll(bytes);
+    try writer.interface.flush();
+}
+
 pub fn connect(alloc: Allocator, io: std.Io, host: []const u8, port: u16, path: []const u8) !*Conn {
     const address = try std.Io.net.IpAddress.parse(host, port);
     const conn = try alloc.create(Conn);

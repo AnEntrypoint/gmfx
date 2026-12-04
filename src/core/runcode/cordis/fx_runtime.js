@@ -1808,27 +1808,111 @@ const closeConnection = (conn) => {
 }
 const upgradeSocket = (conn) => {
   const socket = new FxEmitter()
-  const close = () => {
+  let pumping = false
+  const finish = () => {
     if (socket.destroyed) return socket
     socket.destroyed = true
+    socket.readable = false
+    socket.writable = false
     closeConnection(conn)
     Promise.resolve().then(() => socket.emit('close', false))
     return socket
   }
-  return Object.assign(socket, {
+  const queued = []
+  const writable = { length: 0, needDrain: false, errorEmitted: false, finished: false, ended: false, objectMode: false, highWaterMark: 16384 }
+  let paused = false
+  const flushQueued = () => {
+    while (queued.length > 0 && !socket.destroyed) socket.emit('data', queued.shift())
+  }
+  const readOnce = () => {
+    if (socket.destroyed) return
+    if (paused) {
+      setTimeout(readOnce, 25)
+      return
+    }
+    if (queued.length > 0) {
+      flushQueued()
+      setTimeout(readOnce, 0)
+      return
+    }
+    let reply
+    try {
+      reply = host('conn_read', { conn, wait_ms: 25 })
+    } catch (error) {
+      try { socket.emit('error', error) } catch {}
+      finish()
+      return
+    }
+    if (reply.none === true) {
+      setTimeout(readOnce, 0)
+      return
+    }
+    if (reply.eof === true) {
+      socket.emit('end')
+      finish()
+      return
+    }
+    socket.emit('data', Buffer.from(decodeBase64(reply.body_base64)))
+    setTimeout(readOnce, 0)
+  }
+  const startReading = (name) => {
+    if (name !== 'data' || pumping) return
+    pumping = true
+    setTimeout(readOnce, 0)
+  }
+  Object.assign(socket, {
     conn,
     destroyed: false,
-    destroy: close,
-    end: close,
-    write: () => !socket.destroyed,
+    readable: true,
+    writable: true,
+    _writableState: writable,
+    write(chunk, encoding, callback) {
+      const done = typeof encoding === 'function' ? encoding : callback
+      if (socket.destroyed) {
+        if (typeof done === 'function') Promise.resolve().then(() => done(coded('ERR_STREAM_DESTROYED', 'Cannot call write after a stream was destroyed')))
+        return false
+      }
+      const bytes = typeof chunk === 'string' ? new TextEncoder().encode(chunk) : chunk
+      host('conn_write', { conn, body_base64: encodeBase64(bytes) })
+      if (typeof done === 'function') Promise.resolve().then(() => done())
+      return true
+    },
+    end(chunk, encoding, callback) {
+      if (chunk !== undefined && chunk !== null && typeof chunk !== 'function') socket.write(chunk, encoding, callback)
+      writable.finished = true
+      writable.ended = true
+      return finish()
+    },
+    destroy: finish,
+    cork() {},
+    uncork() {},
+    unshift(chunk) {
+      queued.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk)
+      if (!socket.destroyed && socket.listenerCount('data') > 0) setTimeout(flushQueued, 0)
+    },
+    isPaused: () => paused,
+    pause() {
+      paused = true
+      return socket
+    },
+    resume() {
+      paused = false
+      return socket
+    },
     setTimeout: () => socket,
     setNoDelay: () => socket,
     setKeepAlive: () => socket,
-    pause: () => socket,
-    resume: () => socket,
     ref: () => socket,
     unref: () => socket,
   })
+  const listen = socket.on
+  socket.on = function (name, listener) {
+    listen.call(this, name, listener)
+    startReading(name)
+    return this
+  }
+  socket.addListener = socket.on
+  return socket
 }
 const eventsModule = { EventEmitter: FxEmitter, once: eventsOnce }
 
@@ -1919,7 +2003,7 @@ const readlineModule = {
   },
 }
 
-const stream = { PassThrough, Readable, Writable, Transform: PassThrough, pipeline }
+const stream = { Duplex: PassThrough, PassThrough, Readable, Writable, Transform: PassThrough, pipeline }
 
 const compareBytes = (left, right) => {
   const shared = Math.min(left.length, right.length)
@@ -2796,7 +2880,8 @@ const createServer = (handler = () => {}) => {
           method: request.method,
           url: request.path,
           body: request.body,
-          headers: request.headers ?? {},
+          headers: Object.fromEntries(Object.entries(request.headers ?? {}).map(([name, value]) => [name.toLowerCase(), value])),
+          key: request.key ?? '',
           upgrade: request.upgrade === true,
           async *[Symbol.asyncIterator]() { if (bodyBytes !== null) yield bodyBytes },
           destroy() {},
@@ -4468,6 +4553,7 @@ class WebSocketServer {
 
   handleUpgrade(request, socket, head, callback) {
     if (socket?.conn === undefined) throw coded('ERR_FX_WEBSOCKET_UPGRADE', 'fx:host/ws can only take over an upgrade the fx http server accepted')
+    host('ws_handshake', { conn: socket.conn, key: String(request.key ?? '') })
     const ws = websocketOf(socket.conn, (closed) => this.clients.delete(closed))
     this.clients.add(ws)
     callback(ws, request)
@@ -4479,6 +4565,16 @@ class WebSocketServer {
     this.clients.clear()
     if (typeof callback === 'function') queueMicrotask(callback)
   }
+}
+
+const tlsUnavailable = () => coded('ERR_FX_TLS_UNAVAILABLE', 'TLS is not available in fx yet; use plain http or ws')
+class FxTlsSocket extends FxEmitter {}
+class FxTlsServer extends FxEmitter {}
+const tlsModule = {
+  connect: tlsUnavailable,
+  createServer: tlsUnavailable,
+  TLSSocket: FxTlsSocket,
+  Server: FxTlsServer,
 }
 
 const wsModule = {
@@ -4501,6 +4597,7 @@ export const fxRuntime = {
   agentModule,
   sessionModule,
   wsModule,
+  tlsModule,
   loaderModule,
   fetch,
   fs,

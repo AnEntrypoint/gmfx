@@ -396,7 +396,7 @@ export function heldFakeGatewayFinalText() {
   return {
     get response() {
       response ??= createResponse();
-      return response;
+      return response.clone();
     },
     release: finish,
     dispose: close,

@@ -223,6 +223,38 @@ pub const verbs = [_]Verb{
         },
     },
     .{
+        .name = "conn_read",
+        .description = "Read the raw bytes the peer sent on an accepted connection; none when nothing arrives within wait_ms, eof when the peer closed.",
+        .input_schema = .{
+            .properties = &.{ .{ .name = "conn", .json_type = .integer }, .{ .name = "wait_ms", .json_type = .integer } },
+            .required = &.{"conn"},
+        },
+    },
+    .{
+        .name = "conn_write",
+        .description = "Write raw bytes (base64) to an accepted connection.",
+        .input_schema = .{
+            .properties = &.{ .{ .name = "conn", .json_type = .integer }, .{ .name = "body_base64", .json_type = .string } },
+            .required = &.{ "conn", "body_base64" },
+        },
+    },
+    .{
+        .name = "conn_close",
+        .description = "Close an accepted connection without a websocket close frame.",
+        .input_schema = .{
+            .properties = &.{.{ .name = "conn", .json_type = .integer }},
+            .required = &.{"conn"},
+        },
+    },
+    .{
+        .name = "ws_handshake",
+        .description = "Answer a websocket upgrade request on an accepted connection with the 101 response for its key.",
+        .input_schema = .{
+            .properties = &.{ .{ .name = "conn", .json_type = .integer }, .{ .name = "key", .json_type = .string } },
+            .required = &.{ "conn", "key" },
+        },
+    },
+    .{
         .name = "pty_spawn",
         .description = "Start a program on a pseudo-terminal; returns its id.",
         .input_schema = .{
@@ -694,6 +726,10 @@ fn dispatch(alloc: Allocator, name: []const u8, args: std.json.ObjectMap) anyerr
     if (std.mem.eql(u8, name, "serve_respond")) return serveRespond(alloc, args);
     if (std.mem.eql(u8, name, "ws_send")) return wsSend(alloc, args);
     if (std.mem.eql(u8, name, "ws_recv")) return wsRecv(alloc, args);
+    if (std.mem.eql(u8, name, "conn_read")) return connRead(alloc, args);
+    if (std.mem.eql(u8, name, "conn_write")) return connWrite(alloc, args);
+    if (std.mem.eql(u8, name, "conn_close")) return connClose(alloc, args);
+    if (std.mem.eql(u8, name, "ws_handshake")) return wsHandshake(alloc, args);
     if (std.mem.eql(u8, name, "pty_spawn")) return ptySpawn(alloc, args);
     if (std.mem.eql(u8, name, "pty_write")) return ptyWrite(alloc, args);
     if (std.mem.eql(u8, name, "pty_read")) return ptyRead(alloc, args);
@@ -1371,10 +1407,9 @@ fn serveAccept(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     const conn_id = next_serve_id;
     next_serve_id += 1;
     try serve_conns.put(serve_store, conn_id, conn);
-    if (request.upgrade) try net_serve.upgrade(io_mod.getIo(), conn, request.key);
     var headers = std.json.parseFromSlice(std.json.Value, alloc, request.headers_json, .{}) catch return encode(alloc, .{ .ok = false, .@"error" = "BadRequest" });
     defer headers.deinit();
-    return encode(alloc, .{ .ok = true, .conn = conn_id, .method = request.method, .path = request.path, .upgrade = request.upgrade, .body = request.body, .headers = headers.value });
+    return encode(alloc, .{ .ok = true, .conn = conn_id, .method = request.method, .path = request.path, .upgrade = request.upgrade, .key = request.key, .body = request.body, .headers = headers.value });
 }
 
 fn serveRespond(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
@@ -1428,6 +1463,48 @@ fn wsConnect(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     next_serve_id += 1;
     try serve_conns.put(serve_store, id, conn);
     return encode(alloc, .{ .ok = true, .conn = id });
+}
+
+fn connRead(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
+    const id = integerArg(args, "conn") orelse return invalidField(alloc, "conn", "an integer");
+    const conn = serve_conns.get(id) orelse return encode(alloc, .{ .ok = false, .@"error" = "no such connection" });
+    if (integerArg(args, "wait_ms")) |wait| {
+        if (!try waitReadable(conn.stream.socket.handle, wait)) return encode(alloc, .{ .ok = true, .none = true });
+    }
+    var buf: [16384]u8 = undefined;
+    const count = net_serve.rawRead(conn, &buf) catch |err| return encode(alloc, .{ .ok = false, .@"error" = @errorName(err) });
+    if (count == 0) return encode(alloc, .{ .ok = true, .eof = true });
+    const encoded = try alloc.alloc(u8, std.base64.standard.Encoder.calcSize(count));
+    defer alloc.free(encoded);
+    return encode(alloc, .{ .ok = true, .body_base64 = std.base64.standard.Encoder.encode(encoded, buf[0..count]) });
+}
+
+fn connWrite(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
+    const id = integerArg(args, "conn") orelse return invalidField(alloc, "conn", "an integer");
+    const conn = serve_conns.get(id) orelse return encode(alloc, .{ .ok = false, .@"error" = "no such connection" });
+    const encoded = stringArg(args, "body_base64") orelse return invalidField(alloc, "body_base64", "a string");
+    const size = std.base64.standard.Decoder.calcSizeForSlice(encoded) catch return invalidField(alloc, "body_base64", "base64");
+    const bytes = try alloc.alloc(u8, size);
+    defer alloc.free(bytes);
+    std.base64.standard.Decoder.decode(bytes, encoded) catch return invalidField(alloc, "body_base64", "base64");
+    net_serve.rawWrite(io_mod.getIo(), conn, bytes) catch |err| return encode(alloc, .{ .ok = false, .@"error" = @errorName(err) });
+    return encode(alloc, .{ .ok = true });
+}
+
+fn connClose(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
+    const id = integerArg(args, "conn") orelse return invalidField(alloc, "conn", "an integer");
+    const entry = serve_conns.fetchRemove(id) orelse return encode(alloc, .{ .ok = false, .@"error" = "no such connection" });
+    entry.value.stream.close(io_mod.getIo());
+    serve_store.destroy(entry.value);
+    return encode(alloc, .{ .ok = true });
+}
+
+fn wsHandshake(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
+    const id = integerArg(args, "conn") orelse return invalidField(alloc, "conn", "an integer");
+    const conn = serve_conns.get(id) orelse return encode(alloc, .{ .ok = false, .@"error" = "no such connection" });
+    const key = stringArg(args, "key") orelse return invalidField(alloc, "key", "a string");
+    net_serve.upgrade(io_mod.getIo(), conn, key) catch |err| return encode(alloc, .{ .ok = false, .@"error" = @errorName(err) });
+    return encode(alloc, .{ .ok = true });
 }
 
 fn wsCloseVerb(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
