@@ -1770,6 +1770,7 @@ class Duplex extends Readable {
     this._readableState = this
     this._writableState = { length: 0, needDrain: false, errorEmitted: false, finished: false, ended: false, objectMode: false, highWaterMark: 16384, corked: 0, destroyed: false }
     this.allowHalfOpen = options.allowHalfOpen ?? true
+    this.readable = true
     this.writable = true
     if (typeof options.write === 'function') this._write = options.write
     if (typeof options.final === 'function') this._final = options.final
