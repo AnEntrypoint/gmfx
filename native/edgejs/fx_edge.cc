@@ -61,7 +61,7 @@ struct FxRunHost {
   int main_entry;
 };
 
-static FxRunHost* run_host = nullptr;
+static thread_local FxRunHost* run_host = nullptr;
 
 static unsigned long long NowMs() {
   struct timespec ts;
