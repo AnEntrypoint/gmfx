@@ -4600,17 +4600,88 @@ const tlsModule = {
   Server: FxTlsServer,
 }
 
-const wsModule = {
-  WebSocketServer,
-  connect: (hostname, port, path = '/') => {
-    const id = host('ws_connect', { url: 'http://' + String(hostname) + ':' + String(port) + String(path), loopback: true, path: String(path) }).conn
-    return {
-      send: (text) => host('ws_send', { conn: id, body: String(text) }),
-      recv: () => host('ws_recv', { conn: id }).body,
-      close: () => closeConnection(id),
-    }
-  },
+const wsConnectTo = (hostname, port, path = '/') => host('ws_connect', { url: 'http://' + String(hostname) + ':' + String(port) + String(path), loopback: true, path: String(path) }).conn
+const wsConnectFn = (hostname, port, path = '/') => {
+  const id = wsConnectTo(hostname, port, path)
+  return {
+    send: (text) => host('ws_send', { conn: id, body: String(text) }),
+    recv: () => host('ws_recv', { conn: id }).body,
+    close: () => closeConnection(id),
+  }
 }
+class WebSocket extends FxEmitter {
+  static CONNECTING = 0
+  static OPEN = 1
+  static CLOSING = 2
+  static CLOSED = 3
+  static WebSocketServer = WebSocketServer
+  static Server = WebSocketServer
+  static connect = wsConnectFn
+  constructor(address) {
+    super()
+    const match = /^wss?:\/\/([^:/]+)(?::(\d+))?(\/.*)?$/.exec(String(address))
+    if (match === null) throw coded('ERR_INVALID_URL', 'Invalid URL: ' + String(address))
+    if (match[0].startsWith('wss:')) throw coded('ERR_FX_TLS_UNAVAILABLE', 'wss:// is not available in fx yet')
+    this.url = String(address)
+    this.readyState = WebSocket.CONNECTING
+    this.conn = null
+    this.open = true
+    setTimeout(() => this.connectNow(match[1], match[2] ?? '80', match[3] ?? '/'), 0)
+  }
+  connectNow(hostname, port, path) {
+    try {
+      this.conn = wsConnectTo(hostname, port, path)
+    } catch (error) {
+      this.readyState = WebSocket.CLOSED
+      this.emit('error', error)
+      this.emit('close', 1006, '')
+      return
+    }
+    this.readyState = WebSocket.OPEN
+    this.emit('open')
+    this.pumpFrames()
+  }
+  pumpFrames() {
+    if (this.readyState !== WebSocket.OPEN) return
+    let frame
+    try {
+      frame = host('ws_recv', { conn: this.conn, wait_ms: 25 })
+    } catch (error) {
+      this.emit('error', error)
+      this.finish(1006, '')
+      return
+    }
+    if (frame.none === true) {
+      setTimeout(() => this.pumpFrames(), 0)
+      return
+    }
+    if (frame.opcode === 8) {
+      this.finish(1000, '')
+      return
+    }
+    if (frame.opcode === 1) this.emit('message', frame.body)
+    setTimeout(() => this.pumpFrames(), 0)
+  }
+  finish(code, reason) {
+    if (this.readyState === WebSocket.CLOSED) return
+    this.readyState = WebSocket.CLOSED
+    if (this.conn !== null) closeConnection(this.conn)
+    this.emit('close', code, reason)
+  }
+  send(text) {
+    if (this.readyState !== WebSocket.OPEN) throw coded('ERR_FX_WEBSOCKET_CLOSED', 'websocket is not open')
+    host('ws_send', { conn: this.conn, body: String(text) })
+  }
+  close(code = 1000, reason = '') {
+    if (this.readyState >= WebSocket.CLOSING) return
+    this.readyState = WebSocket.CLOSING
+    this.finish(code, reason)
+  }
+  terminate() {
+    this.close()
+  }
+}
+const wsModule = WebSocket
 
 export const fxRuntime = {
   serveModule,
