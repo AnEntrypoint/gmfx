@@ -1801,6 +1801,30 @@ const eventsOnce = (emitter, name) => new Promise((resolve, reject) => {
   if (name !== 'error') emitter.once('error', onError)
 })
 
+const upgradeSocket = (conn) => {
+  const socket = new FxEmitter()
+  const close = () => {
+    if (socket.destroyed) return socket
+    socket.destroyed = true
+    host('ws_close', { conn })
+    Promise.resolve().then(() => socket.emit('close', false))
+    return socket
+  }
+  return Object.assign(socket, {
+    conn,
+    destroyed: false,
+    destroy: close,
+    end: close,
+    write: () => !socket.destroyed,
+    setTimeout: () => socket,
+    setNoDelay: () => socket,
+    setKeepAlive: () => socket,
+    pause: () => socket,
+    resume: () => socket,
+    ref: () => socket,
+    unref: () => socket,
+  })
+}
 const eventsModule = { EventEmitter: FxEmitter, once: eventsOnce }
 
 class FxReadlineInterface extends FxEmitter {
@@ -2776,7 +2800,7 @@ const createServer = (handler = () => {}) => {
           off() { return req },
         }
         if (req.upgrade) {
-          if (!emit('upgrade', req, { conn: request.conn }, '')) host('ws_close', { conn: request.conn })
+          if (!emit('upgrade', req, upgradeSocket(request.conn), '')) host('ws_close', { conn: request.conn })
         } else {
           const pieces = []
           const headers = new Map()
