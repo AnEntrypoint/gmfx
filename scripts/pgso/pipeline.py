@@ -346,7 +346,9 @@ def native_link_archives(paths: PipelinePaths) -> tuple[str, ...]:
     edge = tuple(sorted(path for path in native.glob("*") if path.suffix in (".a", ".o") and path.name not in NATIVE_ARCHIVE_NAMES))
     for member in edge:
         _require_nonempty_file(member, "native link archive")
-    return tuple(str(path) for path in (*archives, *edge, *edge))
+    objects = tuple(path for path in edge if path.suffix == ".o")
+    libraries = tuple(path for path in edge if path.suffix == ".a")
+    return tuple(str(path) for path in (*archives, *objects, *libraries, *libraries))
 
 
 def native_link_libraries(paths: PipelinePaths) -> tuple[str, ...]:
@@ -566,7 +568,7 @@ def build_control(
         record = json.loads(log_path.read_text(encoding="utf-8"))
         raise PgsoError(f"{error}; archive: {archive_failure_detail(record.get('stderr', ''))}") from error
     _require_nonempty_file(paths.control_binary, "ReleaseSafe control")
-    toolchain.platform.record_control_build(toolchain, result, paths)
+    toolchain.platform.record_control_build(toolchain, result, paths, cwd=spec.repo_root)
     return paths.control_binary
 
 

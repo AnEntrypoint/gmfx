@@ -144,10 +144,23 @@ def _final_link(text: str, output: str) -> list[str]:
     return links[0]
 
 
-def record_control_build(toolchain: Toolchain, result: CommandResult, paths: PipelinePaths) -> None:
+def _absolute_link_inputs(argv: list[str], cwd: pathlib.Path) -> list[str]:
+    resolved = []
+    for item in argv:
+        if item.startswith("-") or pathlib.PurePosixPath(item).is_absolute() or not item.endswith((".o", ".a", ".so")):
+            resolved.append(item)
+            continue
+        path = (cwd / item).resolve()
+        if not path.is_file():
+            raise PgsoError(f"control link input is missing: {item} (relative to {cwd})")
+        resolved.append(str(path))
+    return resolved
+
+
+def record_control_build(toolchain: Toolchain, result: CommandResult, paths: PipelinePaths, *, cwd: pathlib.Path | None = None) -> None:
     if result.stdout_truncated or result.stderr_truncated:
         raise PgsoError("control build output was truncated before its link command")
-    argv = _final_link(result.stdout + "\n" + result.stderr, control_link_output(paths))
+    argv = _absolute_link_inputs(_final_link(result.stdout + "\n" + result.stderr, control_link_output(paths)), cwd or pathlib.Path.cwd())
     objects = [item for item in argv if item.endswith("_zcu.o")]
     if len(objects) != 1:
         raise PgsoError(f"control link must name one Zig object, found {objects}")

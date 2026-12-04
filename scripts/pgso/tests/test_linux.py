@@ -165,6 +165,39 @@ class LinuxPlatformTests(unittest.TestCase):
                     self.paths,
                 )
 
+    def test_control_build_absolutises_relative_inputs_so_the_relink_works_anywhere(self) -> None:
+        import os
+
+        build = self.root / "repo"
+        lib = build / ".edgejs" / "lib"
+        lib.mkdir(parents=True)
+        for name in ("libz.a", "fx_edge.o"):
+            (lib / name).write_bytes(name.encode())
+        stderr = "ld.lld /cache/fx_zcu.o .edgejs/lib/fx_edge.o .edgejs/lib/libz.a -o /cache/fx\n"
+        linux.record_control_build(self.toolchain(), CommandResult(("zig",), 0, "", stderr, 1.0), self.paths, cwd=build)
+
+        record = json.loads((self.paths.logs / "control-link.json").read_text())
+        expected = sorted(str((lib / name).resolve()) for name in ("libz.a", "fx_edge.o"))
+        self.assertEqual(expected, sorted(record["inputs"]))
+        self.assertTrue(set(expected) <= set(record["argv"]))
+
+        (self.root / "instrumented.o").write_bytes(b"instrumented")
+        elsewhere = self.root / "elsewhere"
+        elsewhere.mkdir()
+        previous = os.getcwd()
+        os.chdir(elsewhere)
+        try:
+            argv = linux.relink_argv(self.toolchain(), self.paths, self.root / "instrumented.o", self.root / "instrumented")
+        finally:
+            os.chdir(previous)
+        self.assertTrue(set(expected) <= set(argv))
+        self.assertTrue(all(pathlib.Path(item).is_file() for item in argv if item.endswith((".a", ".o"))))
+
+    def test_control_build_fails_when_a_relative_input_is_missing(self) -> None:
+        stderr = "ld.lld /cache/fx_zcu.o .edgejs/lib/libnope.a -o /cache/fx\n"
+        with self.assertRaisesRegex(PgsoError, "control link input is missing: .edgejs/lib/libnope.a"):
+            linux.record_control_build(self.toolchain(), CommandResult(("zig",), 0, "", stderr, 1.0), self.paths, cwd=self.root)
+
     def test_unit_tests_control_records_the_test_link_among_the_product_link(self) -> None:
         paths = PipelinePaths.create(self.root / "unit", selector="unit_tests")
         stderr = (

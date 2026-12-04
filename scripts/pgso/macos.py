@@ -876,7 +876,7 @@ def link_instrumented(
     )
 
 
-def record_control_build(toolchain: Toolchain, result: CommandResult, paths: PipelinePaths) -> None:
+def record_control_build(toolchain: Toolchain, result: CommandResult, paths: PipelinePaths, *, cwd: pathlib.Path | None = None) -> None:
     """Nothing to record: the macOS links rebuild their own commands."""
 
 

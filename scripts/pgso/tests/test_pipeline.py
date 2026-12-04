@@ -215,6 +215,14 @@ class PgsoPipelineTests(unittest.TestCase):
         with self.assertRaises(PgsoError):
             instrumented_link_argv(self.toolchain, self.paths, self.root / "rt.o", "13.0")
 
+    def test_edge_objects_link_once_and_edge_archives_repeat_for_cycles(self) -> None:
+        native = self.paths.ir_prefix / "pgso" / "native"
+        (native / "fx_edge.o").write_bytes(b"edge object")
+        (native / "libedge_extra.a").write_bytes(b"edge archive")
+        argv = native_link_archives(self.paths)
+        self.assertEqual(1, argv.count(str(native / "fx_edge.o")))
+        self.assertEqual(2, argv.count(str(native / "libedge_extra.a")))
+
     def test_compiler_runtime_probe_links_native_archives(self) -> None:
         captured: list[tuple[str, ...]] = []
 

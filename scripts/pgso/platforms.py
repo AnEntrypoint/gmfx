@@ -10,7 +10,7 @@ for its target:
   can build and run the target natively;
 - `discover_tools(zig, clang)`, which returns the platform's native tools and
   the LLVM profile runtime, and `os_versions(paths)`, the host OS evidence;
-- `CONTROL_BUILD_FLAGS` and `record_control_build(toolchain, result, paths)`,
+- `CONTROL_BUILD_FLAGS` and `record_control_build(toolchain, result, paths, *, cwd)`, where `cwd` is the control build's directory, so relative link inputs are recorded absolute,,
   which add to the control build and keep what the later links reuse;
 - `STARTUP_SCENARIOS`, the corpus scenarios whose cold functions profile use
   must not compile for size, or `()` for none;
