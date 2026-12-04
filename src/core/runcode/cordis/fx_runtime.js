@@ -4576,6 +4576,7 @@ class WebSocketServer {
 
   handleUpgrade(request, socket, head, callback) {
     if (socket?.conn === undefined) throw coded('ERR_FX_WEBSOCKET_UPGRADE', 'fx:host/ws can only take over an upgrade the fx http server accepted')
+    host('ws_handshake', { conn: socket.conn, key: String(request.key ?? '') })
     const ws = websocketOf(socket.conn, (closed) => this.clients.delete(closed))
     this.clients.add(ws)
     callback(ws, request)
