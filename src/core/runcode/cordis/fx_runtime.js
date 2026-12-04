@@ -2237,21 +2237,102 @@ const loadModule = (path) => {
   }
   return record.exports
 }
-const packageResolve = (dir, request) => {
-  if (request.startsWith('.') || request.startsWith('/')) return resolveFrom(dir, request)
-  for (let current = dir; ; current = current.slice(0, current.lastIndexOf('/'))) {
-    const candidate = current + '/node_modules/' + request
-    if (fs.existsSync(candidate)) return candidate
-    if (current === '') break
+const isFileAt = (path) => {
+  try { return fs.statSync(path).isFile() } catch { return false }
+}
+const isDirectoryAt = (path) => {
+  try { return fs.statSync(path).isDirectory() } catch { return false }
+}
+const readJsonAt = (path) => {
+  try { return JSON.parse(readText(path)) } catch { return null }
+}
+const fileAt = (path) => {
+  for (const candidate of [path, path + '.js', path + '.json', path + '.cjs', path + '.mjs']) {
+    if (isFileAt(candidate)) return candidate
   }
-  throw coded('MODULE_NOT_FOUND', "Cannot find module '" + request + "'")
+  return null
+}
+const directoryEntry = (dir) => {
+  const pkg = readJsonAt(dir + '/package.json')
+  if (typeof pkg?.main === 'string') {
+    const main = resolveFrom(dir, pkg.main)
+    const entry = fileAt(main) ?? fileAt(main + '/index')
+    if (entry !== null) return entry
+  }
+  return fileAt(dir + '/index')
+}
+const requireConditions = ['node', 'require', 'default']
+const exportTarget = (target, packageDir, match) => {
+  if (typeof target === 'string') return resolveFrom(packageDir, match === null ? target : target.split('*').join(match))
+  if (Array.isArray(target)) {
+    for (const item of target) {
+      const found = exportTarget(item, packageDir, match)
+      if (found !== null) return found
+    }
+    return null
+  }
+  if (target !== null && typeof target === 'object') {
+    for (const condition of Object.keys(target)) {
+      if (!requireConditions.includes(condition)) continue
+      const found = exportTarget(target[condition], packageDir, match)
+      if (found !== null) return found
+    }
+  }
+  return null
+}
+const resolveExports = (exportsField, packageDir, subpath) => {
+  const isSubpathMap = typeof exportsField === 'object' && exportsField !== null && !Array.isArray(exportsField) && Object.keys(exportsField).some((key) => key.startsWith('.'))
+  const entries = isSubpathMap ? exportsField : { '.': exportsField }
+  if (Object.prototype.hasOwnProperty.call(entries, subpath)) return exportTarget(entries[subpath], packageDir, null)
+  for (const key of Object.keys(entries)) {
+    const star = key.indexOf('*')
+    if (star === -1) continue
+    const prefix = key.slice(0, star)
+    const suffix = key.slice(star + 1)
+    if (subpath.length >= key.length - 1 && subpath.startsWith(prefix) && subpath.endsWith(suffix)) {
+      return exportTarget(entries[key], packageDir, subpath.slice(prefix.length, subpath.length - suffix.length))
+    }
+  }
+  return null
+}
+const packageDirectoryFor = (dir, name) => {
+  for (let current = dir; ; current = current.slice(0, current.lastIndexOf('/'))) {
+    const candidate = current + '/node_modules/' + name
+    if (isDirectoryAt(candidate)) return candidate
+    if (current === '') return null
+  }
+}
+const resolvePackageEntry = (dir, request) => {
+  const segments = request.split('/')
+  const nameLength = request.startsWith('@') ? 2 : 1
+  const name = segments.slice(0, nameLength).join('/')
+  const subpath = segments.length > nameLength ? './' + segments.slice(nameLength).join('/') : '.'
+  const packageDir = packageDirectoryFor(dir, name)
+  if (packageDir === null) return null
+  const pkg = readJsonAt(packageDir + '/package.json')
+  if (pkg !== null && pkg.exports !== undefined && pkg.exports !== null) {
+    const target = resolveExports(pkg.exports, packageDir, subpath)
+    if (target === null) throw coded('ERR_PACKAGE_PATH_NOT_EXPORTED', "Package subpath '" + subpath + "' is not defined by \"exports\" in " + packageDir + '/package.json')
+    return fileAt(target)
+  }
+  const target = resolveFrom(packageDir, subpath)
+  return fileAt(target) ?? (isDirectoryAt(target) ? directoryEntry(target) : null)
+}
+const resolveRequest = (dir, request) => {
+  const isPath = request === '.' || request === '..' || request.startsWith('./') || request.startsWith('../') || request.startsWith('/')
+  const target = resolveFrom(dir, request)
+  const entry = isPath
+    ? fileAt(target) ?? (isDirectoryAt(target) ? directoryEntry(target) : null)
+    : resolvePackageEntry(dir, request)
+  if (entry === null) throw coded('MODULE_NOT_FOUND', "Cannot find module '" + request + "'")
+  return fs.realpathSync(entry)
 }
 const createRequire = (filename) => {
   const text = String(filename.href ?? filename)
   const local = decodeURIComponent(text.startsWith('file://') ? text.slice(7) : text)
   const dir = local.slice(0, local.lastIndexOf('/'))
-  const require = (request) => loadModule(resolveFrom(dir, String(request)))
-  require.resolve = (request) => packageResolve(dir, String(request))
+  const require = (request) => loadModule(resolveRequest(dir, String(request)))
+  require.resolve = (request) => resolveRequest(dir, String(request))
   return require
 }
 const moduleApi = { createRequire, stripTypeScriptTypes: fail('module.stripTypeScriptTypes') }
