@@ -2286,7 +2286,7 @@ describe("acp: model-independent", () => {
         expect(announce).toBeDefined();
         expect(announce.name).toBe("run_code");
         expect(announce.kind).toBe("execute");
-        expect(announce.rawInput).toEqual({ body: 'return gm.read_file({"path":"replay-note.txt"});' });
+        expect(announce.rawInput).toEqual({ body: 'return await gm.read_file({"path":"replay-note.txt"});' });
 
         const finish = updates.find((update) =>
           update.sessionUpdate === "tool_call_update" && update.toolCallId === "replay_call_1"
@@ -8807,7 +8807,7 @@ describe("acp: model-independent", () => {
           name: "run_code",
           kind: "execute",
           status: "pending",
-          rawInput: { body: 'return gm.read_file({"path":"fixture.txt"});' },
+          rawInput: { body: 'return await gm.read_file({"path":"fixture.txt"});' },
         });
         expect(replayedToolUpdates).toHaveLength(1);
         expect(replayedToolUpdates[0].toolCallId).toBe("history_read_1");

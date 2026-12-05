@@ -606,7 +606,7 @@ describe("FetchURL Gateway fixture", () => {
         );
 
         expect(fetchStarts).toHaveLength(1);
-        const body = 'return gm.FetchURL({"url":"https://example.com/docs","prompt":"legacy"});';
+        const body = 'return await gm.FetchURL({"url":"https://example.com/docs","prompt":"legacy"});';
         expect(fetchStarts[0]?.params.update).toEqual({
           sessionUpdate: "tool_call",
           toolCallId: "fetch_outer_1",
