@@ -175,14 +175,28 @@ pub fn wsSend(io: std.Io, conn: *Conn, payload: []const u8) !void {
     try writer.interface.flush();
 }
 
-pub fn wsClose(io: std.Io, conn: *Conn) !void {
+pub fn wsClose(io: std.Io, conn: *Conn, code: ?u16) !void {
     var writer = conn.stream.writer(io, &conn.write_buf);
     const mask_bit: u8 = if (conn.client) 0x80 else 0;
-    try writer.interface.writeAll(&.{ 0x88, mask_bit });
-    if (conn.client) {
-        var mask: [4]u8 = undefined;
-        try io.randomSecure(&mask);
-        try writer.interface.writeAll(&mask);
+    if (code) |value| {
+        var payload: [2]u8 = undefined;
+        std.mem.writeInt(u16, &payload, value, .big);
+        try writer.interface.writeAll(&.{ 0x88, mask_bit | 2 });
+        if (conn.client) {
+            var mask: [4]u8 = undefined;
+            try io.randomSecure(&mask);
+            try writer.interface.writeAll(&mask);
+            for (payload, 0..) |byte, index| try writer.interface.writeByte(byte ^ mask[index % 2]);
+        } else {
+            try writer.interface.writeAll(&payload);
+        }
+    } else {
+        try writer.interface.writeAll(&.{ 0x88, mask_bit });
+        if (conn.client) {
+            var mask: [4]u8 = undefined;
+            try io.randomSecure(&mask);
+            try writer.interface.writeAll(&mask);
+        }
     }
     try writer.interface.flush();
     conn.stream.close(io);

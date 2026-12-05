@@ -344,9 +344,9 @@ pub const verbs = [_]Verb{
     },
     .{
         .name = "ws_close",
-        .description = "Send a websocket close frame and close the connection.",
+        .description = "Send a websocket close frame, with its status code when given, and close the connection.",
         .input_schema = .{
-            .properties = &.{.{ .name = "conn", .json_type = .integer }},
+            .properties = &.{ .{ .name = "conn", .json_type = .integer }, .{ .name = "code", .json_type = .integer } },
             .required = &.{"conn"},
         },
     },
@@ -1510,7 +1510,8 @@ fn wsHandshake(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
 fn wsCloseVerb(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     const id = integerArg(args, "conn") orelse return invalidField(alloc, "conn", "an integer");
     const entry = serve_conns.fetchRemove(id) orelse return encode(alloc, .{ .ok = false, .@"error" = "no such connection" });
-    net_serve.wsClose(io_mod.getIo(), entry.value) catch |err| return encode(alloc, .{ .ok = false, .@"error" = @errorName(err) });
+    const code: ?u16 = if (integerArg(args, "code")) |value| @intCast(value) else null;
+    net_serve.wsClose(io_mod.getIo(), entry.value, code) catch |err| return encode(alloc, .{ .ok = false, .@"error" = @errorName(err) });
     serve_store.destroy(entry.value);
     return encode(alloc, .{ .ok = true });
 }

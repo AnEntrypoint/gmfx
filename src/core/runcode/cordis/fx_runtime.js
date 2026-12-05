@@ -1874,9 +1874,9 @@ const eventsOnce = (emitter, name) => new Promise((resolve, reject) => {
   if (name !== 'error') emitter.once('error', onError)
 })
 
-const closeConnection = (conn) => {
+const closeConnection = (conn, code) => {
   try {
-    host('ws_close', { conn })
+    host('ws_close', code === undefined ? { conn } : { conn, code })
   } catch {}
 }
 class UpgradeSocket extends Duplex {
@@ -4524,13 +4524,32 @@ const websocketOf = (conn, onClose) => {
   }
   Object.assign(ws, {
     readyState: 1,
-    send(text) {
-      if (!open) throw coded('ERR_FX_WEBSOCKET_CLOSED', 'websocket is not open')
-      host('ws_send', { conn, body: String(text) })
+    bufferedAmount: 0,
+    extensions: '',
+    protocol: '',
+    binaryType: 'nodebuffer',
+    send(text, options, callback) {
+      const done = typeof options === 'function' ? options : callback
+      if (!open) {
+        const error = coded('ERR_FX_WEBSOCKET_CLOSED', 'websocket is not open')
+        if (typeof done === 'function') queueMicrotask(() => done(error))
+        else throw error
+        return
+      }
+      try {
+        host('ws_send', { conn, body: String(text) })
+      } catch (error) {
+        if (typeof done === 'function') {
+          queueMicrotask(() => done(error))
+          return
+        }
+        throw error
+      }
+      if (typeof done === 'function') queueMicrotask(() => done())
     },
-    close() {
+    close(code) {
       if (!open) return
-      closeConnection(conn)
+      closeConnection(conn, code)
       finish()
     },
     terminate() {
