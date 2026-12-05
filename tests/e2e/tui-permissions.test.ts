@@ -461,7 +461,8 @@ describe.skipIf(!tmuxAvailable())("tui: file permissions", () => {
       });
       expect(approval).toContain(marker);
       expect(approval).not.toContain(plainMarker);
-      expect(approval).toContain("┃ Create the combining fixture");
+      expect(approval).toContain("Apply this change?");
+      expect(approval).toContain("combining-visibility.txt");
       expect(approval).not.toContain("❯ Create the combining fixture");
       expect(gateway.requests[0]!.body).toContain(marker);
       expect(gateway.requests[0]!.body).not.toContain(plainMarker);
@@ -472,7 +473,8 @@ describe.skipIf(!tmuxAvailable())("tui: file permissions", () => {
       });
       expect(approval).toContain(marker);
       expect(approval).not.toContain(plainMarker);
-      expect(approval).toContain("┃ Create the combining fixture");
+      expect(approval).toContain("Apply this change?");
+      expect(approval).toContain("combining-visibility.txt");
       expect(approval).not.toContain("❯ Create the combining fixture");
       expect(session.paneStatus()).toEqual({ dead: false, status: null });
 
