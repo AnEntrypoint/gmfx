@@ -264,6 +264,7 @@ fn failureLine(alloc: std.mem.Allocator, arena: std.mem.Allocator, verb: []const
 fn resultSummary(alloc: std.mem.Allocator, arena: std.mem.Allocator, verb: []const u8, output: ?[]const u8) !?[]const u8 {
     const text = output orelse return null;
     if (std.mem.eql(u8, verb, "read_file")) return try readFileSummary(arena, text);
+    if (std.mem.eql(u8, verb, "TaskStop")) return null;
     const parsed = std.json.parseFromSlice(std.json.Value, alloc, text, .{}) catch return try firstLine(arena, text, max_summary_line_bytes);
     defer parsed.deinit();
     const object = switch (parsed.value) {
