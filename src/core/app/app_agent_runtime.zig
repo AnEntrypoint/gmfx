@@ -1677,6 +1677,11 @@ fn formatToolAction(
         return formatMissingSpecToolAction(arena, state, denied_label, call.name);
     };
     if (run_code_presentation.isRunCode(call.name)) {
+        if (state == .completed and display_target == null) {
+            if (try run_code_presentation.leadingInvocation(arena, ctx.tool_registry, call)) |inner| {
+                return formatToolAction(ctx, arena, inner, null, .completed, null);
+            }
+        }
         const label = if (state == .denied) denied_label.? else run_code_presentation.tool_name;
         return formatToolActionValue(arena, label, display_target orelse try run_code_presentation.firstBodyLine(arena, call));
     }

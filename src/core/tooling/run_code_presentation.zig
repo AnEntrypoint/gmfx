@@ -159,6 +159,22 @@ pub fn leadingCall(arena: Allocator, registry: tool_dispatch.Registry, call: Too
     return null;
 }
 
+pub fn leadingInvocation(arena: Allocator, registry: tool_dispatch.Registry, call: ToolCall) Allocator.Error!?ToolCall {
+    if (!isRunCode(call.name)) return null;
+    var rest = try body(arena, call);
+    while (std.mem.find(u8, rest, "gm.")) |at| {
+        rest = rest[at + "gm.".len ..];
+        var end: usize = 0;
+        while (end < rest.len and (std.ascii.isAlphanumeric(rest[end]) or rest[end] == '_')) end += 1;
+        if (registry.lookup(rest[0..end]) == null) continue;
+        const after = rest[end..];
+        const close = std.mem.find(u8, after, ");") orelse return .{ .id = call.id, .name = rest[0..end], .arguments_json = "{}" };
+        if (!std.mem.startsWith(u8, after, "(")) return .{ .id = call.id, .name = rest[0..end], .arguments_json = "{}" };
+        return .{ .id = call.id, .name = rest[0..end], .arguments_json = after[1..close] };
+    }
+    return null;
+}
+
 fn argsSummary(arena: Allocator, registry: tool_dispatch.Registry, inner: InnerCall) Allocator.Error![]const u8 {
     const tool = registry.lookup(inner.verb) orelse return inner.args;
     const args = tool_args.parseToolArgsObject(arena, inner.args) catch |err| switch (err) {
