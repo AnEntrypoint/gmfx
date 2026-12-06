@@ -221,7 +221,6 @@ test "host chat completions context refuses settings it cannot honor" {
     ));
 }
 
-
 const reply_message = "{\"id\":\"chat-2\",\"model\":\"local-model\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"libfx from a JSON reply\"},\"finish_reason\":\"stop\"}]}";
 
 test "host chat completions answers a non-streaming request with one JSON message" {

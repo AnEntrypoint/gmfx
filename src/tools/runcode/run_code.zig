@@ -402,7 +402,6 @@ pub fn isFreddieToken(token: []const u8) bool {
 
 const freddie_entry = "apps/cli/src/bin.js";
 
-
 fn hasFreddieEntry(alloc: std.mem.Allocator, root: []const u8) bool {
     const entry = std.fs.path.join(alloc, &.{ root, freddie_entry }) catch return false;
     defer alloc.free(entry);

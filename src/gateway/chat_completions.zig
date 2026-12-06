@@ -541,7 +541,6 @@ test "gateway.chat_completions.test.anthropic-messages non-streaming posts strea
     try std.testing.expect(std.mem.find(u8, recorded, "\"stream\":false") != null);
 }
 
-
 const openai_message_body = "{\"id\":\"chatcmpl_fx\",\"model\":\"fixture-model\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":null,\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"a.txt\\\"}\"}}]},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":20,\"completion_tokens\":9,\"total_tokens\":29}}";
 
 test "gateway.chat_completions.test.openai-chat-completions non-streaming posts stream false and decodes one JSON message" {

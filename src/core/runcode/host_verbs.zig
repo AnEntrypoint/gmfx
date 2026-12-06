@@ -1025,9 +1025,9 @@ fn netFetch(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
             const encoded = try alloc.alloc(u8, std.base64.standard.Encoder.calcSize(success.body.len));
             defer alloc.free(encoded);
             _ = std.base64.standard.Encoder.encode(encoded, success.body);
-            return encode(alloc, .{ .ok = true, .status = @intFromEnum(success.status), .url = success.final_url, .body = @as([]const u8, encoded) });
+            return encode(alloc, .{ .ok = true, .status = @backingInt(success.status), .url = success.final_url, .body = @as([]const u8, encoded) });
         },
-        .failure => |*failed| return encode(alloc, .{ .ok = true, .status = if (failed.status) |status| @intFromEnum(status) else 0, .url = url_text, .body = "" }),
+        .failure => |*failed| return encode(alloc, .{ .ok = true, .status = if (failed.status) |status| @backingInt(status) else 0, .url = url_text, .body = "" }),
         .cross_host_redirect => return encode(alloc, .{ .ok = false, .@"error" = "cross_host_redirect" }),
     }
 }
@@ -1220,7 +1220,7 @@ fn procWait(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     var signal: ?i64 = null;
     switch (term) {
         .exited => |value| code = @as(i64, value),
-        .signal => |value| signal = @as(i64, @intCast(@intFromEnum(value))),
+        .signal => |value| signal = @as(i64, @intCast(@backingInt(value))),
         else => {},
     }
     procRelease(id);
@@ -1231,7 +1231,7 @@ fn procKill(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     const proc = procFor(args) orelse return encode(alloc, .{ .ok = false, .@"error" = "no such process" });
     const pid = proc.child.id orelse return encode(alloc, .{ .ok = true, .delivered = false });
     const signal_number: i64 = integerArg(args, "signal") orelse 15;
-    const rc = std.os.linux.kill(pid, @enumFromInt(@as(u32, @intCast(signal_number))));
+    const rc = std.os.linux.kill(pid, @fromBackingInt(@intCast(@as(u32, @intCast(signal_number)))));
     return encode(alloc, .{ .ok = true, .delivered = std.os.linux.errno(rc) == .SUCCESS });
 }
 
@@ -2261,7 +2261,7 @@ fn runCommand(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
         else => null,
     };
     const signal: ?i64 = switch (result.term) {
-        .signal => |sig| @intFromEnum(sig),
+        .signal => |sig| @backingInt(sig),
         else => null,
     };
     return encode(alloc, .{
