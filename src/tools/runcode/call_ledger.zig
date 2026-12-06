@@ -270,6 +270,7 @@ fn resultSummary(alloc: std.mem.Allocator, arena: std.mem.Allocator, verb: []con
         .object => |object| object,
         else => return try firstLine(arena, text, max_summary_line_bytes),
     };
+    if (object.get("session_id") != null and object.get("exit_code") == null) return null;
     var first: ?[]const u8 = null;
     if (object.get("output_delta")) |value| switch (value) {
         .string => |delta| first = try firstLine(arena, delta, max_summary_line_bytes),
@@ -342,6 +343,14 @@ test "a run_shell reply summarises as its exit code and first output line" {
         "exit 3",
         (try resultSummary(alloc, arena, "run_shell", "{\"state\":\"completed\",\"exit_code\":3,\"output_delta\":\"\"}")).?,
     );
+}
+
+test "a background shell start reply has no summary line" {
+    const alloc = std.testing.allocator;
+    var scratch = std.heap.ArenaAllocator.init(alloc);
+    defer scratch.deinit();
+    const arena = scratch.allocator();
+    try std.testing.expect((try resultSummary(alloc, arena, "run_shell", "{\"session_id\":\"shell-1\",\"state\":\"running\"}")) == null);
 }
 
 test "a read_file reply summarises as its first content line" {
