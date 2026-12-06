@@ -500,6 +500,7 @@ pub const RouteRecoveryStatus = struct {
         attempt: usize,
         need: ?recovery.Status.Need = null,
         message: ?[]const u8 = null,
+        cause: ?ModelRecoveryCause = null,
 
         pub fn writeJson(self: Report, writer: *std.Io.Writer) !void {
             try writer.writeAll("{\"state\":");
@@ -513,6 +514,10 @@ pub const RouteRecoveryStatus = struct {
                 try writer.writeAll(",\"message\":");
                 try std.json.Stringify.value(message, .{}, writer);
             }
+            if (self.cause) |cause| {
+                try writer.writeAll(",\"cause\":");
+                try std.json.Stringify.value(reportCauseLabel(cause), .{}, writer);
+            }
             try writer.writeByte('}');
         }
     };
@@ -524,6 +529,16 @@ pub const RouteRecoveryStatus = struct {
             .attempt = self.attempt,
             .need = self.need,
             .message = if (message.len == 0) null else message,
+            .cause = self.cause,
+        };
+    }
+
+    fn reportCauseLabel(cause: ModelRecoveryCause) []const u8 {
+        return switch (cause) {
+            .network_interrupted, .response_interrupted, .provider_stream_timeout => "dropped",
+            .connectivity_lost => "offline",
+            .provider_unavailable => "server",
+            else => @tagName(cause),
         };
     }
 

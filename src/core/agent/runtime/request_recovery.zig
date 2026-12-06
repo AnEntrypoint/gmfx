@@ -27,6 +27,16 @@ pub fn failureKind(cause: types.ModelRecoveryCause) ?Failure.Kind {
     };
 }
 
+fn causeForFailureKind(kind: ?Failure.Kind) ?types.ModelRecoveryCause {
+    return switch (kind orelse return null) {
+        .dropped => .network_interrupted,
+        .offline => .connectivity_lost,
+        .server => .provider_unavailable,
+        .rate_limited => .rate_limited,
+        else => null,
+    };
+}
+
 const max_unreadable_replies = 3;
 const max_incomplete_replies = 6;
 const max_transport_replies = 6;
@@ -37,6 +47,7 @@ pub const RequestRecovery = struct {
     trace_ctx: debug_trace.TraceContext,
     continue_flag: ?*std.atomic.Value(bool) = null,
     ticker_enabled: bool = !builtin.is_test,
+    last_failure_kind: ?Failure.Kind = null,
     unreadable_replies: u8 = 0,
     incomplete_replies: u8 = 0,
     transport_replies: u8 = 0,
@@ -149,6 +160,7 @@ pub const RequestRecovery = struct {
     }
 
     pub fn failed(self: *RequestRecovery, failure: Failure) !?Send {
+        self.last_failure_kind = failure.kind;
         if (self.continue_flag) |flag| flag.store(false, .seq_cst);
         return self.event(.{ .failed = failure });
     }
@@ -200,6 +212,7 @@ pub const RequestRecovery = struct {
         try self.deps.push_route_recovery_status(self.deps.ctx, .{
             .kind = .recovered,
             .attempt = self.attempts,
+            .cause = causeForFailureKind(self.last_failure_kind),
         });
     }
 
