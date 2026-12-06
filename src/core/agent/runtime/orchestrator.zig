@@ -8704,19 +8704,17 @@ fn processQueuedPromptLoop(
                         &.{},
                     );
                 }
-                if (std.mem.trim(u8, failed_assistant_source, " \t\r\n").len > 0) {
-                    if (stop_state.retained_candidate == null) {
-                        try runtime_interruption.persistFailedPartialTurnOnce(
-                            deps,
-                            finalization,
-                            job,
-                            failed_assistant_source,
-                            &interrupted_persisted,
-                            step_ctx,
-                            within_turn_suffix.items,
-                            &stop_state.terminal_materializing,
-                        );
-                    }
+                if (stop_state.retained_candidate == null) {
+                    try runtime_interruption.persistFailedPartialTurnOnce(
+                        deps,
+                        finalization,
+                        job,
+                        failed_assistant_source,
+                        &interrupted_persisted,
+                        step_ctx,
+                        within_turn_suffix.items,
+                        &stop_state.terminal_materializing,
+                    );
                 }
                 return err;
             };
@@ -9296,9 +9294,7 @@ fn processQueuedPromptLoop(
                     try deps.push_system_notice(deps.ctx, diagnostic.view());
                     restorePromptAfterTerminalFailure(deps, job, config);
                     const failed_assistant_source = stream_ctx.interruption_source_or("");
-                    if (stop_state.retained_candidate == null and
-                        std.mem.trim(u8, failed_assistant_source, " \t\r\n").len > 0)
-                    {
+                    if (stop_state.retained_candidate == null) {
                         try runtime_interruption.persistFailedPartialTurnOnce(
                             deps,
                             finalization,

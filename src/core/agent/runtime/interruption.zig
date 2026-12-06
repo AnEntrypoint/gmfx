@@ -234,7 +234,6 @@ pub fn persistFailedPartialTurnOnce(
     terminal_materializing: *bool,
 ) !void {
     if (persisted.*) return;
-    if (partial_assistant.len == 0) return;
 
     const full_execution = try runtime_execution_memory.buildInterruptedExecutionMemory(
         std.heap.c_allocator,

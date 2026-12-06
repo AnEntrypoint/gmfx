@@ -1183,6 +1183,52 @@ test("ACP finishes tool calls that a cancel stopped before they ran", async () =
   }
 }, 45000);
 
+test("ACP resend after a cancelled turn carries the first prompt and its partial answer", async () => {
+  const root = createIsolatedRoot("fx-acp-resend-cancel-");
+  const encoder = new TextEncoder();
+  const stalled = () => new Response(
+    new ReadableStream({
+      start(controller) {
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "text-delta", id: "answer_1", delta: "partial answer" })}\n\n`));
+      },
+    }),
+    { headers: { "content-type": "text/event-stream" } },
+  );
+  const gateway = startFakeGateway([
+    stalled,
+    fakeGatewaySse([
+      { type: "text-delta", id: "answer_2", delta: "Second answer." },
+      { type: "finish", finishReason: { unified: "stop", raw: "stop" } },
+    ]),
+  ]);
+  let client: AcpClient | undefined;
+  try {
+    client = await AcpClient.create({ cwd: root.workspace, env: fakeGatewayEnv(root, gateway) });
+    await client.request("initialize", { protocolVersion: 1 }, 1);
+    const created = await client.request("session/new", { cwd: root.workspace, mcpServers: [] }, 2) as any;
+    if (created.error) throw new Error(JSON.stringify(created));
+    sendPrompt(client, 3, "first prompt");
+    await waitForCondition(
+      "partial answer streamed",
+      () => client!.rawLines.some(line => line.includes("partial answer")),
+      10_000,
+    );
+    client.send({ jsonrpc: "2.0", method: "session/cancel", params: {} });
+    const cancelled = await readUntilResponses(client, [3]);
+    expect(cancelled.responses.get(3)!.result.stopReason).toBe("cancelled");
+    sendPrompt(client, 4, "second prompt");
+    const resent = await readUntilResponses(client, [4]);
+    expect(resent.responses.get(4)!.result.stopReason).toBe("end_turn");
+    expect(gateway.requests[1]!.body).toContain("first prompt");
+    expect(gateway.requests[1]!.body).toContain("partial answer");
+    expect(gateway.requests[1]!.body).toContain("second prompt");
+  } finally {
+    await client?.close();
+    gateway.stop();
+    rmSync(root.root, { recursive: true, force: true });
+  }
+}, 45000);
+
 test("ACP finishes a provider search the turn ended before it finished", async () => {
   const root = createIsolatedRoot("fx-acp-open-search-");
 
@@ -1745,7 +1791,7 @@ describe("acp: model-independent", () => {
           /"modelResponseRecovery":\{"state":"waiting","attempt":1,"message":"Connection lost · next try in 1s · attempt 1"\}/,
         );
         expect(allUpdates).toContain(
-          '"modelResponseRecovery":{"state":"recovered","attempt":4}',
+          '"modelResponseRecovery":{"state":"recovered","attempt":4,"cause":"server"}',
         );
 
 
@@ -11090,6 +11136,37 @@ test("ACP runs SessionStart, TaskStarted and SessionEnd user hooks and a plugin'
     const pluginLine = [pluginRoot, fxHome, pluginRoot].join("|");
     expect(readFileSync(pluginMarker, "utf8").trim().split("\n")).toEqual([pluginLine, pluginLine]);
     expect(client.stderr).toBe("");
+  } finally {
+    await client?.close();
+    gateway.stop();
+    rmSync(root.root, { recursive: true, force: true });
+  }
+}, 45000);
+
+test("ACP resend after a failed turn with no partial text carries the first prompt", async () => {
+  const root = createIsolatedRoot("fx-acp-resend-nopartial-");
+  const gateway = startFakeGateway([
+    fakeGatewaySse([
+      { type: "error", error: { code: "invalid_request_error", message: "bad input" } },
+      { type: "finish", finishReason: { unified: "error", raw: "invalid_request_error" } },
+    ]),
+    fakeGatewaySse([
+      { type: "text-delta", id: "answer_2", delta: "Second answer." },
+      { type: "finish", finishReason: { unified: "stop", raw: "stop" } },
+    ]),
+  ]);
+  let client: AcpClient | undefined;
+  try {
+    client = await AcpClient.create({ cwd: root.workspace, env: fakeGatewayEnv(root, gateway) });
+    await client.request("initialize", { protocolVersion: 1 }, 1);
+    const created = await client.request("session/new", { cwd: root.workspace, mcpServers: [] }, 2) as any;
+    if (created.error) throw new Error(JSON.stringify(created));
+    sendPrompt(client, 3, "first prompt");
+    await readUntilResponses(client, [3]);
+    sendPrompt(client, 4, "second prompt");
+    await readUntilResponses(client, [4]);
+    expect(gateway.requests[1]!.body).toContain("first prompt");
+    expect(gateway.requests[1]!.body).toContain("second prompt");
   } finally {
     await client?.close();
     gateway.stop();
