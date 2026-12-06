@@ -1256,7 +1256,8 @@ pub fn finishExecutedToolStatus(
             decision.label,
             advertised_dynamic_tool_names,
         );
-        break :blk if (decision.detail) |detail|
+        const shown_detail = decision.detail orelse if (decision.outcome == .failed) commandFailureDetail(inner_rows) else null;
+        break :blk if (shown_detail) |detail|
             try arena.print("{s}: {s}", .{ base, detail })
         else
             base;
@@ -1385,6 +1386,14 @@ fn withRowSummary(arena: Allocator, described: []const u8, detail: ?[]const u8) 
 
 fn innerFailureLabel(row: run_code_presentation.Row) []const u8 {
     return if (row.deferred) types.context_deferred_tool_status_label else "Failed";
+}
+
+fn commandFailureDetail(rows: []const run_code_presentation.Row) ?[]const u8 {
+    if (rows.len == 0) return null;
+    const summary = rows[0].summary orelse rows[0].error_text orelse return null;
+    if (!std.mem.startsWith(u8, summary, "exit ")) return summary;
+    const marker = std.mem.find(u8, summary, " · ") orelse return null;
+    return summary[marker + " · ".len ..];
 }
 
 fn innerRowLine(

@@ -124,8 +124,8 @@ pub const Ledger = struct {
             .output = saved.output,
             .output_handle = saved.handle,
             .output_bytes = saved.bytes,
-            .@"error" = if (outcome.@"error") |message| try firstLine(arena, message, max_error_line_bytes) else null,
-            .summary = if (outcome.ok) if (invoked.output) |text| try firstLine(arena, text, max_summary_line_bytes) else null else null,
+            .@"error" = if (outcome.@"error") |message| try failureLine(alloc, arena, name, message) else if (!outcome.ok) try resultSummary(alloc, arena, name, invoked.output) else null,
+            .summary = if (outcome.ok) try resultSummary(alloc, arena, name, invoked.output) else null,
         });
     }
 
@@ -251,6 +251,55 @@ fn firstLine(arena: std.mem.Allocator, text: []const u8, limit: usize) !?[]const
     return null;
 }
 
+fn failureLine(alloc: std.mem.Allocator, arena: std.mem.Allocator, verb: []const u8, message: []const u8) !?[]const u8 {
+    var text = message;
+    if (std.mem.startsWith(u8, text, "Error: ")) text = text["Error: ".len..];
+    if (std.mem.find(u8, text, "\n    at ")) |at| text = text[0..at];
+    if (std.mem.startsWith(u8, text, "{")) {
+        if (try resultSummary(alloc, arena, verb, text)) |line| return try arena.dupe(u8, text_utils.utf8PrefixByBytes(line, max_error_line_bytes));
+    }
+    return try firstLine(arena, text, max_error_line_bytes);
+}
+
+fn resultSummary(alloc: std.mem.Allocator, arena: std.mem.Allocator, verb: []const u8, output: ?[]const u8) !?[]const u8 {
+    const text = output orelse return null;
+    if (std.mem.eql(u8, verb, "read_file")) return try readFileSummary(arena, text);
+    const parsed = std.json.parseFromSlice(std.json.Value, alloc, text, .{}) catch return try firstLine(arena, text, max_summary_line_bytes);
+    defer parsed.deinit();
+    const object = switch (parsed.value) {
+        .object => |object| object,
+        else => return try firstLine(arena, text, max_summary_line_bytes),
+    };
+    var first: ?[]const u8 = null;
+    if (object.get("output_delta")) |value| switch (value) {
+        .string => |delta| first = try firstLine(arena, delta, max_summary_line_bytes),
+        else => {},
+    };
+    if (object.get("exit_code")) |value| switch (value) {
+        .integer => |code| return if (first) |line|
+            try std.fmt.allocPrint(arena, "exit {d} · {s}", .{ code, line })
+        else
+            try std.fmt.allocPrint(arena, "exit {d}", .{code}),
+        else => {},
+    };
+    return first orelse try firstLine(arena, text, max_summary_line_bytes);
+}
+
+fn readFileSummary(arena: std.mem.Allocator, text: []const u8) !?[]const u8 {
+    var lines = std.mem.splitScalar(u8, text, '\n');
+    while (lines.next()) |line| {
+        const trimmed = std.mem.trim(u8, line, " \t\r");
+        if (trimmed.len == 0 or trimmed[0] == '<' or std.mem.startsWith(u8, trimmed, "[file:")) continue;
+        var content = trimmed;
+        if (std.mem.findScalar(u8, trimmed, '\t')) |tab| {
+            const number = trimmed[0..tab];
+            if (number.len > 0 and std.mem.findNone(u8, number, "0123456789") == null) content = trimmed[tab + 1 ..];
+        }
+        return try arena.dupe(u8, text_utils.utf8PrefixByBytes(std.mem.trim(u8, content, " \t\r"), max_summary_line_bytes));
+    }
+    return null;
+}
+
 fn replyOutcome(alloc: std.mem.Allocator, arena: std.mem.Allocator, reply: []const u8) !Outcome {
     const parsed = std.json.parseFromSlice(Reply, alloc, reply, .{ .ignore_unknown_fields = true }) catch return .{};
     defer parsed.deinit();
@@ -279,6 +328,43 @@ const Canned = struct {
     handle: ?[]const u8 = null,
     handle_bytes: usize = 0,
 };
+
+test "a run_shell reply summarises as its exit code and first output line" {
+    const alloc = std.testing.allocator;
+    var scratch = std.heap.ArenaAllocator.init(alloc);
+    defer scratch.deinit();
+    const arena = scratch.allocator();
+    try std.testing.expectEqualStrings(
+        "exit 0 · README.md",
+        (try resultSummary(alloc, arena, "run_shell", "{\"state\":\"completed\",\"exit_code\":0,\"output_delta\":\"README.md\\n\"}")).?,
+    );
+    try std.testing.expectEqualStrings(
+        "exit 3",
+        (try resultSummary(alloc, arena, "run_shell", "{\"state\":\"completed\",\"exit_code\":3,\"output_delta\":\"\"}")).?,
+    );
+}
+
+test "a read_file reply summarises as its first content line" {
+    const alloc = std.testing.allocator;
+    var scratch = std.heap.ArenaAllocator.init(alloc);
+    defer scratch.deinit();
+    const arena = scratch.allocator();
+    try std.testing.expectEqualStrings(
+        "# probe",
+        (try resultSummary(alloc, arena, "read_file", "<path>README.md</path>\n<content>\n[file: 8 bytes, 1 line]\n1\t# probe\n</content>")).?,
+    );
+}
+
+test "a failed run_shell error names its exit code and the first stderr line" {
+    const alloc = std.testing.allocator;
+    var scratch = std.heap.ArenaAllocator.init(alloc);
+    defer scratch.deinit();
+    const arena = scratch.allocator();
+    try std.testing.expectEqualStrings(
+        "exit 2 · ls: cannot access 'x': No such file or directory",
+        (try failureLine(alloc, arena, "run_shell", "Error: {\"state\":\"completed\",\"exit_code\":2,\"output_delta\":\"ls: cannot access 'x': No such file or directory\\n\"}\n    at body (<input>:1:1)")).?,
+    );
+}
 
 fn cannedInvoke(context: *anyopaque, alloc: std.mem.Allocator, _: []const u8, _: []const u8) anyerror!Invoked {
     const canned: *Canned = @ptrCast(@alignCast(context));
