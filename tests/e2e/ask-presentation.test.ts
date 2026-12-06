@@ -1054,7 +1054,7 @@ describe("fx ask shell startup files", () => {
     expect(occurrences(gateway.requests[1]!.body, notice)).toBe(1);
 
     expect(occurrences(gateway.requests[2]!.body, notice)).toBe(1);
-    expect(occurrences(gateway.requests[2]!.body, "FX_FULL_STARTUP_ALIAS")).toBe(2);
+    expect(occurrences(gateway.requests[2]!.body, "FX_FULL_STARTUP_ALIAS")).toBe(4);
 
     expect(startupLoads(root.home)).toBe(3);
   }, TIMEOUT);
