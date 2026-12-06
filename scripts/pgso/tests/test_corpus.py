@@ -48,6 +48,7 @@ TRAINING_E2E_TESTS = (
     "tui-permissions.test.ts",
     "tui-interrupt-recovery.test.ts",
     "tui-terminal-tool.test.ts",
+    "tool-row-presenter.test.ts",
     "tui-native-clear-recovery.test.ts",
     "tui-gateway-stream-lifecycle.test.ts",
 )
@@ -409,8 +410,8 @@ class PgsoCorpusTests(unittest.TestCase):
             EXCLUDED_E2E_TESTS,
             tuple(test_file for test_file, _ in corpus.intentional_exclusions),
         )
-        self.assertEqual(35, len(corpus.scenarios))
-        self.assertEqual(96, len(corpus.candidate_scenarios))
+        self.assertEqual(36, len(corpus.scenarios))
+        self.assertEqual(97, len(corpus.candidate_scenarios))
         self.assertEqual(
             {
                 "direct-help": 100,
