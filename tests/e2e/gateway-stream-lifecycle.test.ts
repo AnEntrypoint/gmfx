@@ -3144,7 +3144,7 @@ describe("gateway stream lifecycle", () => {
             await tui.waitForStableComposer(10_000);
             const completed = await tui.captureFullScrollback();
             expect(completed).toContain(`Read ${resourcePath}`);
-            expect(completed).not.toContain("Working return gm.read_file(");
+            expect(completed).not.toContain("Working return await gm.read_file(");
             if (!attached) expect(completed).toContain("Loaded skill streamed-workflow");
             expect(gateway.requestCount()).toBe(heldRequestCount + 1);
           }
@@ -7108,7 +7108,7 @@ printf '%s' ${JSON.stringify(trailingMarker)} > ${JSON.stringify(effectPath)}
             return fakeGatewayFinalText("CANCEL_RESTART_COMPLETE");
           }
           const followUpReadIsCurrent = hasCurrentToolResult(body, "cancel-follow-up-read");
-          if (followUpReadIsCurrent || body.includes("Its tools so far:\\n  T2 run_code return gm.read_file({\\\"path\\\":\\\"follow-up.txt\\\"});")) {
+          if (followUpReadIsCurrent || body.includes("Its tools so far:\\n  T2 run_code return await gm.read_file({\\\"path\\\":\\\"follow-up.txt\\\"});")) {
             if (followUpReadIsCurrent) expect(toolResultOutput(body, "cancel-follow-up-read")).toContain("FOLLOW_UP_FACT");
             expect(compactions).toBe(trigger === "automatic" ? 1 : 0);
             return fakeGatewayFinalText("CANCEL_FOLLOWUP_COMPLETE");
@@ -7163,7 +7163,7 @@ printf '%s' ${JSON.stringify(trailingMarker)} > ${JSON.stringify(effectPath)}
           expect(saved.startsWith(before)).toBe(true);
           expect(compactionCount(saved)).toBe(1);
           const savedTool = readFileSync(compactionRecordPath(root.home, sessionId, `compacted-${diagnosticHandle}.txt`)!, "utf8");
-          expect(savedTool.split("\n")[0]).toBe('T1 run_code: return gm.Agent({"description":"Waiter","prompt":"Wait for further input without tools."});');
+          expect(savedTool.split("\n")[0]).toBe('T1 run_code: return await gm.Agent({"description":"Waiter","prompt":"Wait for further input without tools."});');
           expect(savedTool).toContain("\nResult:\naborted by user\n");
           expect(await tui.captureFullScrollback()).not.toContain("IncompleteCompactionResult");
           await tui.sendText("/quit");
