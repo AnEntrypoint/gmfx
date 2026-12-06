@@ -9535,7 +9535,7 @@ describe("acp: model-independent", () => {
         expect(pendingIndex).toBeLessThan(permissionIndex);
         expect(first.messages[pendingIndex]?.params.update.name).toBe("run_code");
         expect(first.messages[pendingIndex]?.params.update.rawInput).toEqual({
-          body: `return gm.write_file(${JSON.stringify({ path: target, content: "first\n" })});`,
+          body: `return await gm.write_file(${JSON.stringify({ path: target, content: "first\n" })});`,
         });
         const firstWire = JSON.stringify(first.messages);
         expect(firstWire).toContain('"toolCallId":"approved_call_1"');
