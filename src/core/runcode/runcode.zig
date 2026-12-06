@@ -376,6 +376,7 @@ fn openJournal(alloc: std.mem.Allocator, session: *Session, root: []const u8, ru
 }
 
 fn executeOnPage(alloc: std.mem.Allocator, session: *Session, source: []const u8, source_name: []const u8, catalog: []const u8, root: []const u8, options: Options) !Outcome {
+    if (!wasm_js.available()) return error.NoJavaScriptEngine;
     const handle = wasmHandleFor(session) orelse return error.NoJavaScriptEngine;
     defer wasmHandleRelease(handle);
     const request = try wasm_js.requestJson(alloc, .{
