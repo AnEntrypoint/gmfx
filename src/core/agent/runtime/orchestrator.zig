@@ -12401,6 +12401,7 @@ fn processQueuedPromptLoop(
                     advertised_dynamic_tool_names,
                     step_ctx,
                 );
+                try appendPermissionFeedbackAfterToolResult(deps, arena, &step_batch, tool_call.id, inner_feedback.items);
                 if (permission_outcome.feedback) |feedback| {
                     try appendPermissionFeedbackAfterToolResult(
                         deps,
@@ -12410,6 +12411,7 @@ fn processQueuedPromptLoop(
                         &.{feedback},
                     );
                 }
+                try runtime_tool_batch.drainPendingUserSuffix(arena, &step_batch, &within_turn_suffix);
                 continue;
             }
             if (execution.tool_result_memory_prepared or
