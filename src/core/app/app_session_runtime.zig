@@ -3517,9 +3517,17 @@ pub fn Runtime(comptime App: type) type {
             ) catch return null;
             defer parsed.deinit();
             if (parsed.value != .object) return null;
-            const value = parsed.value.object.get("session_id") orelse return null;
-            if (value != .string) return null;
-            return copyHistoricalSessionId(value.string, buffer);
+            if (parsed.value.object.get("session_id")) |value| {
+                if (value == .string) return copyHistoricalSessionId(value.string, buffer);
+            }
+            const nested = parsed.value.object.get("value") orelse return null;
+            if (nested != .string) return null;
+            var inner = std.json.parseFromSlice(std.json.Value, alloc, nested.string, .{}) catch return null;
+            defer inner.deinit();
+            if (inner.value != .object) return null;
+            const session = inner.value.object.get("session_id") orelse return null;
+            if (session != .string) return null;
+            return copyHistoricalSessionId(session.string, buffer);
         }
 
         fn copyHistoricalSessionId(raw: []const u8, buffer: *[128]u8) ?[]const u8 {
@@ -4498,6 +4506,7 @@ pub fn Runtime(comptime App: type) type {
                     if (row.ok) try recordHistoricalSessionLabel(app, labels, row.call, row_result);
                     try writeRunCodeRowOutput(arena, sink, row, row_result, entry_id);
                 } else if (row.output == null and row.output_handle == null) {
+                    if (row.ok) try recordHistoricalSessionLabel(app, labels, row.call, runCodeRowResult(row, result.output));
                     try sink.attachHistoricalToolDetail(entry_id, row.call, runCodeRowResult(row, &.{}));
                 } else if (index == 0) {
                     try sink.attachHistoricalToolDetail(entry_id, call, result);
