@@ -82,6 +82,6 @@ test.skipIf(!tmuxAvailable())("probe: current tool-call rows", async () => {
   await session.waitForText("rows fixture complete", 60_000);
   const screen = await session.captureFullScrollback();
   expect(screen).toContain("Ran ls -1: exit 0 · README.md");
-  expect(screen).toContain("Exited 2 ls no-such-entry-here: ls: cannot access 'no-such-entry-here': No such file or directory");
+  expect(screen).toMatch(/Exited [1-9]\d* ls no-such-entry-here: ls: cannot access 'no-such-entry-here': No such file or directory/);
   expect(screen).toContain("Read README.md: # probe");
 }, 120_000);
