@@ -17,3 +17,9 @@ The longest window that does not depend on D2 is the 63 s cold unit run. Under t
 - Before: 67,719,140 KB
 - After removing 15 per-attempt caches older than one day (`resend-probe-cache`, `perm-test-cache`, `core-trace-cache`, `cache-d2efd5c5`, `acp-cache`, `rc-test-cache`, `rc-test-cache2`, `rc-test-cache3`, `unit-a674-cache`, `ledger-test-cache`, `body-6ab223db`, `body2-59383418`, `quick-watch-c697a8bd`, `quick-watch-c697a8bdb`, `abort-ebb4eca7`): 48,672,392 KB, about 19 GB freed.
 - No process held any of these paths open or as a working directory.
+
+## Update (queue item 1, finished part)
+
+- Stale repo copy removed: `/data/workspace/tmp/fx-9f4` (a two-day-old copy of the repo, not the shared checkout). `/data/workspace/tmp` before 114,618,844 KB, after 114,401,376 KB, freed 217,468 KB.
+- Kept on purpose: the repo's `.zig-cache` (37,258,048 KB) is the incremental build cache for the one profile in use. Deleting it would force a cold rebuild of every window, so it stays.
+- Per-attempt caches named in the queue (`/workspace/tmp/fx/edge-<commit>`) are no longer present under `/workspace/tmp/fx`; nothing else there is provably this project's over-a-day scratch, so nothing more was removed.
