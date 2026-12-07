@@ -147,3 +147,9 @@ Cause: the repeated-invalid-Bash test is the known gap above (its calls are run_
 - closing the middle row of the agent list keeps the highlight on the agent shown, and the first Delete warns at once
 - main's screen shows the subagent prompt asked first, whichever subagent started first
 - the agent list keeps working order, sorts idle responses newest first through resume, and preserves selection
+
+### Training-09 Vision tests: the progress-line decision is not the blocker (8717d05d2)
+
+- Decision recorded: keep the run_code progress line for every normal call; the Vision tests assert the outcome (`tool_calls` with `status: "error"`), not the line printed before the outcome. Removing the `not.toContain("Inspecting images")` assertion is the change.
+- Applying it exposed the real blocker: with that line gone, the three tests stop earlier, at the model catalog load (`fx couldn't connect to AI Gateway to load the model catalog … ModelImageCapabilityUnavailable`), in the gate and locally (`fx-vision3-8717d05d2-vis2`, 0 pass / 3 fail, umask 022).
+- Cause: the fake gateway is on loopback, and since the proxy-variable change (3b95f0d8d) fx sends loopback requests through the sandbox proxy, which refuses them. The same root cause as the tui-host-switch row. Fix needed in fx: bypass the proxy for loopback destinations (honour `NO_PROXY` per request); until then these three tests cannot reach their assertions. The progress-line change is reverted so this stays a single cause.
