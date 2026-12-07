@@ -859,16 +859,16 @@ describe.skipIf(!tmuxAvailable())("TUI agent switching", () => {
 
         await moveAgent(session, -2);
         gates.second.release();
-        await session.waitForText("agent-main-second needs approval", 30_000);
+        await session.waitForText("agent-main-second-1 needs approval", 30_000);
         gates.first.release();
-        await session.waitForText("Subagent agent-main-first needs permission", 30_000);
+        await session.waitForText("Subagent agent-main-first-1 needs permission", 30_000);
 
 
         await moveAgent(session, -1);
-        const oldest = await session.waitForText("Subagent agent-main-second needs permission", 15_000);
-        expect(oldest).not.toContain("Subagent agent-main-first needs permission");
+        const oldest = await session.waitForText("Subagent agent-main-second-1 needs permission", 15_000);
+        expect(oldest).not.toContain("Subagent agent-main-first-1 needs permission");
         await session.sendKeys("1");
-        await session.waitForText("Subagent agent-main-first needs permission", 15_000);
+        await session.waitForText("Subagent agent-main-first-1 needs permission", 15_000);
         expect(readFileSync(join(workspace, "second.txt"), "utf8")).toBe("second\n");
         expect(existsSync(join(workspace, "first.txt"))).toBe(false);
         await session.sendKeys("1");
@@ -1207,13 +1207,13 @@ describe.skipIf(!tmuxAvailable())("TUI agent switching", () => {
           await session.waitForText("2 subagents working", 15_000);
           await session.sendKeys("Down");
           const initial = await session.waitForPane((pane) =>
-            /^ {4}agent-order-review \u00b7 .* \u00b7 working \u00b7 /m.test(pane)
-            && /^ {4}agent-order-test \u00b7 .* \u00b7 working \u00b7 /m.test(pane)
+            /^ {4}agent-order-review-1 \u00b7 .* \u00b7 working \u00b7 /m.test(pane)
+            && /^ {4}agent-order-test-1 \u00b7 .* \u00b7 working \u00b7 /m.test(pane)
             && /fx 1 \(on screen\) \u00b7 .* \u00b7 idle \u00b7 /.test(pane), 15_000);
 
 
-          expect(initial.indexOf("    agent-order-review \u00b7 ")).toBeLessThan(initial.indexOf("    agent-order-test \u00b7 "));
-          expect(initial.indexOf("    agent-order-test \u00b7 ")).toBeLessThan(initial.indexOf("  fx 1 (on screen)"));
+          expect(initial.indexOf("    agent-order-review-1 \u00b7 ")).toBeLessThan(initial.indexOf("    agent-order-test-1 \u00b7 "));
+          expect(initial.indexOf("    agent-order-test-1 \u00b7 ")).toBeLessThan(initial.indexOf("  fx 1 (on screen)"));
           await session.sendKeys("Up");
           const preview = await session.waitForText("ORDER_TEST_TASK check the tests", 10_000);
           expect(preview).toContain("ORDER_TEST_TASK check the tests");
@@ -1222,23 +1222,23 @@ describe.skipIf(!tmuxAvailable())("TUI agent switching", () => {
           gates.reviewer.release();
           const reordered = await session.waitForPane((pane) =>
             pane.includes("ORDER_TEST_TASK check the tests")
-            && /^ {4}agent-order-test \u00b7 .* \u00b7 working \u00b7 /m.test(pane)
-            && /^ {4}agent-order-review \u00b7 /m.test(pane)
-            && !/^ {4}agent-order-review \u00b7 .* \u00b7 working \u00b7 /m.test(pane)
+            && /^ {4}agent-order-test-1 \u00b7 .* \u00b7 working \u00b7 /m.test(pane)
+            && /^ {4}agent-order-review-1 \u00b7 /m.test(pane)
+            && !/^ {4}agent-order-review-1 \u00b7 .* \u00b7 working \u00b7 /m.test(pane)
             && /fx 1 \(on screen\) \u00b7 .* \u00b7 (?:idle|finished) \u00b7 /.test(pane)
-            && reportsAnswered === 1 && inOrder(pane, "    agent-order-test \u00b7 ", "  fx 1 (on screen) \u00b7 ", "    agent-order-review \u00b7 "), 30_000);
+            && reportsAnswered === 1 && inOrder(pane, "    agent-order-test-1 \u00b7 ", "  fx 1 (on screen) \u00b7 ", "    agent-order-review-1 \u00b7 "), 30_000);
           expect(reordered).toContain("enter switch     delete close     esc back");
           gates.tester.release();
           const idle = await session.waitForPane((pane) => pane.includes("ORDER_TESTER_DONE")
-            && /^ {4}agent-order-test \u00b7 /m.test(pane) && /^ {4}agent-order-review \u00b7 /m.test(pane)
+            && /^ {4}agent-order-test-1 \u00b7 /m.test(pane) && /^ {4}agent-order-review-1 \u00b7 /m.test(pane)
             && /fx 1 \(on screen\) \u00b7 .* \u00b7 (?:idle|finished) \u00b7 /.test(pane)
             && pane.includes(LIST_HINT) && !/\u00b7 working \u00b7 /.test(pane)
-            && reportsAnswered === 2 && inOrder(pane, "  fx 1 (on screen) \u00b7 ", "    agent-order-test \u00b7 ", "    agent-order-review \u00b7 "), 30_000);
+            && reportsAnswered === 2 && inOrder(pane, "  fx 1 (on screen) \u00b7 ", "    agent-order-test-1 \u00b7 ", "    agent-order-review-1 \u00b7 "), 30_000);
           expect(idle).toContain("ORDER_TEST_TASK check the tests");
           await session.sendKeys("Enter");
           const kept = await session.waitForPane((pane) => !pane.includes("esc back"), 10_000);
           expect(kept).toContain("ORDER_TESTER_DONE");
-          expect(kept).toContain("agent-order-test \u00b7 done \u2193");
+          expect(kept).toContain("agent-order-test-1 \u00b7 done \u2193");
           expect(kept).not.toContain("ORDER_MAIN_IDLE");
 
           await moveAgent(session, -1);
@@ -1248,8 +1248,8 @@ describe.skipIf(!tmuxAvailable())("TUI agent switching", () => {
           await session.sendKeys("C-x");
           const mainNewest = await session.waitForPane((pane) => pane.includes(LIST_HINT)
             && /fx 1 \(on screen\) \u00b7 .* \u00b7 idle \u00b7 /.test(pane), 15_000);
-          expect(mainNewest.indexOf("  fx 1 (on screen) \u00b7 ")).toBeLessThan(mainNewest.indexOf("    agent-order-test \u00b7 "));
-          expect(mainNewest.indexOf("    agent-order-test \u00b7 ")).toBeLessThan(mainNewest.indexOf("    agent-order-review \u00b7 "));
+          expect(mainNewest.indexOf("  fx 1 (on screen) \u00b7 ")).toBeLessThan(mainNewest.indexOf("    agent-order-test-1 \u00b7 "));
+          expect(mainNewest.indexOf("    agent-order-test-1 \u00b7 ")).toBeLessThan(mainNewest.indexOf("    agent-order-review-1 \u00b7 "));
           expect(mainNewest).not.toContain("delete close");
           await session.sendKeys("Enter");
           await session.waitForPane((pane) => !pane.includes(LIST_HINT), 10_000);
@@ -1263,9 +1263,9 @@ describe.skipIf(!tmuxAvailable())("TUI agent switching", () => {
           await resumed.waitForText("ORDER_MAIN_NEWEST", 30_000);
           await resumed.sendKeys("C-x");
           const restored = await resumed.waitForPane((pane) => pane.includes(LIST_HINT)
-            && /^ {4}agent-order-test \u00b7 /m.test(pane) && /^ {4}agent-order-review \u00b7 /m.test(pane), 15_000);
-          expect(restored.indexOf("  fx 1 (on screen) \u00b7 ")).toBeLessThan(restored.indexOf("    agent-order-test \u00b7 "));
-          expect(restored.indexOf("    agent-order-test \u00b7 ")).toBeLessThan(restored.indexOf("    agent-order-review \u00b7 "));
+            && /^ {4}agent-order-test-1 \u00b7 /m.test(pane) && /^ {4}agent-order-review-1 \u00b7 /m.test(pane), 15_000);
+          expect(restored.indexOf("  fx 1 (on screen) \u00b7 ")).toBeLessThan(restored.indexOf("    agent-order-test-1 \u00b7 "));
+          expect(restored.indexOf("    agent-order-test-1 \u00b7 ")).toBeLessThan(restored.indexOf("    agent-order-review-1 \u00b7 "));
           expect(restored).not.toContain("delete close");
           await resumed.sendKeys("Enter");
           await resumed.waitForPane((pane) => !pane.includes(LIST_HINT), 10_000);
@@ -1404,7 +1404,7 @@ describe.skipIf(!tmuxAvailable())("TUI agent switching", () => {
         await session.sendLiteral("\x1b[127;1u");
 
         const closed = await session.waitForPane((pane) => !/^ {4}agent-main-t \u00b7 /m.test(pane) && pane.includes("esc back"), 15_000);
-        expect(closed).toMatch(/^ {4}agent-main-r \u00b7 /m);
+        expect(closed).toMatch(/^ {4}agent-main-r-1 \u00b7 /m);
         expect(closed).toContain("\u2191\u2193 preview     enter switch     esc back");
         expect(closed).not.toContain("delete close");
         expect(await session.captureFullScrollback()).not.toContain("for good");
@@ -1453,8 +1453,8 @@ describe.skipIf(!tmuxAvailable())("TUI agent switching", () => {
 
         expect(laneSteps).toBe(2);
         const screen = await session.captureFullScrollback();
-        expect(screen).toContain("agent-main-lane4 failed");
-        expect(screen).not.toContain("agent-main-lane4 completed");
+        expect(screen).toContain("agent-main-lane4-1 failed");
+        expect(screen).not.toContain("agent-main-lane4-1 completed");
 
 
         const fields = JSON.parse(report.slice(report.indexOf("{")));
