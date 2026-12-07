@@ -103,3 +103,25 @@ Source: `bun test tests/e2e/gateway-stream-lifecycle.test.ts`, run log of that c
 ### Release 47786491283 (3aaef25f0): every red leg is recorded
 
 Failed legs: Linux x86_64 and arm64 PGSO candidate (5 each), Train training-03 (5), training-01 (1), training-08 (5), training-20 (5), training-09 (3). The 19 distinct failing names are all listed in the rows above (the three Vision names under their full names). Logs: gh run view --log-failed for each job id (146528571091, 146528571126, 146542153198, 146542153284, 146542153312, 146542153346, 146542153388).
+
+### tui-host-switch failing names at d44201455 (17 of 27; 10 pass)
+
+Source: `bun test tests/e2e/tui-host-switch.test.ts` run log of d44201455. Cause family: the subagent's chat request is refused by the sandbox proxy on loopback connections (the tui-host-switch row above), and the subagent approval prompt (`needs you`) is left unanswered in the failing panes. Each name is one failing test.
+
+- /compact on a subagent's screen saves to its own session, and its next turns use it, after a restart too
+- Delete, then Delete again, in the agent list closes a working subagent for good: main hears the user closed it, and a resume doesn't bring it back
+- Esc on a subagent's screen stops its turn, and its report tells main the user stopped it
+- a subagent fx stops for repeated invalid Bash calls reports to main that it failed, and why
+- a subagent with no mode of its own follows main's as it changes, on its next tool call
+- a subagent's approval can be answered on its own screen, and main's clears
+- a subagent's question shows on main's screen, named for it, and is answered there
+- a subagent's report that waits for main's running turn never shows as a message the user queued
+- closing the middle row of the agent list keeps the highlight on the agent shown, and the first Delete warns at once
+- closing the window while main and a subagent wait on the model resumes main without a crash question
+- down on an empty composer opens the agent list, which previews, and Esc goes back
+- main's screen shows the subagent prompt asked first, whichever subagent started first
+- the agent list keeps working order, sorts idle responses newest first through resume, and preserves selection
+- the agent list shows a subagent's conversation, which takes messages typed there
+- with a draft, down stays in the composer, Ctrl+X opens the list, and the draft stays where it was typed
+- with a subagent, Option+arrows only move text and never switch
+- ↑ takes back the user's own queued message, never a subagent's report waiting behind a tool
