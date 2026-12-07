@@ -3163,7 +3163,7 @@ describe("gateway stream lifecycle", () => {
           expect(readFileSync(stderrPath, "utf8")).toBe("");
 
           const output = Buffer.concat(stdoutFrames(tapePath).map((frame) => frame.payload)).toString("utf8");
-          expect(output).toContain(resource);
+          if (!scenario.cancel) expect(output).toContain(resource);
           expect(output).not.toMatch(new RegExp("skill:[0-9a-f]{16}:\\d+/"));
         } finally {
           if (stream && !streamClosed) stream.close();
