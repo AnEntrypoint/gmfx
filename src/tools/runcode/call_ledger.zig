@@ -244,11 +244,45 @@ fn compactArgs(alloc: std.mem.Allocator, arena: std.mem.Allocator, args_json: []
 fn firstLine(arena: std.mem.Allocator, text: []const u8, limit: usize) !?[]const u8 {
     var lines = std.mem.splitScalar(u8, text, '\n');
     while (lines.next()) |line| {
-        const trimmed = std.mem.trim(u8, line, " \t\r");
+        const visible = try stripTerminalControls(arena, line);
+        const trimmed = std.mem.trim(u8, visible, " \t\r");
         if (trimmed.len == 0) continue;
         return try arena.dupe(u8, text_utils.utf8PrefixByBytes(trimmed, limit));
     }
     return null;
+}
+
+fn stripTerminalControls(arena: std.mem.Allocator, text: []const u8) ![]const u8 {
+    var out: std.ArrayList(u8) = .empty;
+    var i: usize = 0;
+    while (i < text.len) {
+        const byte = text[i];
+        if (byte == 0x1b) {
+            i += 1;
+            if (i >= text.len) break;
+            switch (text[i]) {
+                '[' => {
+                    i += 1;
+                    while (i < text.len and (text[i] < 0x40 or text[i] > 0x7e)) i += 1;
+                    i += 1;
+                },
+                ']' => {
+                    i += 1;
+                    while (i < text.len and text[i] != 0x07 and text[i] != 0x1b) i += 1;
+                    i += if (i < text.len and text[i] == 0x1b) 2 else 1;
+                },
+                else => i += 1,
+            }
+            continue;
+        }
+        if (byte == '\t') {
+            try out.append(arena, ' ');
+        } else if (byte >= 0x20 and byte != 0x7f) {
+            try out.append(arena, byte);
+        }
+        i += 1;
+    }
+    return out.items;
 }
 
 fn failureLine(alloc: std.mem.Allocator, arena: std.mem.Allocator, verb: []const u8, message: []const u8) !?[]const u8 {
@@ -343,6 +377,17 @@ test "a run_shell reply summarises as its exit code and first output line" {
     try std.testing.expectEqualStrings(
         "exit 3",
         (try resultSummary(alloc, arena, "run_shell", "{\"state\":\"completed\",\"exit_code\":3,\"output_delta\":\"\"}")).?,
+    );
+}
+
+test "a run_shell summary shows the text of a colored line, not its escape sequences" {
+    const alloc = std.testing.allocator;
+    var scratch = std.heap.ArenaAllocator.init(alloc);
+    defer scratch.deinit();
+    const arena = scratch.allocator();
+    try std.testing.expectEqualStrings(
+        "exit 0 · ANSI_RED_TOKEN",
+        (try resultSummary(alloc, arena, "run_shell", "{\"state\":\"completed\",\"exit_code\":0,\"output_delta\":\"\\u001b[31mANSI_RED_TOKEN\\u001b[0m\\n\"}")).?,
     );
 }
 
