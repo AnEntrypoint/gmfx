@@ -31,5 +31,71 @@ These gaps in tests/e2e/gateway-stream-lifecycle.test.ts are diagnosed but not f
 | `tui-resume.test.ts` (queue item 11, 17 of 88 failing at 31ca41077: 71 pass / 17 fail) | Pane assertions fail on screen content, not on resume: `not.toContain("\x1b[31m")` (`tests/e2e/tui-resume.test.ts:1214`), `not.toContain("<path>")` (:3837), `not.toContain("tool-workspace")` (:5752). The captured pane starts with `! recording: visual terminal capture: /tmp/…/command-output-terminal-safety.fxtape` and the pane shows the temporary workspace path. The queue's stderr cause (`[context] skill descriptions shortened: 32`) does not appear in this run (0 matches). | Run `bun test tests/e2e/tui-resume.test.ts` and read each pane. Decide whether the recording notice and absolute temp paths belong in the captured pane (then the assertions must exclude them), or are a leak (then the notice must be off in these tests). The same recording line also appears in failing tui-host-switch panes. |
 | `queue item 13: vision_unavailable on the parallel vision path` | `src/core/agent/runtime/parallel_execution.zig` never names vision (grep finds no `vision`, no failure code); the code is set in `src/core/agent/runtime/vision_executor.zig:213`, defined in `vision_contracts.zig:86`. `ToolExecutionResult` (`tool_contracts.zig:86`) carries only `failure_kind: ToolFailureKind`, so the specific code cannot pass through the parallel result. | Grep of the repo at eb1528702. The vision failure reaches the parallel path only as a generic failure kind. | Add a vision code field to the parallel result (or map `vision_unavailable` to a distinct `ToolFailureKind`), then witness a parallel vision call reporting the code. |
 | `queue item 14: parity suite (859 cases) on the edge engine` | No runner exists in the repo: grep for `parity` in `scripts`, `tests`, `tools` and `docs` finds no suite, and `specs/edge-js.md` does not mention one. The result directory `/workspace/tmp/fx/fx-pedge-43302a0e` does not exist. | `ls /workspace/tmp/fx/fx-pedge-43302a0e` → no such file; grep results above. | Find or write the 859-case parity runner for the edge engine, run it, and commit its result file. |
-| `queue item 17: deferred child_process gaps` | `src/core/runcode/host_verbs.zig:1156–1172` keeps fd 1 across exec only for `stdout_mode == .inherit` (`keepFdAcrossExec(1)`); `ignore` on stdout therefore gives fd 1 a socket, and no stdio entry is wired to fd 3. `worker_threads.Worker` has no runtime. | Read of `host_verbs.zig` `proc_spawn` path (stdio modes) and `fx_runtime.js:2695–2734`. | Change the host spawn to dup `/dev/null` for `ignore` and pass fd 3 bytes through; add a runtime for `worker_threads.Worker`. Each is a host change, not a JavaScript change. |
+| `queue item 17: deferred child_process gaps` (measured: native/edgejs/freddie-repro/spawn-stdio-ignore/witness.sh reports the child fd 1 as `pipe:[…]` with stdout `ignore`, where Node gives /dev/null) | `src/core/runcode/host_verbs.zig:1156–1172` keeps fd 1 across exec only for `stdout_mode == .inherit` (`keepFdAcrossExec(1)`); `ignore` on stdout therefore gives fd 1 a socket, and no stdio entry is wired to fd 3. `worker_threads.Worker` has no runtime. | Read of `host_verbs.zig` `proc_spawn` path (stdio modes) and `fx_runtime.js:2695–2734`. | Change the host spawn to dup `/dev/null` for `ignore` and pass fd 3 bytes through; add a runtime for `worker_threads.Worker`. Each is a host change, not a JavaScript change. |
 | `queue item 12: gateway-stream-lifecycle reds (61 of 267 failing at 800df25f3: 206 pass)` | 21 of the failing runs print the sandbox proxy refusal `HTTP 403: Connection blocked by network allowlist` on loopback fake-gateway connections (the same mechanism as the tui-host-switch row above). The other 40 are assertion mismatches (`expect(received).toBe/toHaveLength/toContain/toMatchObject`), not yet diagnosed one by one. The skill-transcript, `stream already used` and canonical MCP adapter names from the queue are among the failing names. | `bun test tests/e2e/gateway-stream-lifecycle.test.ts` at 800df25f3; full failing list in the run output (61 `(fail)` lines); 21 `Connection blocked by network allowlist` lines in the same output. | Fix the proxy routing for loopback first (it accounts for 21), then diagnose the 40 assertion mismatches one by one from their pane or response captures. |
+
+### Gateway-stream-lifecycle failing names at 800df25f3 (61 of 267; 206 pass)
+
+Source: `bun test tests/e2e/gateway-stream-lifecycle.test.ts`, run log of that commit. Each name below is one failing test; 21 of the runs also print the proxy 403 (see the row above), the rest are assertion mismatches.
+
+- TUI gateway stream lifecycle > Fast failure recovery preserves exact model identity through autonomous retries
+- TUI gateway stream lifecycle > Fast route failure automatically falls back without changing transcript history
+- TUI gateway stream lifecycle > a failed model catalog retries in the background without stalling prompts
+- TUI gateway stream lifecycle > a prompt's request waits for the retry of a model catalog that failed to load
+- TUI gateway stream lifecycle > a reply whose limit ran out before a cut-off tool call is resent and the turn finishes
+- TUI gateway stream lifecycle > a report that joins a running turn shows as its subagent row, is saved with the turn, and resumes the same
+- TUI gateway stream lifecycle > autonomous retry settles a streamed tool start and permits a later prompt
+- TUI gateway stream lifecycle > cancelled buffered assistant tail stays before steering and the next answer
+- TUI gateway stream lifecycle > canonical interleaved tool streams preserve ordering and lifecycle identity
+- TUI gateway stream lifecycle > full-window output limit is bounded in the agent request
+- TUI gateway stream lifecycle > instruction refresh resumes the command without a failed compact summary
+- TUI gateway stream lifecycle > interactive launch flags override model effort and fast mode
+- TUI gateway stream lifecycle > multiline steering survives retained history recovery after tool completion
+- TUI gateway stream lifecycle > parallel saved-output reads name the command they read
+- TUI gateway stream lifecycle > parallel sibling subagents report independently
+- TUI gateway stream lifecycle > persistent subagent accepts the next message after a stop
+- TUI gateway stream lifecycle > rich steering interrupts tool-free generation without queue UI
+- TUI gateway stream lifecycle > rich steering waits for the running tool and hands off without queue UI
+- TUI gateway stream lifecycle > steering taller than the viewport keeps earlier rows in scrollback
+- TUI gateway stream lifecycle > steering waits across streamed tool handoff before authoritative start
+- TUI gateway stream lifecycle > subagent rows show task previews and named replies through resume
+- TUI gateway stream lifecycle > the transcript names the connection failure once when the model catalog cannot connect
+- TUI gateway stream lifecycle > visible assistant prefix precedes immediate steering in scrollback
+- a resume of a named background subagent is refused while it works and starts its next turn once it has ended, late
+- an idle Claude session pings its exact last request until the cap, and the next prompt saves their usage
+- request recovery across statuses and garbled streams > a configured chat-completions provider resends after a chunk that is not JSON
+- request recovery across statuses and garbled streams > a configured chat-completions provider retries a 529
+- request recovery across statuses and garbled streams > a configured chat-completions provider that cuts every stream ends the run with the error after six requests
+- request recovery across statuses and garbled streams > a configured chat-completions provider that cuts its stream once is asked again and the turn finishes
+- request recovery across statuses and garbled streams > a configured chat-completions provider that ends with
+- request recovery across statuses and garbled streams > fx ask uses the model catalog's limits when the catalog answers at once
+- request recovery across statuses and garbled streams > fx ask uses the model catalog's limits when the catalog answers slowly after it connects
+- the user talks to the parent while its background subagent works, and quitting cancels the subagent's turn and holds its report
+- a 100-round tool turn names the catalog connection failure once when the model catalog cannot connect
+- a reply that spent its limit before a cut-off tool call is resent at low effort without running the call
+- a resent reply cut off again ends the turn without running either call
+- a subagent message returns at once, and its report starts the ask's next turn
+- an empty reply cut short at the catalog's own limit is asked again once at low effort
+- an empty reply cut short at the catalog's own limit is not asked again when that would repeat the request
+- an empty reply cut short by the provider's default limit is asked again with a limit
+- an empty reply that stops for another reason gives way to a subagent's report, with no Done.
+- an empty reply's retry limit stays inside the model's known context window
+- ask --config overrides the settings files and yields to dedicated flags
+- ask applies --model, --effort, and --fast overrides to the gateway request
+- ask flag overrides win over resumed session preferences without persisting
+- ask with fast mode names the connection failure once when the model catalog cannot connect
+- cancelled tool history survives automatic compaction and restart
+- cancelled tool history survives manual compaction and restart
+- default fx ask recovers after an immediate peer reset
+- default fx ask resends without a warning when the gateway closed a pooled connection
+- default fx ask starts fresh network pacing after explicitly timed provider retries
+- explicit skill context survives cancellation and a fresh turn
+- held skill resource label: $skill attachment, cancel
+- issue applies the agent-run flags to the gateway request
+- manual context compaction cancellation leaves no checkpoint and accepts a follow-up
+- oversized result retrieval survives empty automatic summary recovery and restart
+- oversized result retrieval survives empty manual summary recovery and restart
+- reasoning replay survives automatic and manual compaction and cold resume
+- saved SIGINT retains cancelled shell output for resume without re-execution
+- saved ask resume continues one chat-created persistent child
+- sibling subagents start before either terminal result is awaited
