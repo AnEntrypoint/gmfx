@@ -99,3 +99,7 @@ Source: `bun test tests/e2e/gateway-stream-lifecycle.test.ts`, run log of that c
 - saved SIGINT retains cancelled shell output for resume without re-execution
 - saved ask resume continues one chat-created persistent child
 - sibling subagents start before either terminal result is awaited
+
+### Release 47786491283 (3aaef25f0): every red leg is recorded
+
+Failed legs: Linux x86_64 and arm64 PGSO candidate (5 each), Train training-03 (5), training-01 (1), training-08 (5), training-20 (5), training-09 (3). The 19 distinct failing names are all listed in the rows above (the three Vision names under their full names). Logs: gh run view --log-failed for each job id (146528571091, 146528571126, 146542153198, 146542153284, 146542153312, 146542153346, 146542153388).
