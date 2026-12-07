@@ -12478,6 +12478,7 @@ fn processQueuedPromptLoop(
                 tool_call,
                 execution,
             );
+            try terminal_validation_retry.observe(arena, tool_call, execution.model_output);
             try runtime_tool_presentation.finishExecutedToolStatus(
                 deps,
                 call_allocator,

@@ -206,20 +206,33 @@ pub const TerminalValidationRetryState = struct {
         call: ToolCall,
         model_output: []const u8,
     ) Allocator.Error!void {
-        if (!std.mem.eql(u8, call.name, "Bash")) return;
-        const refused_arguments = tool_result_errors.isBashArgumentRefusal(model_output) or
-            try tool_result_errors.inspectTerminalActionFieldCorrection(alloc, model_output) != null;
+        const is_run_code = std.mem.eql(u8, call.name, "run_code");
+        if (!std.mem.eql(u8, call.name, "Bash") and !is_run_code) return;
+        const refused_arguments = if (is_run_code)
+            std.mem.indexOf(u8, model_output, tool_result_errors.bash_unknown_argument_prefix) != null
+        else
+            tool_result_errors.isBashArgumentRefusal(model_output) or
+                try tool_result_errors.inspectTerminalActionFieldCorrection(alloc, model_output) != null;
         if (!refused_arguments) return;
 
         var digest: TerminalValidationDigest = undefined;
-        std.crypto.hash.sha2.Sha256.hash(model_output, &digest, .{});
+        const digest_input = if (is_run_code) refusalSentence(model_output) else model_output;
+        std.crypto.hash.sha2.Sha256.hash(digest_input, &digest, .{});
         const decision = terminalValidationDigestDecision(
             self.previous.items,
             self.current.items,
             digest,
         );
         if (decision.append_current) try self.current.append(alloc, digest);
+        if (decision.repeated) debug_trace.logf("tool", "event=terminal_validation_retry repeated=true call_id={s}", .{call.id});
         self.stop_after_batch = self.stop_after_batch or decision.repeated;
+    }
+
+    fn refusalSentence(model_output: []const u8) []const u8 {
+        const start = std.mem.indexOf(u8, model_output, tool_result_errors.bash_unknown_argument_prefix) orelse return model_output;
+        const rest = model_output[start..];
+        const end = std.mem.indexOfAny(u8, rest, ";\\") orelse rest.len;
+        return rest[0..end];
     }
 
     pub fn finishBatch(self: *TerminalValidationRetryState) bool {

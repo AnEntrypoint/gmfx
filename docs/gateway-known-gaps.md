@@ -182,3 +182,8 @@ Cause: the repeated-invalid-Bash test is the known gap above (its calls are run_
 - Decision: the rejected run_code output stays in resumed history, as the product returns it. Building a resume drop would be new run_code behaviour, and the product already keeps the output.
 - The three tests now assert that: the rejection check asserts the run_code result (`ok:false`, `calls` with `verb:"vision"`, the `UnauthorizedImageId` error); the resumed request contains the run_code call id and the rejection text; the replay signature is present for the non-plain shapes; the mixed shape keeps two tool calls and two tool results (the rejected run_code call and the retained read). The progress-line assertion is removed (approved earlier).
 - Witness: gate `fx-vision3-49f4e3534-keep4`, 3 pass / 0 fail.
+
+### tui-host-switch after the observer fix (queue item 10 closed)
+
+- Gate `fx-hs-i10d-a56a7481e-i10d`: 27 pass / 0 fail (was 26 / 1 before this change, and 23 / 4 at 35e47b4e3). The repeated-invalid-Bash test passes: its executed run_code result (`Bash does not take argument \"tty\"; …`) is now observed at the per-call site, the digest is keyed on the refusal sentence, and `terminal_validation_retry` is written when the repeat fires.
+- The four rows above are closed by this change.
