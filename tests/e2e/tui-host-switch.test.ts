@@ -217,6 +217,8 @@ async function withFx(
         VERCEL_OIDC_TOKEN: undefined,
         FX_GATEWAY_BASE_URL: gateway.baseUrl,
         FX_GATEWAY_CHAT_URL: gateway.chatUrl,
+        FX_TEST_GATEWAY_CHAT_URL: gateway.chatUrl,
+        FX_TEST_GATEWAY_MODELS_URL: `${gateway.baseUrl}/coding-agent/v1/models`,
         FX_MODEL: FAKE_GATEWAY_MODEL,
         FX_PERMISSION_MODE: "auto",
         FX_AUTO_UPGRADE: "0",
