@@ -252,11 +252,27 @@ fn firstLine(arena: std.mem.Allocator, text: []const u8, limit: usize) !?[]const
     return null;
 }
 
+fn projectedControl(text: []const u8, index: usize) ?usize {
+    if (index + 4 > text.len or text[index] != '\\' or text[index + 1] != 'x') return null;
+    _ = std.fmt.parseInt(u8, text[index + 2 .. index + 4], 16) catch return null;
+    return 4;
+}
+
 fn stripTerminalControls(arena: std.mem.Allocator, text: []const u8) ![]const u8 {
     var out: std.ArrayList(u8) = .empty;
     var i: usize = 0;
     while (i < text.len) {
         const byte = text[i];
+        if (projectedControl(text, i)) |width| {
+            const value = std.fmt.parseInt(u8, text[i + 2 .. i + 4], 16) catch 0;
+            i += width;
+            if (value == 0x1b and i < text.len and text[i] == '[') {
+                i += 1;
+                while (i < text.len and (text[i] < 0x40 or text[i] > 0x7e)) i += 1;
+                i += 1;
+            }
+            continue;
+        }
         if (byte == 0x1b) {
             i += 1;
             if (i >= text.len) break;
@@ -388,6 +404,17 @@ test "a run_shell summary shows the text of a colored line, not its escape seque
     try std.testing.expectEqualStrings(
         "exit 0 · ANSI_RED_TOKEN",
         (try resultSummary(alloc, arena, "run_shell", "{\"state\":\"completed\",\"exit_code\":0,\"output_delta\":\"\\u001b[31mANSI_RED_TOKEN\\u001b[0m\\n\"}")).?,
+    );
+}
+
+test "a run_shell summary drops the projected escape text of a colored line" {
+    const alloc = std.testing.allocator;
+    var scratch = std.heap.ArenaAllocator.init(alloc);
+    defer scratch.deinit();
+    const arena = scratch.allocator();
+    try std.testing.expectEqualStrings(
+        "exit 0 · ANSI_RED_TOKEN",
+        (try resultSummary(alloc, arena, "run_shell", "{\"state\":\"completed\",\"exit_code\":0,\"output_delta\":\"\\\\x1b[31mANSI_RED_TOKEN\\\\x1b[0m\"}")).?,
     );
 }
 
