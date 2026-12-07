@@ -138,3 +138,12 @@ Source: `bun test tests/e2e/tui-host-switch.test.ts` run log of d44201455. Cause
 - Cause found (trace, `fx-hs-f5`, the repeated-invalid-Bash test alone): the two invalid calls reach the product as `run_code` tool calls (`call_id=lane4_bad_1`, `lane4_bad_2`, `name=run_code`, `result_kind=error`, `model_output_bytes=651`), because the run_code-only surface wraps the test's `Bash` call in `gm.Bash`. `TerminalValidationRetryState.observe` (`src/core/agent/runtime/tool_admission.zig:209`) returns when `call.name != "Bash"`, so these run_code refusals are never counted and `terminal_validation_retry` is never written. Fix needed: count a run_code whose inner `gm.Bash` is refused as a Bash argument refusal (the run_code error output must be checked for `isBashArgumentRefusal`'s text), then witness the test again.
 
 - Attempt at f13db3713 (`fx-hs-f6b-f13db3713-f6b`, 23 pass / 4 fail, unchanged): `TerminalValidationRetryState.observe` now also counts `run_code` errors that contain `Bash does not take argument`, `Bash arguments must be a JSON object`, or `Interactive Shell fields require a saved session.`, and writes `event=terminal_validation_retry`. The test still fails in 1.8 s, so none of these strings is in the run_code error for the test's call. Next step: log `model_output` at the observer (temporarily, `FX_TRACE_SCOPES=tool`, `model_output` first 300 bytes) for the `lane4_bad_1` call, to read the exact text, then match that text. The source of the `tty` refusal is `src/tools/shell/shell.zig:631`.
+
+### tui-host-switch failing names at f13db3713 (gate fx-hs-f6b-f13db3713-f6b: 23 pass / 4 fail)
+
+Cause: the repeated-invalid-Bash test is the known gap above (its calls are run_code errors whose text the observer does not match yet). The other three are the pane and ordering gaps in the earlier list.
+
+- a subagent fx stops for repeated invalid Bash calls reports to main that it failed, and why
+- closing the middle row of the agent list keeps the highlight on the agent shown, and the first Delete warns at once
+- main's screen shows the subagent prompt asked first, whichever subagent started first
+- the agent list keeps working order, sorts idle responses newest first through resume, and preserves selection
