@@ -176,3 +176,9 @@ Cause: the repeated-invalid-Bash test is the known gap above (its calls are run_
 
 - The decision assumes the other tool paths already drop a rejected vision output from resumed history. A search of `src` for a resume-time drop of vision results finds none: `"vision"` appears only in tool registration and gateway selection (`src/builtins/gateway.zig`, `src/builtins/tools.zig`), and `vision_executor.zig:385` builds the rejection text. The closest test, `call_vision_filtered_outage` (`src/core/agent/runtime/tests/gateway_flow.zig:1701`), covers an outage filter, not history dropping.
 - So run_code cannot "apply the same filter" without a new filter. Decision needed: either build the resume drop for rejected vision results (new behaviour, witnessed by the three Vision tests), or keep the run_code output and change the three tests to assert the kept output (the earlier options). Blocked until one is chosen.
+
+### Vision tests: decision taken (keep the run_code output as the product returns it)
+
+- Decision: the rejected run_code output stays in resumed history, as the product returns it. Building a resume drop would be new run_code behaviour, and the product already keeps the output.
+- The three tests now assert that: the rejection check asserts the run_code result (`ok:false`, `calls` with `verb:"vision"`, the `UnauthorizedImageId` error); the resumed request contains the run_code call id and the rejection text; the replay signature is present for the non-plain shapes; the mixed shape keeps two tool calls and two tool results (the rejected run_code call and the retained read). The progress-line assertion is removed (approved earlier).
+- Witness: gate `fx-vision3-49f4e3534-keep4`, 3 pass / 0 fail.

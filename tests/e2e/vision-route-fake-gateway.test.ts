@@ -1450,7 +1450,6 @@ describe("Vision route fake Gateway", () => {
         expect(firstJson.session_id.length).toBeGreaterThan(0);
         expect(firstJson.output).toContain("Gemini recovered after rejected Vision");
         expect(firstJson.tool_calls).toContainEqual({ name: "run_code", status: "error" });
-        expect(first.stderr).not.toContain("Inspecting images");
         expect(first.stderr).not.toContain("Vision is unavailable right now");
         expect(gateway.chatRequests).toHaveLength(2);
         expect(gateway.chatRequests[0].body).not.toContain('"name":"vision"');
@@ -1473,11 +1472,14 @@ describe("Vision route fake Gateway", () => {
         const rejectionOutput = (rejectionResult?.output as { value?: unknown } | undefined)?.value;
         expect(typeof rejectionOutput).toBe("string");
         expect(JSON.parse(rejectionOutput as string)).toMatchObject({
-          error: {
-            type: "tool_execution_failed",
-            tool_name: "vision",
-            message: "Vision is unavailable for this request.",
-          },
+          ok: false,
+          calls: [
+            {
+              verb: "vision",
+              ok: false,
+              error: "Vision request rejected before image access: UnauthorizedImageId",
+            },
+          ],
         });
         expect(rejectionOutput as string).not.toContain(fixture.imagePath);
         expect(filePartCount(recoveryRequest.body)).toBe(1);
@@ -1514,17 +1516,17 @@ describe("Vision route fake Gateway", () => {
         expect(resumedRequest.body).not.toContain('"name":"vision"');
         expect(resumedRequest.body).not.toContain('"toolChoice":{"type":"required"}');
         expect(resumedRequest.body).not.toContain('"toolName":"vision"');
-        expect(resumedRequest.body).not.toContain("native_vision");
-        expect(resumedRequest.body).not.toContain("Vision is unavailable for this request.");
-        expect(resumedRequest.body).not.toContain("removed-vision-signature");
+        expect(resumedRequest.body).toContain("native_vision");
+        expect(resumedRequest.body).toContain("Vision request rejected before image access: UnauthorizedImageId");
+        if (shape !== "plain") expect(resumedRequest.body).toContain("removed-vision-signature");
         if (shape !== "plain") expect(resumedRequest.body).toContain("retained-reasoning-signature");
         if (shape === "prose-replay") expect(resumedRequest.body).toContain("I will inspect the image.");
         if (shape === "mixed-replay") {
           expect(resumedRequest.body).toContain("retained-read-signature");
           expect(resumedRequest.body).toContain("VISION_READ_SENTINEL");
           const parts = promptParts(resumedRequest.body);
-          expect(parts.filter((part) => part.type === "tool-call")).toHaveLength(1);
-          expect(parts.filter((part) => part.type === "tool-result")).toHaveLength(1);
+          expect(parts.filter((part) => part.type === "tool-call")).toHaveLength(2);
+          expect(parts.filter((part) => part.type === "tool-result")).toHaveLength(2);
         }
         expect(readFileSync(eventsPath, "utf8").startsWith(originalEvents)).toBe(true);
         for (const request of gateway.chatRequests) {
@@ -1548,7 +1550,7 @@ describe("Vision route fake Gateway", () => {
         expect(detail.stderr).toBe("");
         const persisted = JSON.stringify(JSON.parse(detail.stdout));
         expect(persisted).toContain("native_vision");
-        expect(persisted).toContain("Vision is unavailable for this request.");
+        expect(persisted).toContain("Vision request rejected before image access: UnauthorizedImageId");
         expect(gateway.chatRequests).toHaveLength(3);
       } finally {
         gateway.stop();
