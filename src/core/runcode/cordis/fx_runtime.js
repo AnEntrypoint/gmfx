@@ -2490,7 +2490,7 @@ const runCommand = (file, argv, options) => {
   const reply = host('run_command', {
     file: String(file),
     args: argv.map(String),
-    cwd: options.cwd ?? null,
+    cwd: options.cwd ? String(options.cwd) : null,
     env: options.env === undefined ? undefined : envRecord(options.env),
     input_base64: options.input === undefined ? null : encodeBase64(toBytes(options.input)),
     timeout_ms: options.timeout ?? null,
@@ -2728,7 +2728,7 @@ const spawnStreams = (file, args = [], options = {}) => {
   request.stdin_mode = stdioMode(stdioModes[0])
   request.stdout_mode = stdioMode(stdioModes[1])
   request.stderr_mode = stdioMode(stdioModes[2])
-  if (options.cwd !== undefined) request.cwd = String(options.cwd)
+  if (options.cwd) request.cwd = String(options.cwd)
   if (options.env !== undefined) request.env_json = JSON.stringify(envRecord(options.env))
   const reply = globalThis.gm.proc_spawn(request)
   const child = new ChildProcess(file, args, options)
