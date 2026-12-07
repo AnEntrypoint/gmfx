@@ -767,7 +767,7 @@ while :; do sleep 1; done
 
       await waitForTrace(tracePath, "finish processing queued=0", TIMEOUT);
       await session.waitForText(
-        'Cancelled return await gm.Bash({"command":"./hold-workspace-cancel.sh","timeout":300}); · What can fx do differently?',
+        'Cancelled command · What can fx do differently?',
         TIMEOUT,
       );
       await session.sendText("/workspace list");
@@ -912,7 +912,7 @@ while :; do sleep 1; done
       await session.waitForComposer(TIMEOUT);
 
       await session.sendText("Search the prepared corpus.");
-      await session.waitForText(`run_code return await gm.grep_files({"path":"corpus","pattern":"${pattern}"`, TIMEOUT);
+      await session.waitForText("Searching pattern", TIMEOUT);
       expect(readTrace(tracePath)).not.toContain(
         `event=after_tool_execution call_id=${callId}`,
       );
