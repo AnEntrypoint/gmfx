@@ -200,3 +200,9 @@ Cause: the repeated-invalid-Bash test is the known gap above (its calls are run_
 - The parallel result copy (`src/core/agent/runtime/parallel_execution.zig`, `duplicateParallelToolResult`) already carries `system_notice`, `interactive_notice`, `status_detail`, `failure_kind` and the model output, so the unavailable notice survives the parallel path.
 - The existing test `parallel run cleans up every allocation failure` asserts `interactive_notice` after the copy.
 - Witness: gate `fx-unit-470510e6c-i13`, `zig build test` exit 0.
+
+### Item 12: gateway-stream-lifecycle baseline (tree 38842105b)
+
+- Gate `fx-gsl-38842105b-i12`: 256 pass / 11 fail of 267 across the two files the pattern matched (`gateway-stream-lifecycle.test.ts` and `tui-gateway-stream-lifecycle.test.ts`). The older count of 61 is not current.
+- Failing names: held skill resource label (cancel); shell request correction stops repeated failures; saved SIGINT retains cancelled shell output; oversized result retrieval (empty automatic and manual summary recovery); cancelled tool history survives automatic compaction; TUI autonomous retry settles a streamed tool start; canonical interleaved tool streams; parallel saved-output reads; instruction refresh without a failed compact summary; subagent rows through resume.
+- First cause (held skill resource label, cancel): `gateway-stream-lifecycle.test.ts:3166` expects the recorded tape to contain `references/contract-design.md`, while lines 3160–3161 expect the cancelled resource not to show in scrollback. The expectations conflict on whether a cancelled held resource is recorded. Needs an owner decision before a product change.
