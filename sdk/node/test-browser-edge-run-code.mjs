@@ -50,7 +50,7 @@ const edge = {
     const request = JSON.parse(requestJson);
     const dir = await mkdtemp(join(tmpdir(), "fx-proof-edge-"));
     const file = join(dir, "body.js");
-    await writeFile(file, "(async () => { const result = await (" + request.source + ")(undefined, undefined, undefined); console.log('__PROOF_VALUE__' + JSON.stringify(result === undefined ? null : result)); })().catch((e) => { console.log('__PROOF_ERROR__' + String(e && e.message)); });\n");
+    await writeFile(file, "(async () => { const result = await (" + request.source + ")(gm, require, undefined); console.log('__PROOF_VALUE__' + JSON.stringify(result === undefined ? null : result)); })().catch((e) => { console.log('__PROOF_ERROR__' + String(e && e.message)); });\n");
     const { stdout } = await execFileAsync(nativeFx, ["run-code", "--file", file, "--permission-mode", "yolo"], {
       env: { PATH: process.env.PATH, HOME: dir },
     });
@@ -84,7 +84,8 @@ function assertRunCodeValue(body, label) {
   assert.ok(/value\\*":2/.test(result), label + ": run_code returned value 2: " + result);
 }
 
-const coreGateway = gateway([toolCall("core-1", "return 1+1;"), text("done")]);
+const verbCommand = "printf gm-%s verb-ok";
+const coreGateway = gateway([toolCall("core-1", `return await gm.run_shell({ command: "${verbCommand}" });`), text("done")]);
 const core = await createFxEngine({
   backend: "wasm",
   wasm: await readFile(coreWasm),
@@ -97,7 +98,9 @@ const turn = core.prompt("compute with run_code");
 for await (const event of turn) void event;
 assert.equal((await turn.result).stopReason, "end_turn");
 assert.equal(coreGateway.state.chatBodies.length, 2);
-assertRunCodeValue(coreGateway.state.chatBodies[1], "core");
+const coreToolResult = coreGateway.state.chatBodies[1];
+assert.ok(coreToolResult.includes("gm-verb-ok") && !coreGateway.state.chatBodies[0].includes("gm-verb-ok"), "core: a gm.run_shell verb ran inside run_code and its output reached the model");
+console.log("VERB_OUTPUT_IN_TOOL_RESULT", JSON.stringify(coreToolResult.slice(coreToolResult.indexOf("output_delta"), coreToolResult.indexOf("output_delta") + 40)));
 assert.deepEqual(toolNames(coreGateway.state.chatBodies[0]), ["run_code"], "core: the provider request lists one tool, run_code");
 console.log("PROOF_CORE_RUN_CODE_OK");
 await core.close();
