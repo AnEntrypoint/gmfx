@@ -187,3 +187,10 @@ Cause: the repeated-invalid-Bash test is the known gap above (its calls are run_
 
 - Gate `fx-hs-i10d-a56a7481e-i10d`: 27 pass / 0 fail (was 26 / 1 before this change, and 23 / 4 at 35e47b4e3). The repeated-invalid-Bash test passes: its executed run_code result (`Bash does not take argument \"tty\"; …`) is now observed at the per-call site, the digest is keyed on the refusal sentence, and `terminal_validation_retry` is written when the repeat fires.
 - The four rows above are closed by this change.
+
+### tui-resume after the escape-stripping summary fix (item 11, partly closed)
+
+- Baseline before the fix: tree 561c56bb9, `resume-i11.log`: 69 pass / 19 fail of 88.
+- Tree f14a4ae52 (the summary fix in `src/tools/runcode/call_ledger.zig`, committed with a unit test): `resume-i11b.log`, 70 pass / 18 fail of 88. The gate label in that run was malformed (the tree variable was empty), so this entry names the tree by its commit.
+- The first failure still asserts no `\x1b[31m` text in the compact row (`tui-resume.test.ts:1214`). The row still shows `\x1b…` text, so some stage before `call_ledger` turns ESC into literal text. The lead is the output path, not the summary line: `src/core/tooling/command_output_content.zig` (decoder emits `\x` text for control bytes).
+- Open: 18 failures, listed in `resume-i11b.log`.
