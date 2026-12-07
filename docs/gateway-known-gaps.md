@@ -125,3 +125,10 @@ Source: `bun test tests/e2e/tui-host-switch.test.ts` run log of d44201455. Cause
 - with a draft, down stays in the composer, Ctrl+X opens the list, and the draft stays where it was typed
 - with a subagent, Option+arrows only move text and never switch
 - ↑ takes back the user's own queued message, never a subagent's report waiting behind a tool
+
+### tui-host-switch after the proxy fix (35e47b4e3): 23 pass / 4 fail (gate: fx-hs-proxyfix-cf5bd52dc)
+
+- `TUI agent switching > main's screen shows the subagent prompt asked first, whichever subagent started first`: the pane shows `agent-main-second-1 needs approval · agent-main-first-1 ↓` while the test expects the first-asked prompt. Product ordering question.
+- `TUI agent switching > the agent list keeps working order, sorts idle responses newest first through resume, and preserves selection`: timeout on the agent-list pane (`agent-order-review-1 · new session · coder · working`).
+- `TUI agent switching > closing the middle row of the agent list keeps the highlight on the agent shown, and the first Delete warns at once`: not diagnosed.
+- `TUI agent switching > a subagent fx stops for repeated invalid Bash calls reports to main that it failed, and why`: `expect(received).toBe(expected)`, not diagnosed.
