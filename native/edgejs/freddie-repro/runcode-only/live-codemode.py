@@ -59,6 +59,9 @@ def main():
         "FX_DISABLE_KEYCHAIN": "1",
         "FX_E2E_DISABLE_DOTENV": "1",
     }
+    for name in ("HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy", "ALL_PROXY", "all_proxy"):
+        if name in os.environ:
+            env[name] = os.environ[name]
     out_path = os.path.join(root, "ask.out")
     with open(out_path, "wb") as out:
         completed = subprocess.run([binary, "ask", "--json", prompt], env=env, stdout=out, stderr=subprocess.STDOUT, timeout=300, check=False)
