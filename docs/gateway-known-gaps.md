@@ -194,3 +194,9 @@ Cause: the repeated-invalid-Bash test is the known gap above (its calls are run_
 - Tree f14a4ae52 (the summary fix in `src/tools/runcode/call_ledger.zig`, committed with a unit test): `resume-i11b.log`, 70 pass / 18 fail of 88. The gate label in that run was malformed (the tree variable was empty), so this entry names the tree by its commit.
 - The first failure still asserts no `\x1b[31m` text in the compact row (`tui-resume.test.ts:1214`). The row still shows `\x1b…` text, so some stage before `call_ledger` turns ESC into literal text. The lead is the output path, not the summary line: `src/core/tooling/command_output_content.zig` (decoder emits `\x` text for control bytes).
 - Open: 18 failures, listed in `resume-i11b.log`.
+
+### Item 13: vision_unavailable on the parallel path (closed without a product change)
+
+- The parallel result copy (`src/core/agent/runtime/parallel_execution.zig`, `duplicateParallelToolResult`) already carries `system_notice`, `interactive_notice`, `status_detail`, `failure_kind` and the model output, so the unavailable notice survives the parallel path.
+- The existing test `parallel run cleans up every allocation failure` asserts `interactive_notice` after the copy.
+- Witness: gate `fx-unit-470510e6c-i13`, `zig build test` exit 0.
