@@ -36,7 +36,7 @@ async function moveAgent(session: TmuxSession, rows: number) {
 }
 
 async function waitForReportAnswered(session: TmuxSession, reply: string, ms = 30_000) {
-  const reported = "agent-main-sub completed";
+  const reported = "agent-main-sub-1 completed";
   return session.waitForPane((pane) => pane.includes(reported) && pane.lastIndexOf(reply) > pane.indexOf(reported), ms);
 }
 
@@ -270,7 +270,7 @@ describe.skipIf(!tmuxAvailable())("TUI agent switching", () => {
 
         await moveAgent(session, 1);
         const subagent = await session.waitForPane((pane) =>
-          pane.includes("SWITCH_CHILD_ANSWER") && pane.includes("agent-main-sub \u00b7 "), 15_000);
+          pane.includes("SWITCH_CHILD_ANSWER") && pane.includes("agent-main-sub-1 \u00b7 "), 15_000);
         expect(subagent).toContain("SWITCH_TASK look for nothing");
 
         expect(subagent).toContain("Run /help for commands");
@@ -296,9 +296,9 @@ describe.skipIf(!tmuxAvailable())("TUI agent switching", () => {
         expect(main).toContain("SWITCH_USER");
         expect(main).not.toContain("SWITCH_CHILD_REPLY");
 
-        expect(main).not.toMatch(/^agent-main-sub \u00b7 /m);
+        expect(main).not.toMatch(/^agent-main-sub-1 \u00b7 /m);
 
-        expect(main).toContain("agent-main-sub completed");
+        expect(main).toContain("agent-main-sub-1 completed");
       });
 
 
@@ -309,7 +309,7 @@ describe.skipIf(!tmuxAvailable())("TUI agent switching", () => {
       expect(mainBodies.filter((body) => body.includes("SWITCH_CHILD_ANSWER"))).toHaveLength(1);
       expect(bodies.some((body) => !isMainRequest(body) && latestUserText(body).includes("SWITCH_TYPED"))).toBe(true);
       for (const body of bodies.filter((body) => !isMainRequest(body))) {
-        expect(body).toContain('You are the subagent \\"agent-main-sub\\", started by \\"main\\"');
+        expect(body).toContain('You are the subagent \\"agent-main-sub-1\\", started by \\"main\\"');
       }
     },
     TIMEOUT,
@@ -343,7 +343,7 @@ describe.skipIf(!tmuxAvailable())("TUI agent switching", () => {
 
 
         await moveAgent(session, 1);
-        const child = await session.waitForPane((pane) => pane.includes("agent-main-sub \u00b7 "), 15_000);
+        const child = await session.waitForPane((pane) => pane.includes("agent-main-sub-1 \u00b7 "), 15_000);
         expect(child).not.toContain("SWITCH_MAIN_DRAFT");
         expect(child).not.toContain("Image 1");
         await session.sendLiteralText("SWITCH_CHILD_DRAFT");
@@ -387,7 +387,7 @@ describe.skipIf(!tmuxAvailable())("TUI agent switching", () => {
         await waitForReportAnswered(session, "SWITCH_MAIN_FINAL");
         await session.waitForComposer(15_000);
         await moveAgent(session, 1);
-        await session.waitForPane((pane) => pane.includes("agent-main-sub \u00b7 "), 15_000);
+        await session.waitForPane((pane) => pane.includes("agent-main-sub-1 \u00b7 "), 15_000);
 
 
         await session.sendText("/quit");
@@ -425,7 +425,7 @@ describe.skipIf(!tmuxAvailable())("TUI agent switching", () => {
         expect(childCalls).toBe(1);
 
         await moveAgent(session, -1);
-        await session.waitForPane((pane) => pane.includes("SWITCH_STOP_TASK") && pane.includes("agent-main-sub \u2193"), 15_000);
+        await session.waitForPane((pane) => pane.includes("SWITCH_STOP_TASK") && pane.includes("agent-main-sub-1 \u2193"), 15_000);
         await session.sendKeys("Escape");
         await session.waitForText("esc again to interrupt", 10_000);
         await session.sendKeys("Escape");
@@ -673,7 +673,7 @@ describe.skipIf(!tmuxAvailable())("TUI agent switching", () => {
         return text("main_done", "SWITCH_MAIN_DONE");
       }, async (session, { workspace }) => {
         await session.sendText("SWITCH_USER");
-        await session.waitForText("Subagent agent-main-sub needs permission", 30_000);
+        await session.waitForText("Subagent agent-main-sub-1 needs permission", 30_000);
 
 
 
@@ -681,17 +681,17 @@ describe.skipIf(!tmuxAvailable())("TUI agent switching", () => {
         const over = await session.waitForText(LIST_HINT, 10_000);
         expect(over).not.toContain("Apply this change?");
 
-        expect(over).toMatch(/agent-main-sub · [^\n]* · writer · /);
+        expect(over).toMatch(/agent-main-sub-1 · [^\n]* · writer · /);
         await session.sendKeys("1");
         await session.sendKeys("Escape");
         const back = await session.waitForPane((pane) => !pane.includes(LIST_HINT) && pane.includes("Apply this change?"), 10_000);
-        expect(back).toContain("Subagent agent-main-sub needs permission");
+        expect(back).toContain("Subagent agent-main-sub-1 needs permission");
         expect(existsSync(join(workspace, "switch-child.txt"))).toBe(false);
 
 
         await moveAgent(session, 1);
         await session.waitForPane((pane) =>
-          pane.includes("SWITCH_WRITE_TASK") && pane.includes("Subagent agent-main-sub needs permission"), 15_000);
+          pane.includes("SWITCH_WRITE_TASK") && pane.includes("Subagent agent-main-sub-1 needs permission"), 15_000);
         await session.sendKeys("1");
         await session.waitForText("SWITCH_WRITER_DONE", 30_000);
         expect(readFileSync(join(workspace, "switch-child.txt"), "utf8")).toBe("SWITCH_WROTE\n");
@@ -737,10 +737,10 @@ describe.skipIf(!tmuxAvailable())("TUI agent switching", () => {
         return text("main_done", "SWITCH_MAIN_DONE");
       }, async (session) => {
         await session.sendText("SWITCH_USER");
-        await session.waitForPane((pane) => pane.includes("SWITCH_QUESTION pick one") && pane.includes("agent-main-sub asks"), 30_000);
+        await session.waitForPane((pane) => pane.includes("SWITCH_QUESTION pick one") && pane.includes("agent-main-sub-1 asks"), 30_000);
         await session.sendKeys("1");
         await until("the subagent's request after the answer", () => answer !== "");
-        const main = await session.waitForPane((pane) => pane.includes("agent-main-sub completed") && !pane.includes("SWITCH_QUESTION"), 30_000);
+        const main = await session.waitForPane((pane) => pane.includes("agent-main-sub-1 completed") && !pane.includes("SWITCH_QUESTION"), 30_000);
         expect(main).toContain("SWITCH_MAIN_DONE");
         expect(answer).toContain("SWITCH_ALPHA");
 
@@ -792,7 +792,7 @@ describe.skipIf(!tmuxAvailable())("TUI agent switching", () => {
         first.release();
 
 
-        await session.waitForText("agent-main-sub completed", 30_000);
+        await session.waitForText("agent-main-sub-1 completed", 30_000);
         expect(readFileSync(join(workspace, "followed.txt"), "utf8")).toBe("FOLLOWED\n");
         expect(await session.captureFullScrollback()).not.toContain("needs permission");
 
@@ -903,7 +903,7 @@ describe.skipIf(!tmuxAvailable())("TUI agent switching", () => {
         const resumed = await launch(`--resume ${parent}`);
         await moveAgent(resumed, 1);
         const subagent = await resumed.waitForPane((pane) =>
-          pane.includes("SWITCH_SAVED_ANSWER") && pane.includes("agent-main-sub \u00b7 done"), 15_000);
+          pane.includes("SWITCH_SAVED_ANSWER") && pane.includes("agent-main-sub-1 \u00b7 done"), 15_000);
         expect(subagent).toContain("SWITCH_SAVED_TASK");
 
         expect(subagent).not.toContain("Run /help for commands");
@@ -952,7 +952,7 @@ describe.skipIf(!tmuxAvailable())("TUI agent switching", () => {
         await waitForReportAnswered(session, "SWITCH_MAIN_FINAL");
         await session.waitForComposer(15_000);
         await moveAgent(session, 1);
-        await session.waitForPane((pane) => pane.includes("agent-main-sub \u00b7 "), 15_000);
+        await session.waitForPane((pane) => pane.includes("agent-main-sub-1 \u00b7 "), 15_000);
         await session.sendText("/compact");
         const deadline = Date.now() + 30_000;
         while (holding("SWITCH_COMPACT_SUMMARY").length === 0 && Date.now() < deadline) await Bun.sleep(100);
@@ -974,7 +974,7 @@ describe.skipIf(!tmuxAvailable())("TUI agent switching", () => {
 
         const resumed = await launch(`--resume ${parents[0]}`);
         await moveAgent(resumed, -1);
-        await resumed.waitForPane((pane) => pane.includes("agent-main-sub \u00b7 "), 15_000);
+        await resumed.waitForPane((pane) => pane.includes("agent-main-sub-1 \u00b7 "), 15_000);
         await resumed.sendText("SWITCH_AFTER_RESUME");
         await resumed.waitForText("SWITCH_CHILD_RESUMED", 30_000);
       });
@@ -1076,7 +1076,7 @@ describe.skipIf(!tmuxAvailable())("TUI agent switching", () => {
         await session.sendKeys("Down");
         const list = await session.waitForText(LIST_HINT, 10_000);
         expect(list).toContain("fx 1 (on screen) \u00b7 ");
-        expect(list).toContain("  agent-main-sub \u00b7 ");
+        expect(list).toContain("  agent-main-sub-1 \u00b7 ");
 
 
         await session.sendKeys("Down");
@@ -1094,7 +1094,7 @@ describe.skipIf(!tmuxAvailable())("TUI agent switching", () => {
         await session.sendKeys("Down");
         await session.waitForText("EDGE_CHILD_ANSWER", 10_000);
         await session.sendKeys("Enter");
-        const kept = await session.waitForPane((pane) => !pane.includes(LIST_HINT) && pane.includes("agent-main-sub \u00b7 done \u2193"), 10_000);
+        const kept = await session.waitForPane((pane) => !pane.includes(LIST_HINT) && pane.includes("agent-main-sub-1 \u00b7 done \u2193"), 10_000);
         expect(kept).toContain("EDGE_CHILD_ANSWER");
       });
     },
@@ -1121,7 +1121,7 @@ describe.skipIf(!tmuxAvailable())("TUI agent switching", () => {
         await session.sendKeys("Enter");
 
 
-        const child = await session.waitForPane((pane) => pane.includes("agent-main-sub \u00b7 done \u2193"), 10_000);
+        const child = await session.waitForPane((pane) => pane.includes("agent-main-sub-1 \u00b7 done \u2193"), 10_000);
         expect(child).not.toContain("EDGE_KEEP_ME");
 
 
@@ -1156,7 +1156,7 @@ describe.skipIf(!tmuxAvailable())("TUI agent switching", () => {
         await session.waitForText("1 subagent working \u00b7 main \u2193", 15_000);
         await session.sendKeys("Down");
 
-        const list = await session.waitForPane((pane) => / {4}agent-main-sub \u00b7 Review the parser \u00b7 coder \u00b7 working \u00b7 \S/.test(pane), 15_000);
+        const list = await session.waitForPane((pane) => / {4}agent-main-sub-1 \u00b7 Review the parser \u00b7 coder \u00b7 working \u00b7 \S/.test(pane), 15_000);
         expect(list).toMatch(/fx 1 \(on screen\) \u00b7 Plan the parser work \u00b7 main \u00b7 idle \u00b7 \S/);
 
         expect(list).toContain("\u2191\u2193 preview     enter switch     esc back");
@@ -1305,7 +1305,7 @@ describe.skipIf(!tmuxAvailable())("TUI agent switching", () => {
         await session.sendKeys("Up");
         const working = await session.waitForText("enter switch     delete close     esc back", 10_000);
         expect(working).toContain("Review src/parser.zig for bugs");
-        expect(working.indexOf("    agent-main-sub \u00b7 ")).toBeLessThan(working.indexOf("  fx 1 (on screen) \u00b7 "));
+        expect(working.indexOf("    agent-main-sub-1 \u00b7 ")).toBeLessThan(working.indexOf("  fx 1 (on screen) \u00b7 "));
         expect(readFileSync(tracePath, "utf8")).not.toContain("agents_menu_close_armed");
         await session.sendKeys("BSpace");
         const warning = await session.waitForText("press delete again to close this subagent", 10_000);
@@ -1319,7 +1319,7 @@ describe.skipIf(!tmuxAvailable())("TUI agent switching", () => {
         await session.sendKeys("BSpace");
         await session.waitForText("press delete again to close this subagent", 10_000);
         await session.sendKeys("BSpace");
-        const closed = await session.waitForPane((pane) => !/^ {4}agent-main-sub \u00b7 /m.test(pane) && pane.includes("esc back"), 15_000);
+        const closed = await session.waitForPane((pane) => !/^ {4}agent-main-sub-1 \u00b7 /m.test(pane) && pane.includes("esc back"), 15_000);
 
         expect(closed).toContain("SWITCH_USER review it");
         await session.sendKeys("Escape");
