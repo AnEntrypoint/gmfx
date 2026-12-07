@@ -4373,8 +4373,8 @@ describe("fx mcp call", () => {
   test("a shell loop pages through a tool's results, one call per page", async () => {
     const root = bridgeRoot("bridge-pages", {}, { mode: "paged" });
     const seen = await runBridgeCommand(root, pageLoop);
-    expect(seen).toContain("calls=3 items=9");
-    expect(seen).not.toContain("exit=");
+    expect(shellOutput(seen)).toContain("calls=3 items=9");
+    expect(shellOutput(seen)).not.toContain("exit=");
     expect(readFileSync(join(root.workspace, "all.txt"), "utf8").trim().split("\n")).toEqual(
       Array.from({ length: 9 }, (_, index) => `"item-${index}"`),
     );
