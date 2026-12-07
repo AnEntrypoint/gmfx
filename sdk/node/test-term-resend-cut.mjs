@@ -2,98 +2,98 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import xtermHeadless from "@xterm/headless";
-import { createFxTerminal, supportsJspi, xtermAdapter } from "../node.js";
+import { createFxEngine, supportsJspi } from "../node.js";
 
-const { Terminal } = xtermHeadless;
 const scriptDir = fileURLToPath(new URL(".", import.meta.url));
-const wasmPath = resolve(process.argv[2] || resolve(scriptDir, "../../zig-out/bin/fx-term.wasm"));
+const wasmPath = resolve(process.argv[2] || resolve(scriptDir, "../../zig-out/bin/fx-core.wasm"));
 if (!supportsJspi()) process.exit(2);
 const wasm = await readFile(wasmPath);
 const encoded = new TextEncoder();
+const decoded = new TextDecoder();
 
-function sse(lines) {
-  return new Response(new ReadableStream({
-    start(controller) {
-      for (const line of lines) controller.enqueue(encoded.encode(line));
-      controller.close();
-    },
-  }), { status: 200, headers: { "content-type": "text/event-stream" } });
-}
-const partialThenFailure = () => sse([
-  'data: {"type":"text-delta","id":"answer_1","delta":"partial answer"}\n\n',
+const partialLine = 'data: {"type":"text-delta","id":"answer_1","delta":"partial answer"}\n\n';
+const failureLines = [
   'data: {"type":"error","error":{"code":"invalid_request_error","message":"bad input"}}\n\n',
-  'data: {"type":"finish","finishReason":{"unified":"error","raw":"invalid_request_error"}}\n\n',
+  'data: {"type":"finish","finishReason":{"unified":"error","raw":"provider_error"}}\n\n',
   "data: [DONE]\n\n",
-]);
-const failureOnly = () => sse([
-  'data: {"type":"error","error":{"code":"invalid_request_error","message":"bad input"}}\n\n',
-  'data: {"type":"finish","finishReason":{"unified":"error","raw":"invalid_request_error"}}\n\n',
-  "data: [DONE]\n\n",
-]);
-const answered = () => sse([
+];
+const answerLines = [
   'data: {"type":"text-delta","id":"answer_2","delta":"Second answer."}\n\n',
   'data: {"type":"finish","finishReason":{"unified":"stop","raw":"stop"}}\n\n',
   "data: [DONE]\n\n",
-]);
-
-function grid(terminal) {
-  const lines = [];
-  for (let row = 0; row < terminal.buffer.active.length; row++) {
-    lines.push(terminal.buffer.active.getLine(row)?.translateToString(true) ?? "");
-  }
-  return lines.join("\n");
+];
+function streamOf(lines, { close }) {
+  return new Response(new ReadableStream({
+    start(controller) {
+      for (const line of lines) controller.enqueue(encoded.encode(line));
+      if (close) controller.close();
+    },
+  }), { status: 200, headers: { "content-type": "text/event-stream" } });
 }
-async function waitFor(predicate, label, terminal) {
-  const deadline = performance.now() + 20000;
-  while (!predicate()) {
-    await new Promise((resolve) => terminal.write("", resolve));
-    if (performance.now() >= deadline) throw new Error(`timed out waiting for ${label}:\n${grid(terminal)}`);
-    await new Promise((resolve) => setTimeout(resolve, 20));
-  }
+function bodyText(init) {
+  const raw = init?.body;
+  if (typeof raw === "string") return raw;
+  if (raw instanceof Uint8Array || raw instanceof ArrayBuffer) return decoded.decode(raw);
+  return String(raw ?? "");
 }
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const timeout = (label, ms = 15000) => new Promise((_, reject) => setTimeout(() => reject(new Error(`timed out waiting for ${label}`)), ms));
 
-async function scenario(name, first) {
+const scenarios = [
+  { name: "cancel-partial", responses: [{ lines: [partialLine], close: false }], cancel: true, needles: ["first prompt", "partial answer", "second prompt"] },
+  { name: "cancel-no-partial", responses: [{ lines: [], close: false }], cancel: true, needles: ["first prompt", "second prompt"] },
+  { name: "failed-no-partial", responses: [{ lines: failureLines, close: true }], cancel: false, needles: ["first prompt", "second prompt"] },
+];
+
+async function run(scenario) {
   const bodies = [];
-  const responses = [first, answered];
-  const fetch = async (_url, init) => {
-    const raw = init?.body;
-    bodies.push(typeof raw === "string" ? raw : raw instanceof Uint8Array || raw instanceof ArrayBuffer ? new TextDecoder().decode(raw) : String(raw ?? ""));
-    const next = responses.shift();
-    if (!next) return new Response("unexpected request", { status: 500 });
-    return next();
+  const queue = [...scenario.responses, { lines: answerLines, close: true }];
+  let firstStarted;
+  const firstFetch = new Promise((resolve) => { firstStarted = resolve; });
+  const fetch = async (url, init) => {
+    if (String(url).endsWith("/coding-agent/v1/models")) return new Response("{}", { status: 404 });
+    bodies.push(bodyText(init));
+    if (bodies.length === 1) firstStarted();
+    const next = queue.shift() ?? { lines: answerLines, close: true };
+    return streamOf(next.lines, next);
   };
-  const terminal = new Terminal({ cols: 120, rows: 40, allowProposedApi: true, scrollback: 1000 });
-  const runtime = await createFxTerminal({
-    backend: "wasm",
-    wasm,
-    terminal: xtermAdapter(terminal),
-    env: { AI_GATEWAY_API_KEY: "term-resend-cut-key" },
-    fetch,
-  });
+  const agent = await Promise.race([
+    createFxEngine({ backend: "wasm", wasm, fetch, apiKey: "resend-cut-key", modelCatalog: [{ id: "xai/grok-4.7" }], model: "xai/grok-4.7" }),
+    timeout("engine initialize"),
+  ]);
   try {
-    await waitFor(() => grid(terminal).includes("Run /help for commands"), "startup", terminal);
-    runtime.write("first prompt\r");
-    await waitFor(() => bodies.length >= 1, "first request", terminal);
-    await new Promise((resolve) => setTimeout(resolve, 3000));
-    runtime.write("second prompt\r");
-    await waitFor(() => bodies.length >= 2, "resend request", terminal);
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    const controller = new AbortController();
+    const first = agent.prompt("first prompt", { signal: controller.signal });
+    await Promise.race([firstFetch, timeout("first request")]);
+    await sleep(500);
+    if (scenario.cancel) controller.abort();
+    const firstResult = await Promise.race([first.result, timeout("first turn result")]).catch((error) => {
+      if (scenario.cancel) throw error;
+      return { stopReason: "error", error };
+    });
+    if (scenario.cancel && firstResult.stopReason !== "cancelled") {
+      throw new Error(`first turn stopped as ${firstResult.stopReason}, not cancelled`);
+    }
+    if (!scenario.cancel && bodies.length !== 1) throw new Error(`non-retryable failure was retried: ${bodies.length} requests before the resend`);
+    const second = agent.prompt("second prompt");
+    await Promise.race([second.result, timeout("second turn result")]);
+    if (bodies.length < 2) throw new Error("no resend request was made");
     const resend = bodies[1];
-    for (const needle of ["first prompt", "second prompt"]) {
-      if (!resend.includes(needle)) throw new Error(`${name}: resend body lacks ${needle}`);
-    }
-    if (name === "partial" && !resend.includes("partial answer")) {
-      throw new Error(`${name}: resend body lacks the cut turn's partial`);
-    }
+    const missing = scenario.needles.filter((needle) => !resend.includes(needle));
+    if (missing.length > 0) throw new Error(`resend body lacks ${missing.join(", ")}`);
   } finally {
-    runtime.write("/exit\r");
-    await Promise.race([runtime.exited.catch(() => {}), new Promise((resolve) => setTimeout(resolve, 5000))]);
+    await agent.close();
   }
-  return name;
 }
 
-const done = [];
-done.push(await scenario("partial", partialThenFailure));
-done.push(await scenario("no-partial", failureOnly));
-console.log(`resend after cut turn passed: ${done.join(", ")}`);
+const results = [];
+for (const scenario of scenarios) {
+  try {
+    await run(scenario);
+    results.push(`${scenario.name}: pass`);
+  } catch (error) {
+    results.push(`${scenario.name}: FAIL ${error.message}`);
+  }
+}
+console.log(results.join("\n"));
+if (results.some((line) => line.includes("FAIL"))) process.exit(1);
