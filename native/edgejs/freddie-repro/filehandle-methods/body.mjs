@@ -1,0 +1,21 @@
+import fsp from 'node:fs/promises'
+const handle = await fsp.open('fh.txt', 'w+')
+const called = {}
+const run = async (name, fn) => { try { called[name] = await fn() ?? true } catch (error) { called[name] = 'ERR ' + String(error.message ?? error).slice(0, 80) } }
+await run('writeFile', () => handle.writeFile('hello\n'))
+await run('write', () => handle.write('world\n'))
+await run('appendFile', () => handle.appendFile('more\n'))
+await run('stat', async () => (await handle.stat()).size)
+await run('sync', () => handle.sync())
+await run('datasync', () => handle.datasync())
+await run('chmod', () => handle.chmod(0o600))
+await run('chown', () => handle.chown(-1, -1))
+await run('utimes', () => handle.utimes(1000, 2000))
+await run('mtimeSeconds', async () => Math.floor((await handle.stat()).mtimeMs / 1000))
+await run('truncate', () => handle.truncate(6))
+await run('readFile', async () => String(await handle.readFile({ encoding: 'utf8' })))
+await run('read', async () => { const r = await handle.read(Buffer.alloc(3), 0, 3, 0); return r.bytesRead })
+await run('writev', async () => (await handle.writev([Buffer.from('A\n')], 0)).bytesWritten)
+await run('readv', async () => (await handle.readv([Buffer.alloc(2)], 0)).bytesRead)
+await run('close', () => handle.close())
+console.log('FH_RESULT ' + JSON.stringify(called))

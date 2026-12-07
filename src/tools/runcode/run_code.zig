@@ -29,7 +29,7 @@ const description_head = "Run a JavaScript function body and return its value. g
 
 pub fn describedHostVerb(name: []const u8) bool {
     const hidden_prefixes = [_][]const u8{ "proc_", "zstd_", "brotli_", "dns_", "watch_", "serve_", "ws_", "conn_", "pty_", "sqlite_", "signal_" };
-    const hidden_names = [_][]const u8{ "fs_sync", "net_interfaces", "net_authorize" };
+    const hidden_names = [_][]const u8{ "fs_sync", "fs_chown", "fs_utimes", "net_interfaces", "net_authorize" };
     for (hidden_prefixes) |prefix| {
         if (std.mem.startsWith(u8, name, prefix)) return false;
     }

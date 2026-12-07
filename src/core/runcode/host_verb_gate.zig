@@ -74,6 +74,8 @@ pub const table = [_]Row{
     .{ .verb = "fs_symlink", .class = .write, .path_keys = &.{"path"} },
     .{ .verb = "fs_link", .class = .write, .path_keys = &.{ "path", "existing" } },
     .{ .verb = "fs_chmod", .class = .write, .path_keys = &.{"path"} },
+    .{ .verb = "fs_chown", .class = .write, .path_keys = &.{"path"} },
+    .{ .verb = "fs_utimes", .class = .write, .path_keys = &.{"path"} },
     .{ .verb = "fs_truncate", .class = .write, .path_keys = &.{"path"} },
     .{ .verb = "run_command", .class = .execute },
     .{ .verb = "random_bytes", .class = .none },

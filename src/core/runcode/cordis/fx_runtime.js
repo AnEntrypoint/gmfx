@@ -907,6 +907,8 @@ const handleRead = (fd) => (buffer, offsetOrOptions, lengthArg, positionArg) => 
   return { bytesRead, buffer: target }
 }
 
+const seconds = (value) => (value instanceof Date ? Math.floor(value.getTime() / 1000) : Math.floor(Number(value)))
+
 const openHandle = (value, flags) => {
   const fd = openSync(value, flags)
   return {
@@ -917,6 +919,8 @@ const openHandle = (value, flags) => {
     stat: asAsync(() => statOf(fd, true)),
     sync: asAsync(() => host('fs_sync', { path: targetOf(fd) })),
     chmod: asAsync((mode) => host('fs_chmod', { path: targetOf(fd), mode })),
+    chown: asAsync((uid, gid) => host('fs_chown', { path: targetOf(fd), uid, gid })),
+    utimes: asAsync((atime, mtime) => host('fs_utimes', { path: targetOf(fd), atime: seconds(atime), mtime: seconds(mtime) })),
     truncate: asAsync((length = 0) => host('fs_truncate', { path: targetOf(fd), length })),
     datasync: asAsync(() => host('fs_sync', { path: targetOf(fd) })),
     appendFile: asAsync((data) => {

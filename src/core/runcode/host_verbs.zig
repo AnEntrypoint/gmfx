@@ -588,6 +588,30 @@ pub const verbs = [_]Verb{
         },
     },
     .{
+        .name = "fs_chown",
+        .description = "Change the owner and group of a path; -1 leaves a value unchanged.",
+        .input_schema = .{
+            .properties = &.{
+                .{ .name = "path", .json_type = .string },
+                .{ .name = "uid", .json_type = .integer },
+                .{ .name = "gid", .json_type = .integer },
+            },
+            .required = &.{ "path", "uid", "gid" },
+        },
+    },
+    .{
+        .name = "fs_utimes",
+        .description = "Set the access and modification times of a path, in seconds since the epoch.",
+        .input_schema = .{
+            .properties = &.{
+                .{ .name = "path", .json_type = .string },
+                .{ .name = "atime", .json_type = .integer },
+                .{ .name = "mtime", .json_type = .integer },
+            },
+            .required = &.{ "path", "atime", "mtime" },
+        },
+    },
+    .{
         .name = "fs_truncate",
         .description = "Truncate a file to length bytes.",
         .input_schema = .{
@@ -748,6 +772,8 @@ fn dispatch(alloc: Allocator, name: []const u8, args: std.json.ObjectMap) anyerr
     if (std.mem.eql(u8, name, "proc_wait")) return procWait(alloc, args);
     if (std.mem.eql(u8, name, "proc_kill")) return procKill(alloc, args);
     if (std.mem.eql(u8, name, "fs_chmod")) return fsChmod(alloc, args);
+    if (std.mem.eql(u8, name, "fs_chown")) return fsChown(alloc, args);
+    if (std.mem.eql(u8, name, "fs_utimes")) return fsUtimes(alloc, args);
     if (std.mem.eql(u8, name, "fs_truncate")) return fsTruncate(alloc, args);
     if (std.mem.eql(u8, name, "run_command")) return runCommand(alloc, args);
     if (std.mem.eql(u8, name, "random_bytes")) return randomBytes(alloc, args);
@@ -2223,6 +2249,38 @@ fn fsChmod(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     var file = try std.Io.Dir.cwd().openFile(io, path, .{});
     defer file.close(io);
     try file.setPermissions(io, std.Io.File.Permissions.fromMode(@intCast(mode)));
+    return encode(alloc, .{ .ok = true });
+}
+
+fn fsChown(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
+    const path = stringArg(args, "path") orelse return invalidField(alloc, "path", "a string");
+    const uid = integerArg(args, "uid") orelse return invalidField(alloc, "uid", "an integer");
+    const gid = integerArg(args, "gid") orelse return invalidField(alloc, "gid", "an integer");
+    const path_z = try alloc.allocSentinel(u8, path.len, 0);
+    defer alloc.free(path_z);
+    @memcpy(path_z, path);
+    const owner: std.c.uid_t = @bitCast(@as(i32, @intCast(uid)));
+    const group: std.c.gid_t = @bitCast(@as(i32, @intCast(gid)));
+    if (std.c.fchownat(std.c.AT.FDCWD, path_z, owner, group, 0) != 0) {
+        return encode(alloc, .{ .ok = false, .@"error" = @tagName(std.posix.errno(-1)) });
+    }
+    return encode(alloc, .{ .ok = true });
+}
+
+fn fsUtimes(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
+    const path = stringArg(args, "path") orelse return invalidField(alloc, "path", "a string");
+    const atime = integerArg(args, "atime") orelse return invalidField(alloc, "atime", "an integer");
+    const mtime = integerArg(args, "mtime") orelse return invalidField(alloc, "mtime", "an integer");
+    const path_z = try alloc.allocSentinel(u8, path.len, 0);
+    defer alloc.free(path_z);
+    @memcpy(path_z, path);
+    const times = [2]std.c.timespec{
+        .{ .sec = @intCast(atime), .nsec = 0 },
+        .{ .sec = @intCast(mtime), .nsec = 0 },
+    };
+    if (std.c.utimensat(std.c.AT.FDCWD, path_z, &times, 0) != 0) {
+        return encode(alloc, .{ .ok = false, .@"error" = "utimes failed" });
+    }
     return encode(alloc, .{ .ok = true });
 }
 
