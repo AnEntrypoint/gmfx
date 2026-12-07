@@ -49,20 +49,51 @@ const edge = {
   async run(requestJson) {
     const request = JSON.parse(requestJson);
     const dir = await mkdtemp(join(tmpdir(), "fx-proof-edge-"));
-    const file = join(dir, "body.js");
-    await writeFile(file, "(async () => { const result = await (" + request.source + ")(gm, require, undefined); console.log('__PROOF_VALUE__' + JSON.stringify(result === undefined ? null : result)); })().catch((e) => { console.log('__PROOF_ERROR__' + String(e && e.message)); });\n");
-    const { stdout } = await execFileAsync(nativeFx, ["run-code", "--file", file, "--permission-mode", "yolo"], {
-      env: { PATH: process.env.PATH, HOME: dir },
-    });
-    const report = JSON.parse(stdout.trim().split("\n").pop());
-    const lines = String(report.console ?? "").split("\n");
+    const file = join(dir, "run.cjs");
+    const script = [
+      "const __cp = require('node:child_process');",
+      "globalThis.fxHost = {",
+      "  denyNodeIo: " + JSON.stringify(request.denyNodeIo) + ",",
+      "  root: " + JSON.stringify(request.root) + ",",
+      "  sourceName: " + JSON.stringify(request.sourceName) + ",",
+      "  isModule: false,",
+      "  mainEntry: false,",
+      "  budgetMs: " + JSON.stringify(request.budgetMs ?? 0) + ",",
+      "  bootstrap: " + JSON.stringify(request.bootstrap) + ",",
+      "  verbs: " + JSON.stringify(request.verbs) + ",",
+      "  source: " + JSON.stringify(request.source) + ",",
+      "  sink: (text) => process.stdout.write(String(text) + '\\n'),",
+      "  resolve: () => '!module resolution is not available in the proof bridge',",
+      "  embedded: () => undefined,",
+      "  finish: (value, error, code) => {",
+      "    if (error) process.stdout.write('__PROOF_ERROR__' + String(error) + '\\n');",
+      "    else process.stdout.write('__PROOF_VALUE__' + String(value) + '\\n');",
+      "  },",
+      "  call: (name, argsJson) => {",
+      "    if (name === 'fx.resolve') return '!module resolution is not available in the proof bridge';",
+      "    if (name !== 'shell') return JSON.stringify({ ok: false, error: 'verb ' + name + ' is not available in the proof bridge' });",
+      "    const args = JSON.parse(argsJson);",
+      "    const child = __cp.spawnSync('/bin/sh', ['-c', String(args.command)], { cwd: " + JSON.stringify(dir) + ", encoding: 'utf8' });",
+      "    return JSON.stringify({ ok: true, text: JSON.stringify({ exit_code: child.status ?? 1, output_delta: String(child.stdout ?? '') + String(child.stderr ?? '') }) });",
+      "  },",
+      "};",
+      request.prelude,
+    ].join("\n");
+    await writeFile(file, script);
+    let stdout = "";
+    try {
+      ({ stdout } = await execFileAsync(process.execPath, [file], { cwd: dir, env: { PATH: process.env.PATH, HOME: dir } }));
+    } catch (error) {
+      stdout = String(error.stdout ?? "");
+    }
+    const lines = stdout.split("\n");
     const value = lines.find((item) => item.startsWith("__PROOF_VALUE__"));
     const failure = lines.find((item) => item.startsWith("__PROOF_ERROR__"));
     return JSON.stringify({
       value: value ? value.slice("__PROOF_VALUE__".length) : null,
-      error: failure ? failure.slice("__PROOF_ERROR__".length) : (report.ok ? null : String(report.error)),
-      exit_code: failure || !report.ok ? 1 : 0,
-      console: String(report.console ?? ""),
+      error: failure ? failure.slice("__PROOF_ERROR__".length) : null,
+      exit_code: failure ? 1 : 0,
+      console: stdout,
     });
   },
 };
@@ -85,7 +116,7 @@ function assertRunCodeValue(body, label) {
 }
 
 const verbCommand = "printf gm-%s verb-ok";
-const coreGateway = gateway([toolCall("core-1", `return await gm.run_shell({ command: "${verbCommand}" });`), text("done")]);
+const coreGateway = gateway([toolCall("core-1", `return await gm.shell({ action: "run", command: "${verbCommand}" });`), text("done")]);
 const core = await createFxEngine({
   backend: "wasm",
   wasm: await readFile(coreWasm),
