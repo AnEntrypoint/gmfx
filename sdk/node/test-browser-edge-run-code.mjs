@@ -73,6 +73,10 @@ const workspace = {
   exec: async () => ({ exitCode: 0, stdout: "", stderr: "" }),
 };
 
+function toolNames(body) {
+  return (JSON.parse(body).tools ?? []).map((tool) => tool.name);
+}
+
 function assertRunCodeValue(body, label) {
   const at = body.indexOf("tool-result");
   assert.ok(at >= 0, label + ": the provider saw a tool result");
@@ -94,6 +98,7 @@ for await (const event of turn) void event;
 assert.equal((await turn.result).stopReason, "end_turn");
 assert.equal(coreGateway.state.chatBodies.length, 2);
 assertRunCodeValue(coreGateway.state.chatBodies[1], "core");
+assert.deepEqual(toolNames(coreGateway.state.chatBodies[0]), ["run_code"], "core: the provider request lists one tool, run_code");
 console.log("PROOF_CORE_RUN_CODE_OK");
 await core.close();
 
@@ -128,5 +133,6 @@ await waitFor(() => grid().includes("𝒇x"), "terminal startup", 30000);
 runtime.write("compute with run_code\r");
 await waitFor(() => termGateway.state.chatBodies.length === 2, "the second provider request", 60000);
 assertRunCodeValue(termGateway.state.chatBodies[1], "terminal");
+assert.deepEqual(toolNames(termGateway.state.chatBodies[0]), ["run_code"], "terminal: the provider request lists one tool, run_code");
 console.log("PROOF_TERM_RUN_CODE_OK");
 runtime.abort();
