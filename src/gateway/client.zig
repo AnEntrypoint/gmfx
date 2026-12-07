@@ -409,10 +409,13 @@ const UsageGetOperation = struct {
 
     fn run(self: *@This()) !GetResult {
         const uri = try std.Uri.parse(self.url);
+        var proxy_arena = std.heap.ArenaAllocator.init(self.alloc);
+        defer proxy_arena.deinit();
         var client: std.http.Client = .{
             .allocator = self.alloc,
             .io = io_mod.getIo(),
         };
+        http_pool.applyEnvironmentProxies(&client, proxy_arena.allocator());
         defer client.deinit();
         const auth_header = try self.alloc.print("Bearer {s}", .{self.bearer});
         defer secret.zeroAndFree(self.alloc, auth_header);
@@ -449,7 +452,10 @@ pub fn fetchGatewayGetResult(alloc: std.mem.Allocator, api_key: ?[]const u8, pat
     defer alloc.free(default_url);
     const url = try resolveE2eGatewayUrl(e2e_gateway_credits_url_env, default_url);
 
+    var proxy_arena = std.heap.ArenaAllocator.init(alloc);
+    defer proxy_arena.deinit();
     var client: std.http.Client = .{ .allocator = alloc, .io = io_mod.getIo() };
+    http_pool.applyEnvironmentProxies(&client, proxy_arena.allocator());
     defer client.deinit();
 
     var auth_header: ?[]u8 = null;
@@ -573,7 +579,10 @@ fn fetchGatewayJsonAtUrlCore(
 ) !GatewayJsonResult {
     if (cancel_flag.load(.seq_cst)) return error.Cancelled;
 
+    var proxy_arena = std.heap.ArenaAllocator.init(alloc);
+    defer proxy_arena.deinit();
     var client: std.http.Client = .{ .allocator = alloc, .io = io_mod.getIo() };
+    http_pool.applyEnvironmentProxies(&client, proxy_arena.allocator());
     defer client.deinit();
 
     const uri = try std.Uri.parse(url);
@@ -711,7 +720,10 @@ pub fn postGatewayCompletion(
     var attempt: usize = 0;
     while (attempt < retry_count) : (attempt += 1) {
         debug_trace.logf("stream", "open attempt={d}/{d} url={s} payload_bytes={d}", .{ attempt + 1, retry_count, request_url, payload.len });
+        var proxy_arena = std.heap.ArenaAllocator.init(alloc);
+        defer proxy_arena.deinit();
         var client: std.http.Client = .{ .allocator = alloc, .io = io_mod.getIo() };
+        http_pool.applyEnvironmentProxies(&client, proxy_arena.allocator());
         defer client.deinit();
 
         const auth_header = try alloc.print("Bearer {s}", .{api_key});
@@ -1379,6 +1391,7 @@ var own_client_open_jobs: std.atomic.Value(u32) = .init(0);
 fn createOwnClient() !*std.http.Client {
     const client = try own_client_gpa.create(std.http.Client);
     client.* = .{ .allocator = own_client_gpa, .io = io_mod.getIo() };
+    http_pool.applyEnvironmentProxies(client, own_client_gpa);
     return client;
 }
 

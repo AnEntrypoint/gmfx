@@ -8,8 +8,24 @@ const default_ttl_ms: i64 = 30_000;
 const brief_wait_limit_ms = 500;
 const brief_wait_step_ms = 10;
 
+pub fn applyEnvironmentProxies(client: *std.http.Client, arena: std.mem.Allocator) void {
+    var environ_map = std.process.Environ.Map.init(arena);
+    defer environ_map.deinit();
+    for ([_][]const u8{ "http_proxy", "HTTP_PROXY", "https_proxy", "HTTPS_PROXY", "all_proxy", "ALL_PROXY" }) |name| {
+        const value = io_mod.getenv(name) orelse continue;
+        environ_map.put(name, value) catch return;
+    }
+    client.initDefaultProxies(arena, &environ_map) catch return;
+    for ([_]?*std.http.Client.Proxy{ client.http_proxy, client.https_proxy }) |maybe_proxy| {
+        const proxy = maybe_proxy orelse continue;
+        if (std.mem.eql(u8, proxy.host.bytes, "localhost")) proxy.host = .{ .bytes = "127.0.0.1" };
+    }
+}
+
 pub const HttpPool = struct {
     client: std.http.Client,
+    proxy_arena: ?std.heap.ArenaAllocator = null,
+    proxies_loaded: std.atomic.Value(bool) = .init(false),
     setup_lock: std.Io.RwLock = .init,
     ttl_ms: i64 = default_ttl_ms,
     last_activity_ms: std.atomic.Value(i64) = .init(0),
@@ -40,6 +56,7 @@ pub const HttpPool = struct {
             return .abandoned_open_job;
         }
         self.client.deinit();
+        if (self.proxy_arena) |*arena| arena.deinit();
         return .destroyed;
     }
 
@@ -144,12 +161,28 @@ pub const HttpPool = struct {
         return &self.client;
     }
 
+    fn ensureEnvironmentProxies(self: *HttpPool) void {
+        if (self.proxies_loaded.load(.acquire)) return;
+        const io = self.client.io;
+        if (!self.setup_lock.tryLock(io)) return;
+        defer self.setup_lock.unlock(io);
+        if (self.proxies_loaded.load(.acquire)) return;
+        self.client.connection_pool.mutex.lockUncancelable(io);
+        const busy = self.client.connection_pool.used.first != null;
+        self.client.connection_pool.mutex.unlock(io);
+        if (busy) return;
+        if (self.proxy_arena == null) self.proxy_arena = std.heap.ArenaAllocator.init(self.client.allocator);
+        applyEnvironmentProxies(&self.client, self.proxy_arena.?.allocator());
+        self.proxies_loaded.store(true, .release);
+    }
+
     pub fn openRequest(
         self: *HttpPool,
         method: std.http.Method,
         uri: std.Uri,
         options: std.http.Client.RequestOptions,
     ) std.http.Client.RequestError!PooledRequest {
+        self.ensureEnvironmentProxies();
         self.refreshTlsClock();
         const io = self.client.io;
         self.setup_lock.lockSharedUncancelable(io);
