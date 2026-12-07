@@ -22,8 +22,25 @@ pub fn applyEnvironmentProxies(client: *std.http.Client, arena: std.mem.Allocato
     }
 }
 
+pub fn isLoopbackUri(uri: std.Uri) bool {
+    var host_buf: [std.Io.net.HostName.max_len]u8 = undefined;
+    const host = std.Io.net.HostName.fromUri(uri, &host_buf) catch return false;
+    return std.mem.eql(u8, host.bytes, "localhost") or std.mem.eql(u8, host.bytes, "127.0.0.1") or std.mem.eql(u8, host.bytes, "::1");
+}
+
+pub fn applyEnvironmentProxiesUnlessLoopbackUri(client: *std.http.Client, arena: std.mem.Allocator, uri: std.Uri) void {
+    if (isLoopbackUri(uri)) return;
+    applyEnvironmentProxies(client, arena);
+}
+
+pub fn applyEnvironmentProxiesUnlessLoopback(client: *std.http.Client, arena: std.mem.Allocator, url: []const u8) void {
+    const uri = std.Uri.parse(url) catch return applyEnvironmentProxies(client, arena);
+    applyEnvironmentProxiesUnlessLoopbackUri(client, arena, uri);
+}
+
 pub const HttpPool = struct {
     client: std.http.Client,
+    direct: std.http.Client,
     proxy_arena: ?std.heap.ArenaAllocator = null,
     proxies_loaded: std.atomic.Value(bool) = .init(false),
     setup_lock: std.Io.RwLock = .init,
@@ -41,7 +58,10 @@ pub const HttpPool = struct {
     };
 
     pub fn init(alloc: std.mem.Allocator) HttpPool {
-        return .{ .client = .{ .allocator = alloc, .io = io_mod.getIo() } };
+        return .{
+            .client = .{ .allocator = alloc, .io = io_mod.getIo() },
+            .direct = .{ .allocator = alloc, .io = io_mod.getIo() },
+        };
     }
 
     pub fn deinit(self: *HttpPool) DestroyDisposition {
@@ -56,6 +76,7 @@ pub const HttpPool = struct {
             return .abandoned_open_job;
         }
         self.client.deinit();
+        self.direct.deinit();
         if (self.proxy_arena) |*arena| arena.deinit();
         return .destroyed;
     }
@@ -109,15 +130,16 @@ pub const HttpPool = struct {
         const host = std.Io.net.HostName.fromUri(uri, &host_buf) catch return;
         const port: u16 = uri.port orelse defaultPort(protocol);
         const started = io_mod.milliTimestamp();
+        const client = self.clientForUri(uri);
         const conn = conn: {
             self.setup_lock.lockSharedUncancelable(io);
             defer self.setup_lock.unlockShared(io);
-            break :conn self.client.connect(host, port, protocol) catch |err| {
+            break :conn client.connect(host, port, protocol) catch |err| {
                 debug_trace.logf("gateway", "pool_warm result=error err={s}", .{@errorName(err)});
                 return;
             };
         };
-        self.client.connection_pool.release(conn, io);
+        client.connection_pool.release(conn, io);
         self.noteActivity();
         debug_trace.logf("gateway", "pool_warm result=ok elapsed_ms={d}", .{io_mod.milliTimestamp() - started});
     }
@@ -156,6 +178,10 @@ pub const HttpPool = struct {
         self.warm(url);
     }
 
+    pub fn clientForUri(self: *HttpPool, uri: std.Uri) *std.http.Client {
+        return if (isLoopbackUri(uri)) &self.direct else &self.client;
+    }
+
     pub fn clientFor(self: *HttpPool, url: []const u8) *std.http.Client {
         self.drainIfStale(url);
         return &self.client;
@@ -184,37 +210,38 @@ pub const HttpPool = struct {
     ) std.http.Client.RequestError!PooledRequest {
         self.ensureEnvironmentProxies();
         self.refreshTlsClock();
-        const io = self.client.io;
+        const client = self.clientForUri(uri);
+        const io = client.io;
         self.setup_lock.lockSharedUncancelable(io);
         defer self.setup_lock.unlockShared(io);
         var pooled_options = options;
-        const idle = if (options.connection == null) self.takeIdleConnection(uri) else null;
+        const idle = if (options.connection == null) self.takeIdleConnection(client, uri) else null;
         if (idle) |connection| pooled_options.connection = connection;
-        const request = self.client.request(method, uri, pooled_options) catch |err| {
-            if (idle) |connection| self.client.connection_pool.release(connection, io);
+        const request = client.request(method, uri, pooled_options) catch |err| {
+            if (idle) |connection| client.connection_pool.release(connection, io);
             return err;
         };
         return .{ .request = request, .reused = idle != null };
     }
 
-    fn takeIdleConnection(self: *HttpPool, uri: std.Uri) ?*std.http.Client.Connection {
+    fn takeIdleConnection(self: *HttpPool, client: *std.http.Client, uri: std.Uri) ?*std.http.Client.Connection {
         var host_buf: [std.Io.net.HostName.max_len]u8 = undefined;
         const criteria = originCriteria(uri, &host_buf) orelse return null;
         const proxy = switch (criteria.protocol) {
-            .plain => self.client.http_proxy,
-            .tls => self.client.https_proxy,
+            .plain => client.http_proxy,
+            .tls => client.https_proxy,
         };
         if (proxy != null) return null;
-        const io = self.client.io;
+        const io = client.io;
         while (true) {
-            const connection = (self.client.connection_pool.findConnection(io, criteria) catch |err| switch (err) {
+            const connection = (client.connection_pool.findConnection(io, criteria) catch |err| switch (err) {
                 error.Canceled => {
                     io.recancel();
                     return null;
                 },
             }) orelse return null;
             if (!addressGone(connection)) return connection;
-            self.destroyTaken(io, connection);
+            self.destroyTaken(client, io, connection);
             debug_trace.logf("gateway", "event=pool_drop_address_gone dropped=idle connection reason=its local address left the machine", .{});
         }
     }
@@ -224,10 +251,11 @@ pub const HttpPool = struct {
         return local_address.missing(address);
     }
 
-    fn destroyTaken(self: *HttpPool, io: std.Io, connection: *std.http.Client.Connection) void {
-        self.client.connection_pool.mutex.lockUncancelable(io);
-        self.client.connection_pool.used.remove(&connection.pool_node);
-        self.client.connection_pool.mutex.unlock(io);
+    fn destroyTaken(self: *HttpPool, client: *std.http.Client, io: std.Io, connection: *std.http.Client.Connection) void {
+        _ = self;
+        client.connection_pool.mutex.lockUncancelable(io);
+        client.connection_pool.used.remove(&connection.pool_node);
+        client.connection_pool.mutex.unlock(io);
         connection.destroy(io);
     }
 
@@ -262,15 +290,16 @@ pub const HttpPool = struct {
         const uri = std.Uri.parse(url) catch return 0;
         var host_buf: [std.Io.net.HostName.max_len]u8 = undefined;
         const criteria = originCriteria(uri, &host_buf) orelse return 0;
+        const client = self.clientForUri(uri);
         var closed: usize = 0;
         while (true) {
-            const conn = (self.client.connection_pool.findConnection(io, criteria) catch |err| switch (err) {
+            const conn = (client.connection_pool.findConnection(io, criteria) catch |err| switch (err) {
                 error.Canceled => {
                     io.recancel();
                     break;
                 },
             }) orelse break;
-            self.destroyTaken(io, conn);
+            self.destroyTaken(client, io, conn);
             closed += 1;
         }
         return closed;

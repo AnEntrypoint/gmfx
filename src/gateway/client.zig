@@ -415,7 +415,7 @@ const UsageGetOperation = struct {
             .allocator = self.alloc,
             .io = io_mod.getIo(),
         };
-        http_pool.applyEnvironmentProxies(&client, proxy_arena.allocator());
+        http_pool.applyEnvironmentProxiesUnlessLoopback(&client, proxy_arena.allocator(), self.url);
         defer client.deinit();
         const auth_header = try self.alloc.print("Bearer {s}", .{self.bearer});
         defer secret.zeroAndFree(self.alloc, auth_header);
@@ -455,7 +455,7 @@ pub fn fetchGatewayGetResult(alloc: std.mem.Allocator, api_key: ?[]const u8, pat
     var proxy_arena = std.heap.ArenaAllocator.init(alloc);
     defer proxy_arena.deinit();
     var client: std.http.Client = .{ .allocator = alloc, .io = io_mod.getIo() };
-    http_pool.applyEnvironmentProxies(&client, proxy_arena.allocator());
+    http_pool.applyEnvironmentProxiesUnlessLoopback(&client, proxy_arena.allocator(), url);
     defer client.deinit();
 
     var auth_header: ?[]u8 = null;
@@ -582,7 +582,7 @@ fn fetchGatewayJsonAtUrlCore(
     var proxy_arena = std.heap.ArenaAllocator.init(alloc);
     defer proxy_arena.deinit();
     var client: std.http.Client = .{ .allocator = alloc, .io = io_mod.getIo() };
-    http_pool.applyEnvironmentProxies(&client, proxy_arena.allocator());
+    http_pool.applyEnvironmentProxiesUnlessLoopback(&client, proxy_arena.allocator(), url);
     defer client.deinit();
 
     const uri = try std.Uri.parse(url);
@@ -723,7 +723,7 @@ pub fn postGatewayCompletion(
         var proxy_arena = std.heap.ArenaAllocator.init(alloc);
         defer proxy_arena.deinit();
         var client: std.http.Client = .{ .allocator = alloc, .io = io_mod.getIo() };
-        http_pool.applyEnvironmentProxies(&client, proxy_arena.allocator());
+        http_pool.applyEnvironmentProxiesUnlessLoopback(&client, proxy_arena.allocator(), request_url);
         defer client.deinit();
 
         const auth_header = try alloc.print("Bearer {s}", .{api_key});
@@ -1202,7 +1202,7 @@ const OpenJob = struct {
         const job = try gpa.create(OpenJob);
         job.* = .{ .gpa = gpa, .arena = .init(gpa), .pool = pool, .operation = undefined };
         errdefer job.destroy();
-        const client = if (pool) |shared| &shared.client else try createOwnClient();
+        const client = if (pool) |shared| &shared.client else try createOwnClient(uri);
         errdefer if (pool == null) destroyOwnClient(client);
         var job_options = options;
         job_options.headers = .{};
@@ -1388,10 +1388,10 @@ const own_client_gpa = if (builtin.is_test) std.testing.allocator else std.heap.
 
 var own_client_open_jobs: std.atomic.Value(u32) = .init(0);
 
-fn createOwnClient() !*std.http.Client {
+fn createOwnClient(uri: std.Uri) !*std.http.Client {
     const client = try own_client_gpa.create(std.http.Client);
     client.* = .{ .allocator = own_client_gpa, .io = io_mod.getIo() };
-    http_pool.applyEnvironmentProxies(client, own_client_gpa);
+    http_pool.applyEnvironmentProxiesUnlessLoopbackUri(client, own_client_gpa, uri);
     return client;
 }
 
