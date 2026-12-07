@@ -1840,6 +1840,7 @@ fn streamGatewayCompletionCoreWithOptions(
     const trace_ctx = request.trace_ctx;
     const request_url = try resolveE2eGatewayUrl(e2e_gateway_chat_url_env, request.chat_url);
     const uri = try std.Uri.parse(request_url);
+    debug_trace.logf("gateway", "outbound url={s} input_chat_url={s}", .{ request_url, request.chat_url });
 
     var auth_header: ?[]u8 = null;
     defer if (auth_header) |value| secret.zeroAndFree(alloc, value);
