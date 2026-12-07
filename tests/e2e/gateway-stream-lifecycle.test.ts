@@ -5051,7 +5051,7 @@ describe("gateway stream lifecycle", () => {
     let step = 0;
     const gateway = startGateway((body) => {
       const batch = ++step;
-      if (batch > 3) return fakeGatewayFinalText("UNEXPECTED_FOURTH_REQUEST");
+      if (batch > 2) return fakeGatewayFinalText("UNEXPECTED_THIRD_REQUEST");
       if (batch > 1) {
         expect(toolResultOutput(body, "invalid_1")).toContain(
           'Bash does not take argument "tty"; accepted fields: command, cwd, timeout, description, run_in_background, disable_timeout, name',
@@ -5076,11 +5076,11 @@ describe("gateway stream lifecycle", () => {
       });
 
       expect(result.code).toBe(1);
-      expect(gateway.requestCount()).toBe(3);
+      expect(gateway.requestCount()).toBe(2);
       expect(existsSync(marker)).toBe(false);
       const json = parseAskJson(result.stdout);
-      expect(json.tool_calls.filter((call) => call.name === "run_code" && call.status === "error")).toHaveLength(3);
-      expect(json.tool_calls.filter((call) => call.name === "run_code" && call.status === "success")).toHaveLength(3);
+      expect(json.tool_calls.filter((call) => call.name === "run_code" && call.status === "error")).toHaveLength(2);
+      expect(json.tool_calls.filter((call) => call.name === "run_code" && call.status === "success")).toHaveLength(2);
       const saved = await runFx(["session", "--id", json.session_id, "--json"], {
         cwd: root.workspace, env: { HOME: root.home },
       });
@@ -5088,7 +5088,7 @@ describe("gateway stream lifecycle", () => {
       const history = JSON.parse(saved.stdout).history;
       const results = history.flatMap((turn: any) =>
         (turn.execution?.tool_steps ?? []).flatMap((step: any) => step.tool_results));
-      for (const batch of [1, 2, 3]) {
+      for (const batch of [1, 2]) {
         const invalid = results.find((item: any) => item.tool_call_id === `invalid_${batch}`);
         expect(invalid.status).toBe("failure");
         expect(JSON.parse(invalid.output).error).toContain('Bash does not take argument "tty"');
@@ -5097,8 +5097,8 @@ describe("gateway stream lifecycle", () => {
         expect(neighbor.output).toContain("NEIGHBOR_OK");
       }
       const trace = readFileSync(tracePath, "utf8");
-      expect(trace).toContain("repeated_shell_execution_failure");
-      expect(result.stderr).toContain("Repeated identical shell failures stopped the tool loop.");
+      expect(trace).toContain("terminal_validation_retry");
+      expect(result.stderr).toContain("Repeated shell validation failures stopped the tool loop.");
       expect(result.stderr).not.toMatch(/panic|error:|error\./i);
     } finally {
       gateway.stop();

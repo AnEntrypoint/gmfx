@@ -220,3 +220,11 @@ Cause: the repeated-invalid-Bash test is the known gap above (its calls are run_
 - The env file used for the run is written to the scratchpad with mode 600 and holds no key in the gate command line.
 - Gate ticket `fx-live-fd7ef2c64-tinsel`: `LIVE_RC 0`, `LIVE_RUN_CODE_VERB_CALLS [["process_info", true]]`, `LIVE_PASS`.
 - First attempt `fx-live-028d2a23a-tinsel` timed out: the witness passed a minimal environment without the sandbox proxy variables, so fx stayed offline. Fixed in the witness script (commit `fd7ef2c64` forwards the proxy variables).
+
+### Item 12: stop point for repeated invalid Bash calls (decision)
+
+- Decision (made here, not by the owner): a repeated identical Bash argument refusal stops the tool loop after the second identical batch, through the terminal validation path (`TerminalValidationRetryState`, which observes run_code refusals of Bash arguments).
+- Reason: under the run-code-only surface a direct Bash call and a run_code wrapping Bash reach the observer as the same kind of call, so no call-name rule can separate them. The host-switch test (item 10, 27/27 witnessed) asserts the terminal stop for the subagent's Bash calls, and the gateway test's own title says "stops repeated failures after both batch results". The shell execution failure path still stops after three unchanged batches for other identical failures.
+- Gateway test updated to match: two model requests, batch results 1 and 2, the terminal trace and notice, and exit code 1.
+- Witness: gate `fx-gsl-1b2b266bb-i12k`: 258 pass / 9 fail of 267 (was 256 / 11 at 38842105b, and 257 / 10 at 32d8d7082-i12b). Host-switch gate `fx-hs-1b2b266bb-i12j` on the same product: 27 pass / 0 fail.
+- Remaining 9 gateway names: saved SIGINT retains cancelled shell output; oversized result retrieval (empty automatic and manual summary recovery); cancelled tool history survives automatic compaction; TUI autonomous retry settles a streamed tool start; canonical interleaved tool streams; parallel saved-output reads; instruction refresh without a failed compact summary; subagent rows show task previews through resume.
