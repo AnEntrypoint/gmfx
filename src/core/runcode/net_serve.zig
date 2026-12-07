@@ -1,9 +1,11 @@
 const std = @import("std");
 const Allocator = std.mem.Allocator;
+const net_tls = @import("net_tls.zig");
 
 pub const Conn = struct {
     stream: std.Io.net.Stream,
     client: bool = false,
+    tls: ?*net_tls.Session = null,
     read_buf: [8192]u8 = undefined,
     write_buf: [8192]u8 = undefined,
 };
@@ -48,7 +50,7 @@ pub fn readRequest(alloc: Allocator, io: std.Io, conn: *Conn) !Request {
     var head: std.ArrayList(u8) = .empty;
     defer head.deinit(alloc);
     while (!std.mem.endsWith(u8, head.items, "\r\n\r\n")) {
-        try head.append(alloc, try reader.interface.takeByte());
+        try head.append(alloc, try takeByte(conn, &reader));
     }
     var lines = std.mem.splitSequence(u8, head.items, "\r\n");
     const first = lines.next() orelse return error.BadRequest;
@@ -86,7 +88,7 @@ pub fn readRequest(alloc: Allocator, io: std.Io, conn: *Conn) !Request {
     errdefer alloc.free(key_copy);
     const body = try alloc.alloc(u8, content_length);
     errdefer alloc.free(body);
-    for (body) |*byte| byte.* = try reader.interface.takeByte();
+    for (body) |*byte| byte.* = try takeByte(conn, &reader);
     return .{ .method = method, .path = path, .upgrade = wants_upgrade, .key = key_copy, .body = body, .headers_json = headers_json };
 }
 
@@ -116,7 +118,6 @@ fn headerLineUsable(name: []const u8, value: []const u8) bool {
 }
 
 pub fn respond(alloc: Allocator, io: std.Io, conn: *Conn, status: u16, body: []const u8, headers: []const [2][]const u8) !void {
-    var writer = conn.stream.writer(io, &conn.write_buf);
     var head: std.Io.Writer.Allocating = .init(alloc);
     defer head.deinit();
     try head.writer.print("HTTP/1.1 {d} {s}\r\n", .{ status, reasonPhrase(status) });
@@ -128,10 +129,9 @@ pub fn respond(alloc: Allocator, io: std.Io, conn: *Conn, status: u16, body: []c
     }
     if (!has_type) try head.writer.writeAll("Content-Type: text/plain\r\n");
     try head.writer.print("Content-Length: {d}\r\nConnection: close\r\n\r\n", .{body.len});
-    try writer.interface.writeAll(head.written());
-    try writer.interface.writeAll(body);
-    try writer.interface.flush();
-    conn.stream.close(io);
+    try writeAllTo(io, conn, head.written());
+    try writeAllTo(io, conn, body);
+    closeConn(io, conn);
 }
 
 pub fn upgrade(io: std.Io, conn: *Conn, key: []const u8) !void {
@@ -203,13 +203,32 @@ pub fn wsClose(io: std.Io, conn: *Conn, code: ?u16) !void {
 }
 
 pub fn rawRead(conn: *Conn, buf: []u8) !usize {
+    if (conn.tls) |session| return session.read(buf);
     return std.posix.read(conn.stream.socket.handle, buf);
 }
 
 pub fn rawWrite(io: std.Io, conn: *Conn, bytes: []const u8) !void {
+    try writeAllTo(io, conn, bytes);
+}
+
+fn takeByte(conn: *Conn, reader: anytype) !u8 {
+    if (conn.tls) |session| return session.takeByte();
+    return reader.interface.takeByte();
+}
+
+fn writeAllTo(io: std.Io, conn: *Conn, bytes: []const u8) !void {
+    if (conn.tls) |session| return session.writeAll(bytes);
     var writer = conn.stream.writer(io, &conn.write_buf);
     try writer.interface.writeAll(bytes);
     try writer.interface.flush();
+}
+
+pub fn closeConn(io: std.Io, conn: *Conn) void {
+    if (conn.tls) |session| {
+        session.destroy();
+        conn.tls = null;
+    }
+    conn.stream.close(io);
 }
 
 pub fn connect(alloc: Allocator, io: std.Io, host: []const u8, port: u16, path: []const u8) !*Conn {

@@ -3,6 +3,7 @@ const build_options = @import("build_options");
 const url_policy = @import("../../tools/web/url_policy.zig");
 const http_fetch = @import("../../tools/web/http_fetch.zig");
 const net_serve = @import("net_serve.zig");
+const net_tls = @import("net_tls.zig");
 const script_args = @import("script_args.zig");
 const pty_host = @import("pty_host.zig");
 const sqlite_host = @import("sqlite_host.zig");
@@ -170,15 +171,17 @@ pub const verbs = [_]Verb{
     },
     .{
         .name = "serve_listen",
-        .description = "Listen on a loopback address for HTTP and websocket connections; returns the server id and port.",
+        .description = "Listen on a loopback address for HTTP and websocket connections; with cert and key (PEM paths) the connections are TLS, through the system OpenSSL 3 library; returns the server id, port and tls.",
         .input_schema = .{
             .properties = &.{
                 .{ .name = "url", .json_type = .string },
                 .{ .name = "loopback", .json_type = .boolean },
                 .{ .name = "host", .json_type = .string },
                 .{ .name = "port", .json_type = .integer },
+                .{ .name = "cert", .json_type = .string },
+                .{ .name = "key", .json_type = .string },
             },
-            .required = &.{ "url", "host" },
+            .required = &.{"host"},
         },
     },
     .{
@@ -1365,6 +1368,7 @@ fn watchClose(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
 }
 
 var servers: std.AutoHashMapUnmanaged(i64, *std.Io.net.Server) = .empty;
+var server_tls: std.AutoHashMapUnmanaged(i64, *net_tls.Context) = .empty;
 var serve_conns: std.AutoHashMapUnmanaged(i64, *net_serve.Conn) = .empty;
 var next_serve_id: i64 = 1;
 const serve_store = std.heap.page_allocator;
@@ -1372,11 +1376,40 @@ const serve_store = std.heap.page_allocator;
 fn serveListen(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     const bind = stringArg(args, "host") orelse return invalidField(alloc, "host", "a string");
     const port: u16 = @intCast(integerArg(args, "port") orelse 0);
-    const server = net_serve.listen(serve_store, io_mod.getIo(), bind, port) catch |err| return encode(alloc, .{ .ok = false, .@"error" = @errorName(err) });
+    const cert = stringArg(args, "cert");
+    const key = stringArg(args, "key");
+    if ((cert == null) != (key == null)) return encode(alloc, .{ .ok = false, .@"error" = "cert and key must be given together" });
+    var tls_context: ?*net_tls.Context = null;
+    if (cert) |cert_path| {
+        const context = serve_store.create(net_tls.Context) catch return error.OutOfMemory;
+        context.* = net_tls.Context.load(cert_path, key.?) catch |err| {
+            serve_store.destroy(context);
+            return encode(alloc, .{ .ok = false, .@"error" = tlsLoadMessage(err) });
+        };
+        tls_context = context;
+    }
+    const server = net_serve.listen(serve_store, io_mod.getIo(), bind, port) catch |err| {
+        if (tls_context) |context| {
+            context.deinit();
+            serve_store.destroy(context);
+        }
+        return encode(alloc, .{ .ok = false, .@"error" = @errorName(err) });
+    };
     const id = next_serve_id;
     next_serve_id += 1;
     try servers.put(serve_store, id, server);
-    return encode(alloc, .{ .ok = true, .id = id, .port = @as(i64, server.socket.address.getPort()) });
+    if (tls_context) |context| try server_tls.put(serve_store, id, context);
+    return encode(alloc, .{ .ok = true, .id = id, .port = @as(i64, server.socket.address.getPort()), .tls = tls_context != null });
+}
+
+fn tlsLoadMessage(err: net_tls.Context.Error) []const u8 {
+    return switch (err) {
+        error.LibsslUnavailable => net_tls.libssl_missing_message,
+        error.CertificateLoadFailed => "TLS serve could not load the certificate chain file",
+        error.PrivateKeyLoadFailed => "TLS serve could not load the private key file",
+        error.KeyMismatch => "TLS serve: the private key does not match the certificate",
+        error.ContextFailed => "TLS serve could not create an OpenSSL context",
+    };
 }
 
 const idle_connection_wait_ms: i64 = 1000;
@@ -1394,12 +1427,19 @@ fn serveAccept(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     }
     const conn = try net_serve.accept(serve_store, io_mod.getIo(), server);
     if (!try waitReadable(conn.stream.socket.handle, idle_connection_wait_ms)) {
-        conn.stream.close(io_mod.getIo());
+        net_serve.closeConn(io_mod.getIo(), conn);
         serve_store.destroy(conn);
         return encode(alloc, .{ .ok = true, .none = true });
     }
+    if (server_tls.get(id)) |context| {
+        conn.tls = net_tls.Session.accept(serve_store, context, conn.stream.socket.handle) catch {
+            net_serve.closeConn(io_mod.getIo(), conn);
+            serve_store.destroy(conn);
+            return encode(alloc, .{ .ok = false, .@"error" = "TLS handshake failed" });
+        };
+    }
     var request = net_serve.readRequest(serve_store, io_mod.getIo(), conn) catch |err| {
-        conn.stream.close(io_mod.getIo());
+        net_serve.closeConn(io_mod.getIo(), conn);
         serve_store.destroy(conn);
         return encode(alloc, .{ .ok = false, .@"error" = @errorName(err) });
     };
@@ -1494,7 +1534,7 @@ fn connWrite(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
 fn connClose(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     const id = integerArg(args, "conn") orelse return invalidField(alloc, "conn", "an integer");
     const entry = serve_conns.fetchRemove(id) orelse return encode(alloc, .{ .ok = false, .@"error" = "no such connection" });
-    entry.value.stream.close(io_mod.getIo());
+    net_serve.closeConn(io_mod.getIo(), entry.value);
     serve_store.destroy(entry.value);
     return encode(alloc, .{ .ok = true });
 }
