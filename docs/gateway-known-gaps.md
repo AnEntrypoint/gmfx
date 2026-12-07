@@ -213,3 +213,10 @@ Cause: the repeated-invalid-Bash test is the known gap above (its calls are run_
 - First failing name: shell request correction stops repeated failures (`gateway-stream-lifecycle.test.ts:5079`, expects 3 model requests, gets 2).
 - Cause: the item-10 terminal-validation observer now also counts run_code refusals of Bash arguments, so it stops after batch 2 with the terminal notice. The shell execution failure path (`ShellExecutionFailureRetryState`, which covers run_code and stops after three unchanged batches) is the one this test expects, and its trace event `repeated_shell_execution_failure` is what the test asserts.
 - The host-switch test (`tui-host-switch.test.ts`, item 10) asserts the terminal-validation trace event for the same kind of run. The two witnessed expectations disagree on the stop point, so the fix needs an owner decision: stop at batch 2 via the terminal path (host-switch) or at batch 3 via the shell path (this test).
+
+### Live gm-verb witness on the OpenRouter free route (D11 resolved)
+
+- Route: `stealth/tinsel-alpha` (zero-priced) through the key in `fx/.env` (`OPENROUTER_KEY`), base `https://openrouter.ai/api/v1`, provider `synthetic` protocol `openai-chat-completions`.
+- The env file used for the run is written to the scratchpad with mode 600 and holds no key in the gate command line.
+- Gate ticket `fx-live-fd7ef2c64-tinsel`: `LIVE_RC 0`, `LIVE_RUN_CODE_VERB_CALLS [["process_info", true]]`, `LIVE_PASS`.
+- First attempt `fx-live-028d2a23a-tinsel` timed out: the witness passed a minimal environment without the sandbox proxy variables, so fx stayed offline. Fixed in the witness script (commit `fd7ef2c64` forwards the proxy variables).
