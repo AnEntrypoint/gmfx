@@ -264,3 +264,17 @@ Cause: the repeated-invalid-Bash test is the known gap above (its calls are run_
 
 - Fixed: `spawnSync` sends its stdio modes to `run_command`, and the verb spawns an ignored stream with `.ignore` and reads only the piped one. Witness `fx-stdioignore-4fde4180b-i17`: `I17 {"status":0,"err":"CHARDEV"}` (fd 1 is a character device, `/dev/null`). Unit gate `fx-unit-4fde4180b-i17`: exit 0.
 - The earlier `pipe:[...]` reading came from the repro probe (`readlink /proc/self/fd/1 >&2` reports the redirected `readlink` process), not the runtime. The probe now tests the shell's own fd 1 with `/proc/$$/fd/1`.
+
+### Item 2: Release macOS training-shard legs (recorded; item 2 closes on the Linux witness)
+
+Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0). Each leg runs the training corpus and stops at the first failing scenario.
+
+| Leg | Failing training scenario or test | Cause in log |
+| --- | --- | --- |
+| Train training-01 | `e2e-tui-interrupt-recovery` | `Distributed PGSO failed: training corpus scenario failed` (exit 1); trace marker `event=after_tool_execution` not seen before timeout |
+| Train training-03 | tui file permissions (5 names, e.g. `denied and cancelled file tools use current compact outcomes`, `external missing parents are absent before decision`) | pane predicates time out (`fx-test-2779-11/13/14/18`), each about 31 s |
+| Train training-08 | `e2e-gateway-stream-lifecycle` | `Distributed PGSO failed` (exit 1); assertions on the transcript |
+| Train training-09 | `e2e-vision-route-fake-gateway` | `Distributed PGSO failed` (exit 1); assertion on the request body |
+| Train training-20 | `e2e-tui-gateway-stream-lifecycle` | `Distributed PGSO failed` (exit 1); pane predicate timeouts |
+
+- Decision: item 2 closes on the Linux witness (`fx-release-arch-48523153c-i2`, pushed as `80154226b`: the pinned LLVM and Hyperfine selection by machine architecture, six mappings OK). These macOS legs are recorded above with their causes and are not fixed in item 2.
