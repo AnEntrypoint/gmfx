@@ -74,7 +74,7 @@ const options = (checkpoint) => ({
   apiKey: "provider-tools-key",
   gatewayChatUrl: `http://127.0.0.1:${port}/chat`,
   model: "provider-tools/model",
-  tools: [{ name: "web_search", providerExecuted: true }],
+  tools: [{ name: "WebSearch", providerExecuted: true }],
 });
 
 let agent;
@@ -84,9 +84,9 @@ try {
   const events = [];
   for await (const event of turn) events.push(event);
   assert.equal((await turn.result).stopReason, "end_turn");
-  assert.equal(events.find((event) => event.type === "tool_start")?.name, "web_search");
+  assert.equal(events.find((event) => event.type === "tool_start")?.name, "WebSearch");
   const ended = events.find((event) => event.type === "tool_end");
-  assert.equal(ended?.name, "web_search");
+  assert.equal(ended?.name, "WebSearch");
   assert.equal(ended?.isError, false);
   assert.ok(ended?.content?.includes("sourced-result"), `unexpected tool_end payload: ${JSON.stringify(ended)}`);
   assert.equal(events.filter((event) => event.type === "text_delta").map((event) => event.delta).join(""), "searched");
