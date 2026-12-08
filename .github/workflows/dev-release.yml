@@ -51,7 +51,10 @@ jobs:
         uses: ./.github/actions/edgejs
 
       - name: Build dev binary
-        run: zig build -Doptimize=ReleaseSafe ${{ matrix.zig_args }} -Dupdate-channel=dev
+        run: |
+          sdk_arg=""
+          if [ "$RUNNER_OS" = macOS ]; then sdk_arg="-Dmacos-sdk=$(xcrun --show-sdk-path)"; fi
+          zig build -Doptimize=ReleaseSafe ${{ matrix.zig_args }} -Dupdate-channel=dev $sdk_arg
 
       - name: Package
         run: |

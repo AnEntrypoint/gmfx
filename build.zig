@@ -140,7 +140,9 @@ pub fn build(b: *std.Build) void {
     const sqlite_c = b.addTranslateC(.{ .root_source_file = b.path("native/sqlite/sqlite3.h"), .target = target, .optimize = optimize, .link_libc = true });
     sqlite_c.addIncludePath(b.path("native/sqlite"));
     exe.root_module.addImport("sqlite_c", sqlite_c.createModule());
+    const macos_sdk = b.option([]const u8, "macos-sdk", "macOS SDK root (xcrun --show-sdk-path) whose System/Library/Frameworks holds the frameworks the macOS build links");
     if (target.result.os.tag == .macos) {
+        if (macos_sdk) |sdk| exe.root_module.addSystemFrameworkPath(.{ .cwd_relative = b.pathJoin(&.{ sdk, "System/Library/Frameworks" }) });
         exe.root_module.linkFramework("CoreFoundation", .{});
         exe.root_module.linkFramework("CoreServices", .{});
     }
