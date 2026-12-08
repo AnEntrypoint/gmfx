@@ -241,3 +241,9 @@ Cause: the repeated-invalid-Bash test is the known gap above (its calls are run_
 - The cancelled command record is created only by `ensurePendingCancelledCommand` (`src/core/app/app_session_runtime.zig`, ~2340), and it is attached to the interrupted history turn on append. In the single-test trace no `cancelled command metadata` line appeared, so the command's cancellation lifecycle never started before the process exited 130.
 - The exit path is `cli_ask` `runWithDeps` returning `headless_interrupt.exitCode()` after `result.interrupted` (~1648); `restoreAndRedeliver` re-raises SIGINT with the default action.
 - Next step (not done): trace the orchestrator's interrupt path to see why the running `run_code` command never receives its cancel lifecycle before the turn returns, then persist the cancelled completion before the exit.
+
+### Item 12: SIGINT trace (single test, unfiltered tail)
+
+- The first trace ends at `command runner snapshot generation=1 ... replay_bytes=154`. There is no command-spawn, cancel or interrupt line after it, although the command printed its ready marker.
+- The shell tool and managed execution do poll the shared cancel flag (`src/tools/shell/shell.zig:906`, `src/core/execution/managed_execution.zig:1493`), so the gap is between the SIGINT handler and the command's cancellation, not in the polling itself.
+- Still open: why the turn returns before the in-flight command logs a cancellation. No product change made.
