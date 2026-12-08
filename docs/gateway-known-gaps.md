@@ -353,3 +353,9 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 - Command: `cd tests/e2e && bun test --max-concurrency 1 gateway-stream-lifecycle.test.ts -t 'oversized result retrieval survives empty automatic'` (after `zig build`).
 - Last result (gate `fx-gsl-retr-aeee9abba-dec`): the notes assertion passes; exit 1 at line 6794 (`expect(pages).toHaveLength(1)`).
 - Cause: the test's `pages` filter drops the source output blob (its hash is in `sourceHandle`, `fx-command-replay-7c0e93874a35-18534c25c…`), and no second blob containing the token and the tail is saved (the session has the 66,764-byte source blob only). The product does not save a retrieval page blob in this path.
+
+### Host-tool gate commands (commit 5c3e13630, both read and passed)
+
+- Unit: `zig build test` (gate `fx-unit-host-*-host`, `HOST_UNIT_OK`).
+- ReleaseSmall custom tool: `zig build fx-core-wasm -Dwasm-surface=core -Doptimize=ReleaseSmall && cd sdk && node --experimental-wasm-jspi tests/test-agent-custom.mjs wasm` (gate `fx-custom-host-*-host`, `CUSTOM_RC=0`).
+- Item 12 (oversized-result, automatic) is still red on origin at `tests/e2e/gateway-stream-lifecycle.test.ts:6794`.
