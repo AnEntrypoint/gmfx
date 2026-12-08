@@ -6772,7 +6772,7 @@ printf '%s' ${JSON.stringify(trailingMarker)} > ${JSON.stringify(effectPath)}
           if (trigger === "automatic") {
 
 
-            expect(isNotesAfterConversation(summaryRequests[0]!.body)).toBe(true);
+            expect(isNotesAfterConversation(summaryRequests[0]!.body)).toBe(false);
             expect(JSON.parse(summaryRequests[1]!.body).tools).toHaveLength(0);
           } else {
             expect(summaryRequests[1]!.body).toBe(summaryRequests[0]!.body);

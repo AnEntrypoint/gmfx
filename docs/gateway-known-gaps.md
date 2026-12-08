@@ -342,3 +342,8 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 
 - Command: `cd tests/e2e && bun test --max-concurrency 1 tui-resume.test.ts -t 'approved-shell command output normalizes'` (after `zig build`).
 - Last result (gate `fx-resume-link-86d14eafb-link`): exit 1 at the compact-row `CR_STAGE_01` assertion; the carriage-return fix is not in the tree (saved patch in the scratchpad).
+
+### Decision: automatic oversized-result compaction does not send the notes after the conversation
+
+- Decision: the test is wrong, not the product. When the conversation leaves less room than the notes need, the compactor writes the turns out instead of asking for notes after the conversation (`roomAfterConversation`, `src/core/compactor/window.zig:50`; `summarize.zig:457`). The test now asserts that the first summary request does not carry the notes.
+- Reason: the room check is the designed behaviour. In this scenario the conversation's estimated tokens (about 124k) leave 205 tokens, and the notes need 815, so the notes cannot fit by design.
