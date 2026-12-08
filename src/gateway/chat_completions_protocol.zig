@@ -340,7 +340,15 @@ pub fn project_replay(alloc: Allocator, replay: ?types.ProviderReplay, calls: []
     if (!reasoning) return null;
     var parsed = try parse_replay(alloc, value.parts_json);
     defer parsed.deinit();
-    return if (replay_calls_match(parsed.value.object, calls)) value else null;
+    if (replay_calls_match(parsed.value.object, calls)) return value;
+    if (calls.len != 0) return null;
+    return try reasoning_without_calls(alloc, value, &parsed.value);
+}
+
+fn reasoning_without_calls(alloc: Allocator, value: types.ProviderReplay, parsed: *std.json.Value) Error!types.ProviderReplay {
+    parsed.object.getPtr(association_field).?.* = .{ .array = std.json.Array.init(alloc) };
+    const parts_json = std.json.Stringify.valueAlloc(alloc, parsed.*, .{}) catch return error.OutOfMemory;
+    return .{ .source = value.source, .parts_json = parts_json };
 }
 
 fn write_replay(writer: *std.Io.Writer, alloc: Allocator, message: types.ChatMessage) (Error || std.Io.Writer.Error)!void {

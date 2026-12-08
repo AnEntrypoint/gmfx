@@ -8379,7 +8379,11 @@ fn processQueuedPromptLoop(
                         const next_history = try arena.alloc(HistoryTurn, outcome.retained_history.len + 1);
                         debug_trace.logf("context_compaction", "reasoning_replay folded={d} history={d} found={s}", .{ outcome.cut.turns, compaction_history.len, if (newestFoldedReplay(compaction_history, outcome.cut.turns) != null) "yes" else "no" });
                         var checkpoint = outcome.checkpoint;
-                        checkpoint.reasoning_replay = if (newestFoldedReplay(compaction_history, outcome.cut.turns)) |replay| try types.dupeProviderReplay(arena, replay) else null;
+                        checkpoint.reasoning_replay = if (newestFoldedReplay(compaction_history, outcome.cut.turns)) |replay| try types.dupeProviderReplay(arena, replay) else if (newestSuffixReplay(within_turn_suffix.items, compacted_suffix_len)) |replay| try types.dupeProviderReplay(arena, replay) else null;
+                        if (checkpoint.reasoning_replay) |replay| if (try deps.agent_stream_provider.projectReplay(arena, replay, &.{}, false, true)) |projected| {
+                            try retained_messages.insert(arena, 0, .{ .role = .assistant, .content = "", .provider_replay = projected });
+                            active_compaction_history_tail = retained_messages.items;
+                        };
                         next_history[0] = .{ .compacted_summary = checkpoint };
                         @memcpy(next_history[1..], outcome.retained_history);
                         compaction_history = next_history;
@@ -13098,6 +13102,15 @@ test "malformed duplicate unauthorized and path Vision calls settle no image ids
         &catalog,
     ));
     try std.testing.expectEqual(@as(usize, 0), settled_ids.items.len);
+}
+
+fn newestSuffixReplay(messages: []const ChatMessage, end: usize) ?types.ProviderReplay {
+    var index = @min(end, messages.len);
+    while (index > 0) {
+        index -= 1;
+        if (messages[index].provider_replay) |replay| return replay;
+    }
+    return null;
 }
 
 fn newestFoldedReplay(history: []const HistoryTurn, folded: usize) ?types.ProviderReplay {
