@@ -23,3 +23,9 @@ The longest window that does not depend on D2 is the 63 s cold unit run. Under t
 - Stale repo copy removed: `/data/workspace/tmp/fx-9f4` (a two-day-old copy of the repo, not the shared checkout). `/data/workspace/tmp` before 114,618,844 KB, after 114,401,376 KB, freed 217,468 KB.
 - Kept on purpose: the repo's `.zig-cache` (37,258,048 KB) is the incremental build cache for the one profile in use. Deleting it would force a cold rebuild of every window, so it stays.
 - Per-attempt caches named in the queue (`/workspace/tmp/fx/edge-<commit>`) are no longer present under `/workspace/tmp/fx`; nothing else there is provably this project's over-a-day scratch, so nothing more was removed.
+
+## Item 1: fx loop cost and disk churn (2026-12-08)
+
+- Gate history (`/data/workspace/tmp/gate/history.jsonl`): 663 fx-labelled windows, 153,763 s run, 188,003 s waited, peak 7,851 MB. The longest fx windows: `fx-ci4-b2` 3,290 s, `fx-gap1-7367cb5a` 2,281 s, `fx-ci-check2` 2,053 s, `fx-parity-2b0e9fd2` 2,000 s, `fx-e2e-g3a` 1,862 s. All projects together: 579,779 s run, 1,018,722 s waited.
+- Disk cut (witness gate `fx-loop-prune-90002481c`): seven scratch trees under `/data/workspace/tmp/fx` untouched for three or more days and with no running process, removed: `ci-pgso`, `local-compile`, `debugsym`, `tools-area`, `trace-build`, `runcode-only`, `fix2`. Size before 34,083,556 KB; after 0 KB. Free space on `/data/workspace` afterward: 259,058,108 KB.
+- Not cut in this step: the longest windows (the queue is shared with other projects, so fx cannot shorten their waits from here) and the 1,000,000+ s total wait.
