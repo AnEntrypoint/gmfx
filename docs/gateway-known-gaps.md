@@ -278,3 +278,9 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 | Train training-20 | `e2e-tui-gateway-stream-lifecycle` | `Distributed PGSO failed` (exit 1); pane predicate timeouts |
 
 - Decision: item 2 closes on the Linux witness (`fx-release-arch-48523153c-i2`, pushed as `80154226b`: the pinned LLVM and Hyperfine selection by machine architecture, six mappings OK). These macOS legs are recorded above with their causes and are not fixed in item 2.
+
+### Item 11: first failing name and the cause found
+
+- First failing name (newest tui-resume log, `resume-i11e.log`): `approved-shell command output normalizes controls in Ctrl-O and resume views`.
+- Where it fails: `tests/e2e/tui-resume.test.ts`, the Ctrl-O `BOUNDARY_TRAILING` wait after `C-o` (timeout after 36 s).
+- Cause found: the Ctrl-O detail pane shows the command header, `CONTROL_OUTPUT_DONE` and the turn line, but none of the command's output lines (no `ANSI_RED_TOKEN`, `CR_DONE`, `BOUNDARY_TRAILING`). So the detail view does not render the command's output body for this run. Not yet traced to the product path that stores or replays that body; no fix made.
