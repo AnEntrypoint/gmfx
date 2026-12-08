@@ -290,3 +290,8 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 - First failing name after the closed interrupt gap: `oversized result retrieval survives empty automatic summary recovery and restart` (`gateway-stream-lifecycle.test.ts:6681`).
 - Trace (single test run, diagnostic removed): the empty summary falls back to `anthropic/claude-sonnet-5` and the compaction commits. Then `context_compaction reasoning_replay folded=... found=no`, and the next request omits the `RETAINED_COMPACTION_SIGNATURE` reasoning replay that the test requires. The fake gateway's expectation fails, so the pane shows "Out of credits".
 - Cause located: `newestFoldedReplay` (`src/core/agent/runtime/orchestrator.zig:13103`) searches only `compaction_history`, but the folded tool step belongs to the current turn's suffix. The fix is to carry the replay from the current turn's folded steps into the checkpoint; not done in this step.
+
+### Item 12: attempted fix for the automatic oversized-result test (not kept)
+
+- Tried: when `newestFoldedReplay` finds nothing in `compaction_history`, take the newest `provider_replay` from the compacted prefix of `within_turn_suffix` (`newestSuffixReplay`), so the checkpoint carries the reasoning replay.
+- Gate `fx-gsl-retr-d21700e3a-i12f`: still fails: the post-compaction request lacks `RETAINED_COMPACTION_SIGNATURE` (`gateway-stream-lifecycle.test.ts:6735`), then the pane times out. The replay is not reaching the post-compaction request through the checkpoint alone, so the fix is somewhere else in the compacted-request projection. Reverted; tree clean.
