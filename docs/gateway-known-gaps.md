@@ -295,3 +295,9 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 
 - Tried: when `newestFoldedReplay` finds nothing in `compaction_history`, take the newest `provider_replay` from the compacted prefix of `within_turn_suffix` (`newestSuffixReplay`), so the checkpoint carries the reasoning replay.
 - Gate `fx-gsl-retr-d21700e3a-i12f`: still fails: the post-compaction request lacks `RETAINED_COMPACTION_SIGNATURE` (`gateway-stream-lifecycle.test.ts:6735`), then the pane times out. The replay is not reaching the post-compaction request through the checkpoint alone, so the fix is somewhere else in the compacted-request projection. Reverted; tree clean.
+
+### Item 12: the failing assertion and the post-compaction request (dump)
+
+- The assertion (`gateway-stream-lifecycle.test.ts:6735`, case 3): the request after the automatic compaction must contain `RETAINED_COMPACTION_SIGNATURE`, the encrypted reasoning of the `retrieval-follow-up` tool step.
+- Dumped request (`FX_E2E_TRACE_DIR`, automatic trigger): system messages, then the `<compacted_conversation>` user summary, then the user prompt. No assistant message and no tool step of the current turn; so the checkpoint's `reasoning_replay` was null (`session.zig:2541` appends the assistant replay only when it is non-null).
+- Trace: `reasoning_replay folded=... found=no`. The replay of the current turn's folded steps is not in `compaction_history`, and the suffix fallback tried in `b5001cdf1`'s parent did not find it either. Next: find which structure holds the current turn's step replays at the fold site (`finalization` execution steps, or `within_turn_suffix` entries after `compacted_suffix_len`), and carry the newest one into the checkpoint.
