@@ -359,3 +359,9 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 - Unit: `zig build test` (gate `fx-unit-host-*-host`, `HOST_UNIT_OK`).
 - ReleaseSmall custom tool: `zig build fx-core-wasm -Dwasm-surface=core -Doptimize=ReleaseSmall && cd sdk && node --experimental-wasm-jspi tests/test-agent-custom.mjs wasm` (gate `fx-custom-host-*-host`, `CUSTOM_RC=0`).
 - Item 12 (oversized-result, automatic) is still red on origin at `tests/e2e/gateway-stream-lifecycle.test.ts:6794`.
+
+### Oversized-result automatic test: latest result and lead (item 12)
+
+- Command (unchanged): `cd tests/e2e && bun test --max-concurrency 1 gateway-stream-lifecycle.test.ts -t 'oversized result retrieval survives empty automatic'` after `zig build`.
+- Latest result (gate `fx-gsl-page-9c0846f9e-page`, exit 1): still at `gateway-stream-lifecycle.test.ts:6794` (no second page blob). The page-store change (store above the threshold in `execution_memory.zig`) was reverted.
+- Lead: persistence (`session_log.zig:1876`) stores every tool result without a handle, so the page is missing only if its tool step never reaches persistence; the automatic compaction may fold the retrieval steps before persistence. Not verified.
