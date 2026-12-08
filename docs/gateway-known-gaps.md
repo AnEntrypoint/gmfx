@@ -337,3 +337,8 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 - The test expects the first chat request to list the host tool `lookup` as a function tool (`tool.function.name === "lookup"`).
 - The product offers only `run_code` on this surface: `appendBuiltinTool` (`src/core/tooling/tool_projection.zig`) keeps every non-`run_code` tool out of the request when `run_code` is registered, because host tools reach the model only as `run_code` verbs (`specs/fx-run-code-only.md`, queue item 4).
 - Offering host tools as function tools changes that design on every surface, not only the wasm core. Owner decision needed: keep run-code-only and update the test, or offer host tools directly.
+
+### Controls test (item 11): command and last result
+
+- Command: `cd tests/e2e && bun test --max-concurrency 1 tui-resume.test.ts -t 'approved-shell command output normalizes'` (after `zig build`).
+- Last result (gate `fx-resume-link-86d14eafb-link`): exit 1 at the compact-row `CR_STAGE_01` assertion; the carriage-return fix is not in the tree (saved patch in the scratchpad).

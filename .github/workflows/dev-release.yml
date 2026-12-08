@@ -51,6 +51,7 @@ jobs:
         uses: ./.github/actions/edgejs
 
       - name: Build dev binary
+        id: build
         continue-on-error: ${{ startsWith(matrix.name, 'macos') }}
         run: |
           sdk_arg=""
@@ -58,6 +59,7 @@ jobs:
           zig build $sdk_arg -Doptimize=ReleaseSafe ${{ matrix.zig_args }} -Dupdate-channel=dev
 
       - name: Package
+        if: steps.build.outcome == 'success'
         run: |
           package_dir="$RUNNER_TEMP/fx-package-${{ matrix.name }}"
           mkdir -p "$package_dir"
