@@ -331,3 +331,9 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 - Failure (aarch64 leg, after the Xcode change, run on eee95037): `unable to find system framework "CoreFoundation". searched paths: none` and `"CoreServices"`, then `process exited with code 1`. The x86_64 leg fails the same way.
 - Evidence: Dev Release runs on f7e6ea04, ec36189f and c90980ba. Tried and not fixed: `--sysroot` (alone and with `-Dmacos-sdk` absolute), system and framework paths for `/System/Library/Frameworks`, and a guarded framework link (native only). A Linux cross link fails with `unknown cpu architecture` on the Linux-built edge.js objects.
 - Open: needs a macOS host to reproduce zig 0.17's framework search on the runner.
+
+### Decision needed: host tools offered to the model (test-agent-custom.mjs:125, ReleaseSmall wasm leg, run 48071234446)
+
+- The test expects the first chat request to list the host tool `lookup` as a function tool (`tool.function.name === "lookup"`).
+- The product offers only `run_code` on this surface: `appendBuiltinTool` (`src/core/tooling/tool_projection.zig`) keeps every non-`run_code` tool out of the request when `run_code` is registered, because host tools reach the model only as `run_code` verbs (`specs/fx-run-code-only.md`, queue item 4).
+- Offering host tools as function tools changes that design on every surface, not only the wasm core. Owner decision needed: keep run-code-only and update the test, or offer host tools directly.
