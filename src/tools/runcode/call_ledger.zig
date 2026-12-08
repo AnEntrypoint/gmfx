@@ -266,6 +266,11 @@ fn stripTerminalControls(arena: std.mem.Allocator, text: []const u8) ![]const u8
         if (projectedControl(text, i)) |width| {
             const value = std.fmt.parseInt(u8, text[i + 2 .. i + 4], 16) catch 0;
             i += width;
+            if (value == 0x0d) {
+                out.clearRetainingCapacity();
+                continue;
+            }
+            if (value == 0x0a) break;
             if (value == 0x1b and i < text.len and text[i] == '[') {
                 i += 1;
                 while (i < text.len and (text[i] < 0x40 or text[i] > 0x7e)) i += 1;
@@ -289,6 +294,11 @@ fn stripTerminalControls(arena: std.mem.Allocator, text: []const u8) ![]const u8
                 },
                 else => i += 1,
             }
+            continue;
+        }
+        if (byte == '\r') {
+            out.clearRetainingCapacity();
+            i += 1;
             continue;
         }
         if (byte == '\t') {
@@ -415,6 +425,17 @@ test "a run_shell summary drops the projected escape text of a colored line" {
     try std.testing.expectEqualStrings(
         "exit 0 · ANSI_RED_TOKEN",
         (try resultSummary(alloc, arena, "run_shell", "{\"state\":\"completed\",\"exit_code\":0,\"output_delta\":\"\\\\x1b[31mANSI_RED_TOKEN\\\\x1b[0m\"}")).?,
+    );
+}
+
+test "a run_shell summary keeps only the text after a carriage return" {
+    const alloc = std.testing.allocator;
+    var scratch = std.heap.ArenaAllocator.init(alloc);
+    defer scratch.deinit();
+    const arena = scratch.allocator();
+    try std.testing.expectEqualStrings(
+        "exit 0 · CR_DONE",
+        (try resultSummary(alloc, arena, "run_shell", "{\"state\":\"completed\",\"exit_code\":0,\"output_delta\":\"CR_STAGE_01\\rCR_DONE\\n\"}")).?,
     );
 }
 
