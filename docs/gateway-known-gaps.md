@@ -306,3 +306,9 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 
 - The first failing name (`approved-shell command output normalizes controls in Ctrl-O and resume views`) shows the Ctrl-O detail view without its output body after resume.
 - Lead: `src/ui/transcript/command_output_runtime.zig:415` returns the decode branch when the canonical record list is empty; the body must come from the canonical records. Confirm whether the resumed command has no canonical records, and restore them from the saved replay.
+
+### Item 11: sharper lead (no fix yet)
+
+- Ctrl-O shows the block at `notebook.command_output_display.open_command_block`. Resume finalization requires it to be null (`resume_projection.zig:363`), so after a resume no block is open and the expanded row has no body.
+- The resumed output writes (sink changes with lifecycle tagging, tried in `f7e6ea042`'s parent work) did not change the Ctrl-O pane, which is consistent with this.
+- Next: find where Ctrl-O selects a block when `open_command_block` is null (the Ctrl-O action handler), and select the block of the row the user expands; verify with the controls test.
