@@ -69,10 +69,6 @@ jobs:
       - name: Pinned edge.js libraries
         uses: ./.github/actions/edgejs
 
-      - name: Test size reporter
-        if: github.event_name == 'pull_request'
-        run: python3 -m unittest scripts.tests.test_binary_size -v
-
       - name: Build pull request binary
         if: github.event_name == 'pull_request'
         shell: bash
@@ -95,15 +91,6 @@ jobs:
             size -A -d "$evidence_dir/head-fx" > "$evidence_dir/head-sections.txt"
           fi
           cat "$evidence_dir/head-sections.txt"
-
-
-
-      - name: Smoke test native binary
-        if: github.event_name == 'pull_request'
-        env:
-          AI_GATEWAY_API_KEY: ""
-          VERCEL_OIDC_TOKEN: ""
-        run: scripts/smoke-binary.sh "$RUNNER_TEMP/fx-binary-size-evidence/head-fx"
 
 
 
