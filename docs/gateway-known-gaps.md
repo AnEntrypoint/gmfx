@@ -235,3 +235,9 @@ Cause: the repeated-invalid-Bash test is the known gap above (its calls are run_
 - First failing name: saved SIGINT retains cancelled shell output (`gateway-stream-lifecycle.test.ts:6401`, expects one command-replay reference in the saved session, gets 0).
 - Diagnosis (single test run, temporary diagnostics removed): after SIGINT the saved session holds the `run_code` `tool_running` record with no completion or cancellation record. `src/core/cli/cli_ask.zig` returns `headless_interrupt.exitCode()` as soon as `result.interrupted` or the interrupt is requested (lines ~1648, 1675), and the deferred `restoreAndRedeliver` then re-raises the signal. So the cancelled command's result is not persisted before exit.
 - Not fixed in this step: the fix is to finalize and persist the interrupted turn's tool result before the process exits, which changes the interrupt finalization path. Left open.
+
+### Item 12: narrowed cause for the saved SIGINT test (no product change yet)
+
+- The cancelled command record is created only by `ensurePendingCancelledCommand` (`src/core/app/app_session_runtime.zig`, ~2340), and it is attached to the interrupted history turn on append. In the single-test trace no `cancelled command metadata` line appeared, so the command's cancellation lifecycle never started before the process exited 130.
+- The exit path is `cli_ask` `runWithDeps` returning `headless_interrupt.exitCode()` after `result.interrupted` (~1648); `restoreAndRedeliver` re-raises SIGINT with the default action.
+- Next step (not done): trace the orchestrator's interrupt path to see why the running `run_code` command never receives its cancel lifecycle before the turn returns, then persist the cancelled completion before the exit.
