@@ -112,8 +112,11 @@ pub const HttpPool = struct {
     pub fn freeConnectionCount(self: *HttpPool) usize {
         const io = io_mod.getIo();
         self.client.connection_pool.mutex.lockUncancelable(io);
-        defer self.client.connection_pool.mutex.unlock(io);
-        return self.client.connection_pool.free_len;
+        const proxied = self.client.connection_pool.free_len;
+        self.client.connection_pool.mutex.unlock(io);
+        self.direct.connection_pool.mutex.lockUncancelable(io);
+        defer self.direct.connection_pool.mutex.unlock(io);
+        return proxied + self.direct.connection_pool.free_len;
     }
 
     fn warm(self: *HttpPool, url: []const u8) void {
