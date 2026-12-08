@@ -284,3 +284,9 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 - First failing name (newest tui-resume log, `resume-i11e.log`): `approved-shell command output normalizes controls in Ctrl-O and resume views`.
 - Where it fails: `tests/e2e/tui-resume.test.ts`, the Ctrl-O `BOUNDARY_TRAILING` wait after `C-o` (timeout after 36 s).
 - Cause found: the Ctrl-O detail pane shows the command header, `CONTROL_OUTPUT_DONE` and the turn line, but none of the command's output lines (no `ANSI_RED_TOKEN`, `CR_DONE`, `BOUNDARY_TRAILING`). So the detail view does not render the command's output body for this run. Not yet traced to the product path that stores or replays that body; no fix made.
+
+### Item 12: first failing name and the cause found (no fix yet)
+
+- First failing name after the closed interrupt gap: `oversized result retrieval survives empty automatic summary recovery and restart` (`gateway-stream-lifecycle.test.ts:6681`).
+- Trace (single test run, diagnostic removed): the empty summary falls back to `anthropic/claude-sonnet-5` and the compaction commits. Then `context_compaction reasoning_replay folded=... found=no`, and the next request omits the `RETAINED_COMPACTION_SIGNATURE` reasoning replay that the test requires. The fake gateway's expectation fails, so the pane shows "Out of credits".
+- Cause located: `newestFoldedReplay` (`src/core/agent/runtime/orchestrator.zig:13103`) searches only `compaction_history`, but the folded tool step belongs to the current turn's suffix. The fix is to carry the replay from the current turn's folded steps into the checkpoint; not done in this step.
