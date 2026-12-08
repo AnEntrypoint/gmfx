@@ -301,3 +301,8 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 - The assertion (`gateway-stream-lifecycle.test.ts:6735`, case 3): the request after the automatic compaction must contain `RETAINED_COMPACTION_SIGNATURE`, the encrypted reasoning of the `retrieval-follow-up` tool step.
 - Dumped request (`FX_E2E_TRACE_DIR`, automatic trigger): system messages, then the `<compacted_conversation>` user summary, then the user prompt. No assistant message and no tool step of the current turn; so the checkpoint's `reasoning_replay` was null (`session.zig:2541` appends the assistant replay only when it is non-null).
 - Trace: `reasoning_replay folded=... found=no`. The replay of the current turn's folded steps is not in `compaction_history`, and the suffix fallback tried in `b5001cdf1`'s parent did not find it either. Next: find which structure holds the current turn's step replays at the fold site (`finalization` execution steps, or `within_turn_suffix` entries after `compacted_suffix_len`), and carry the newest one into the checkpoint.
+
+### Item 11: next lead for the first failing name (no fix yet)
+
+- The first failing name (`approved-shell command output normalizes controls in Ctrl-O and resume views`) shows the Ctrl-O detail view without its output body after resume.
+- Lead: `src/ui/transcript/command_output_runtime.zig:415` returns the decode branch when the canonical record list is empty; the body must come from the canonical records. Confirm whether the resumed command has no canonical records, and restore them from the saved replay.
