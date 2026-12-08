@@ -557,6 +557,10 @@ fn addNapiArtifact(
         }),
     });
     lib.root_module.addImport("build_options", napi_options.createModule());
+    addSqliteSource(b, lib.root_module);
+    const napi_sqlite_c = b.addTranslateC(.{ .root_source_file = b.path("native/sqlite/sqlite3.h"), .target = target, .optimize = .safe, .link_libc = true });
+    napi_sqlite_c.addIncludePath(b.path("native/sqlite"));
+    lib.root_module.addImport("sqlite_c", napi_sqlite_c.createModule());
     _ = addSessionManager(b, lib.root_module, target, .safe, null, &.{});
     const node_include = b.option(
         []const u8,
