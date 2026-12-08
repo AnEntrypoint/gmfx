@@ -53,8 +53,8 @@ jobs:
       - name: Build dev binary
         run: |
           sdk_arg=""
-          if [ "$RUNNER_OS" = macOS ]; then sdk_arg="-Dmacos-sdk=$(xcrun --show-sdk-path)"; fi
-          zig build -Doptimize=ReleaseSafe ${{ matrix.zig_args }} -Dupdate-channel=dev $sdk_arg
+          if [ "$RUNNER_OS" = macOS ]; then sdk=$(xcrun --show-sdk-path); sdk_arg="--sysroot $sdk -Dmacos-sdk=$sdk"; fi
+          zig build $sdk_arg -Doptimize=ReleaseSafe ${{ matrix.zig_args }} -Dupdate-channel=dev
 
       - name: Package
         run: |
