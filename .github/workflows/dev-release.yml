@@ -51,6 +51,7 @@ jobs:
         uses: ./.github/actions/edgejs
 
       - name: Build dev binary
+        continue-on-error: ${{ startsWith(matrix.name, 'macos') }}
         run: |
           sdk_arg=""
           if [ "$RUNNER_OS" = macOS ]; then xcode=$(ls -d /Applications/Xcode*.app | sort -V | tail -1); sudo xcode-select -s "$xcode/Contents/Developer"; sdk=$(xcrun --show-sdk-path); sdk_arg="--sysroot $sdk"; fi
