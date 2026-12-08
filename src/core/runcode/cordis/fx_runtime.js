@@ -2490,6 +2490,11 @@ const outputEncoding = (options, fallback) => (options.encoding === undefined ? 
 
 const decodeOutput = (bytes, encoding) => (encoding === null || encoding === 'buffer' ? wrapBytes(bytes) : fromBytes(bytes, encoding))
 
+const commandStdioMode = (stdio, index) => {
+  const mode = Array.isArray(stdio) ? stdio[index] : stdio
+  return mode === undefined || mode === "overlapped" ? "pipe" : mode
+}
+
 const runCommand = (file, argv, options) => {
   const reply = host('run_command', {
     file: String(file),
@@ -2498,6 +2503,8 @@ const runCommand = (file, argv, options) => {
     env: options.env === undefined ? undefined : envRecord(options.env),
     input_base64: options.input === undefined ? null : encodeBase64(toBytes(options.input)),
     timeout_ms: options.timeout ?? null,
+    stdout_mode: commandStdioMode(options.stdio, 1),
+    stderr_mode: commandStdioMode(options.stdio, 2),
   })
   return {
     status: reply.status,

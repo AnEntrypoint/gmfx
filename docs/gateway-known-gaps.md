@@ -259,3 +259,8 @@ Cause: the repeated-invalid-Bash test is the known gap above (its calls are run_
 - Repro witness `native/edgejs/freddie-repro/spawn-stdio-ignore/witness.sh` against `zig-out/bin/fx` prints `I17 {"status":0,"err":"pipe:[...]"}`: fd 1 of the child is a pipe, where Node gives `/dev/null`.
 - Cause: `spawnSync` in `src/core/runcode/cordis/fx_runtime.js` (~2551) ignores its `stdio` option and calls `runCommand`, which sends only file, args, cwd, env, input and timeout to the `run_command` host verb. The verb (`src/core/runcode/host_verbs.zig`, `runCommand` ~2297) calls `std.process.run`, which always spawns stdout and stderr as pipes (Zig 0.17 `lib/std/process.zig:507`). The spawn verb path does honour `ignore` (`stdioModeArg`, host_verbs.zig:1108).
 - Plan (not done): pass `stdout_mode` and `stderr_mode` from `spawnSync` to `run_command`; in the verb, spawn with `std.process.spawn` using `.ignore` for an ignored stream and read only the piped streams; then rebuild and rerun the witness.
+
+### Item 17: result
+
+- Fixed: `spawnSync` sends its stdio modes to `run_command`, and the verb spawns an ignored stream with `.ignore` and reads only the piped one. Witness `fx-stdioignore-4fde4180b-i17`: `I17 {"status":0,"err":"CHARDEV"}` (fd 1 is a character device, `/dev/null`). Unit gate `fx-unit-4fde4180b-i17`: exit 0.
+- The earlier `pipe:[...]` reading came from the repro probe (`readlink /proc/self/fd/1 >&2` reports the redirected `readlink` process), not the runtime. The probe now tests the shell's own fd 1 with `/proc/$$/fd/1`.

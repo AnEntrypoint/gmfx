@@ -632,6 +632,8 @@ pub const verbs = [_]Verb{
                 .{ .name = "cwd", .json_type = .string },
                 .{ .name = "env", .json_type = .object },
                 .{ .name = "timeout_ms", .json_type = .integer },
+                .{ .name = "stdout_mode", .json_type = .string },
+                .{ .name = "stderr_mode", .json_type = .string },
                 .{ .name = "input_base64", .json_type = .string, .description = "Standard input as base64; only an empty value is accepted in this build." },
             },
             .required = &.{"file"},
@@ -2294,6 +2296,55 @@ fn fsTruncate(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     return encode(alloc, .{ .ok = true });
 }
 
+const StreamedCommand = struct {
+    argv: []const []const u8,
+    cwd: std.process.Child.Cwd,
+    environ_map: *const std.process.Environ.Map,
+    stdout: std.process.SpawnOptions.StdIo,
+    stderr: std.process.SpawnOptions.StdIo,
+};
+
+const CommandResult = struct {
+    stdout: []u8,
+    stderr: []u8,
+    term: std.process.Child.Term,
+};
+
+fn runWithIgnoredStream(alloc: Allocator, io: std.Io, command: StreamedCommand) anyerror!CommandResult {
+    var child = try std.process.spawn(io, .{
+        .argv = command.argv,
+        .cwd = command.cwd,
+        .environ_map = command.environ_map,
+        .stdin = .ignore,
+        .stdout = command.stdout,
+        .stderr = command.stderr,
+    });
+    defer child.kill(io);
+    const stdout = if (child.stdout) |file| try collectPipe(alloc, io, file) else try alloc.dupe(u8, "");
+    errdefer alloc.free(stdout);
+    const stderr = if (child.stderr) |file| try collectPipe(alloc, io, file) else try alloc.dupe(u8, "");
+    errdefer alloc.free(stderr);
+    const term = try child.wait(io);
+    return .{ .stdout = stdout, .stderr = stderr, .term = term };
+}
+
+fn collectPipe(alloc: Allocator, io: std.Io, file: std.Io.File) anyerror![]u8 {
+    var out: std.ArrayList(u8) = .empty;
+    errdefer out.deinit(alloc);
+    var chunk: [4096]u8 = undefined;
+    while (true) {
+        var buffers = [_][]u8{&chunk};
+        const count = file.readStreaming(io, &buffers) catch |err| switch (err) {
+            error.EndOfStream => break,
+            else => return err,
+        };
+        if (count == 0) break;
+        try out.appendSlice(alloc, chunk[0..count]);
+        if (out.items.len > max_command_output_bytes) return error.StreamTooLong;
+    }
+    return out.toOwnedSlice(alloc);
+}
+
 fn runCommand(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     const file = stringArg(args, "file") orelse return invalidField(alloc, "file", "a string");
     var argv: std.ArrayList([]const u8) = .empty;
@@ -2340,13 +2391,24 @@ fn runCommand(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
         .{ .duration = .{ .raw = .fromMilliseconds(@intCast(ms)), .clock = .awake } }
     else
         .none;
-    const result = try std.process.run(alloc, io, .{
+    const stdout_mode = stdioModeArg(args, "stdout_mode");
+    const stderr_mode = stdioModeArg(args, "stderr_mode");
+    const result: CommandResult = if (stdout_mode == .pipe and stderr_mode == .pipe) blk: {
+        const captured = try std.process.run(alloc, io, .{
+            .argv = argv.items,
+            .cwd = cwd_option,
+            .environ_map = &env_map,
+            .timeout = timeout,
+            .stdout_limit = .limited(max_command_output_bytes),
+            .stderr_limit = .limited(max_command_output_bytes),
+        });
+        break :blk .{ .stdout = captured.stdout, .stderr = captured.stderr, .term = captured.term };
+    } else try runWithIgnoredStream(alloc, io, .{
         .argv = argv.items,
         .cwd = cwd_option,
         .environ_map = &env_map,
-        .timeout = timeout,
-        .stdout_limit = .limited(max_command_output_bytes),
-        .stderr_limit = .limited(max_command_output_bytes),
+        .stdout = stdout_mode,
+        .stderr = stderr_mode,
     });
     defer alloc.free(result.stdout);
     defer alloc.free(result.stderr);
