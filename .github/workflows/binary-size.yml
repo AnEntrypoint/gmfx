@@ -27,12 +27,12 @@ jobs:
       matrix:
         include:
           - name: linux-x86_64
-            target: x86_64-linux
+            target: x86_64-linux-gnu.2.39
             runner: ubuntu-24.04
             section_format: elf
             expected_file: "ELF 64-bit LSB.*x86-64"
           - name: linux-aarch64
-            target: aarch64-linux
+            target: aarch64-linux-gnu.2.39
             runner: ubuntu-24.04-arm
             section_format: elf
             expected_file: "ELF 64-bit LSB.*ARM aarch64"
