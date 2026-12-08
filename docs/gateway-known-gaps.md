@@ -347,3 +347,9 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 
 - Decision: the test is wrong, not the product. When the conversation leaves less room than the notes need, the compactor writes the turns out instead of asking for notes after the conversation (`roomAfterConversation`, `src/core/compactor/window.zig:50`; `summarize.zig:457`). The test now asserts that the first summary request does not carry the notes.
 - Reason: the room check is the designed behaviour. In this scenario the conversation's estimated tokens (about 124k) leave 205 tokens, and the notes need 815, so the notes cannot fit by design.
+
+### Oversized-result automatic test (item 12): command and first failing cause
+
+- Command: `cd tests/e2e && bun test --max-concurrency 1 gateway-stream-lifecycle.test.ts -t 'oversized result retrieval survives empty automatic'` (after `zig build`).
+- Last result (gate `fx-gsl-retr-aeee9abba-dec`): the notes assertion passes; exit 1 at line 6794 (`expect(pages).toHaveLength(1)`).
+- Cause: the test's `pages` filter drops the source output blob (its hash is in `sourceHandle`, `fx-command-replay-7c0e93874a35-18534c25c…`), and no second blob containing the token and the tail is saved (the session has the 66,764-byte source blob only). The product does not save a retrieval page blob in this path.
