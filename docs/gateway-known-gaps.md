@@ -228,3 +228,10 @@ Cause: the repeated-invalid-Bash test is the known gap above (its calls are run_
 - Gateway test updated to match: two model requests, batch results 1 and 2, the terminal trace and notice, and exit code 1.
 - Witness: gate `fx-gsl-1b2b266bb-i12k`: 258 pass / 9 fail of 267 (was 256 / 11 at 38842105b, and 257 / 10 at 32d8d7082-i12b). Host-switch gate `fx-hs-1b2b266bb-i12j` on the same product: 27 pass / 0 fail.
 - Remaining 9 gateway names: saved SIGINT retains cancelled shell output; oversized result retrieval (empty automatic and manual summary recovery); cancelled tool history survives automatic compaction; TUI autonomous retry settles a streamed tool start; canonical interleaved tool streams; parallel saved-output reads; instruction refresh without a failed compact summary; subagent rows show task previews through resume.
+
+### Item 12: first cause after the stop-point decision (saved SIGINT retains cancelled shell output)
+
+- Gate counts re-read: `gsl-i12k.log` 258 pass / 9 fail of 267; `hs-i12j.log` 27 pass / 0 fail of 27 (both at tree `1b2b266bb-i12k` / `-i12j`, product unchanged since).
+- First failing name: saved SIGINT retains cancelled shell output (`gateway-stream-lifecycle.test.ts:6401`, expects one command-replay reference in the saved session, gets 0).
+- Diagnosis (single test run, temporary diagnostics removed): after SIGINT the saved session holds the `run_code` `tool_running` record with no completion or cancellation record. `src/core/cli/cli_ask.zig` returns `headless_interrupt.exitCode()` as soon as `result.interrupted` or the interrupt is requested (lines ~1648, 1675), and the deferred `restoreAndRedeliver` then re-raises the signal. So the cancelled command's result is not persisted before exit.
+- Not fixed in this step: the fix is to finalize and persist the interrupted turn's tool result before the process exits, which changes the interrupt finalization path. Left open.
