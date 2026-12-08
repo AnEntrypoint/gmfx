@@ -32,10 +32,10 @@ jobs:
             runner: ubuntu-24.04-arm
             zig_args: -Dcpu=baseline
           - name: macos-x86_64
-            runner: ubuntu-latest
+            runner: macos-15-intel
             zig_args: -Dtarget=x86_64-macos
           - name: macos-aarch64
-            runner: ubuntu-latest
+            runner: macos-15
             zig_args: -Dtarget=aarch64-macos
     steps:
       - uses: actions/checkout@v4
