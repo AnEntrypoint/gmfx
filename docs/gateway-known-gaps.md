@@ -312,3 +312,9 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 - Ctrl-O shows the block at `notebook.command_output_display.open_command_block`. Resume finalization requires it to be null (`resume_projection.zig:363`), so after a resume no block is open and the expanded row has no body.
 - The resumed output writes (sink changes with lifecycle tagging, tried in `f7e6ea042`'s parent work) did not change the Ctrl-O pane, which is consistent with this.
 - Next: find where Ctrl-O selects a block when `open_command_block` is null (the Ctrl-O action handler), and select the block of the row the user expands; verify with the controls test.
+
+### macOS dev build (Dev Release aarch64 and x86_64 legs): blocked on a macOS host
+
+- A Linux cross build of the macOS binary cannot link: the Linux-built edge.js objects give `unknown cpu architecture` errors (1983), with or without the framework link (gate `fx-macos-nofw-*`).
+- Native macOS runners (macos-15, macos-15-intel) report `unable to find system framework "CoreFoundation" / "CoreServices". searched paths: none`, with or without `--sysroot`. Registering `/System/Library/Frameworks` as a system or framework path did not change the searched paths (zig 0.17 with a fake sysroot).
+- Needed: a macOS host to reproduce zig 0.17's framework search and the libobjc `.tbd` dependency directly. Not fixed here.
