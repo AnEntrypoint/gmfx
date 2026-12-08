@@ -247,3 +247,9 @@ Cause: the repeated-invalid-Bash test is the known gap above (its calls are run_
 - The first trace ends at `command runner snapshot generation=1 ... replay_bytes=154`. There is no command-spawn, cancel or interrupt line after it, although the command printed its ready marker.
 - The shell tool and managed execution do poll the shared cancel flag (`src/tools/shell/shell.zig:906`, `src/core/execution/managed_execution.zig:1493`), so the gap is between the SIGINT handler and the command's cancellation, not in the polling itself.
 - Still open: why the turn returns before the in-flight command logs a cancellation. No product change made.
+
+### Item 14: parity suite (859 cases) on the edge engine (blocked: suite not found)
+
+- Searched the fx repo, the workspace (`/data/workspace`, names with `parity`) and the gate history. No 859-case suite exists locally: `fx parity N --json` runs the ten acceptance items (`src/core/parity/item1.zig` to `item10.zig`), not 859 cases.
+- The gate history has `fx-pedge-43302a0e` (exit 0, ran 19) and `fx-pedge2-20d15c30` (exit 0, ran 20). Neither ran 859 cases; no result file was kept.
+- Blocked: needs the owner to name where the 859-case suite lives (repo and entry point). Not substituted with the acceptance items.
