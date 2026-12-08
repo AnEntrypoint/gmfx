@@ -318,3 +318,9 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 - A Linux cross build of the macOS binary cannot link: the Linux-built edge.js objects give `unknown cpu architecture` errors (1983), with or without the framework link (gate `fx-macos-nofw-*`).
 - Native macOS runners (macos-15, macos-15-intel) report `unable to find system framework "CoreFoundation" / "CoreServices". searched paths: none`, with or without `--sysroot`. Registering `/System/Library/Frameworks` as a system or framework path did not change the searched paths (zig 0.17 with a fake sysroot).
 - Needed: a macOS host to reproduce zig 0.17's framework search and the libobjc `.tbd` dependency directly. Not fixed here.
+
+### Provider-tools wasm test (Test Node and WebAssembly leg)
+
+- Command: `zig build fx-core-wasm -Dwasm-surface=core -Doptimize=ReleaseSmall`, then in `sdk`: `node --experimental-wasm-jspi tests/test-agent-provider-tools.mjs wasm`.
+- Initialize error fixed: the test named its provider tool `web_search`, which the product does not register (`src/core/tooling/host_tool_runtime.zig` accepts only registered provider names, `WebSearch`). Renamed in `30ecb12aa`.
+- Result after the rename (gate `fx-pt-wasm-*-pt2`): exit 1 at the provider-advertisement assertion; the run-code-only surface advertises only `run_code`. Open: decide whether provider tools are reached through `run_code` on this surface.
