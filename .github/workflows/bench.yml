@@ -94,7 +94,7 @@ jobs:
     env:
       KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
       KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
-      KAGGLE_RESULTS: ${{ runner.temp }}/kaggle-results.jsonl
+      KAGGLE_RESULTS: ${{ github.workspace }}/kaggle-results.jsonl
     steps:
       - uses: actions/checkout@v4
 
