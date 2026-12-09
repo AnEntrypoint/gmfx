@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: dev-release
+  group: dev-release-${{ github.event.workflow_run.head_sha }}
   cancel-in-progress: true
 
 jobs:
