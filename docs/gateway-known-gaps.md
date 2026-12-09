@@ -390,3 +390,8 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 - Cause: the test's fetch stub throws `workspace advertised unexpected tools: [{"name":"run_code",...,"Verbs: shell."}]` because it expects the direct `shell` tool (lines 76, 89, 92 emit `toolName: "shell"`, and lines 171–181 check the shell schema). The run-code-only surface offers `run_code` only, with `shell` as a verb. The stub's throw becomes `HostStreamFailed` (`src/gateway/js_host_stream_provider.zig:37`).
 - Not a product fix: the product offers the designed surface. The test must be migrated to `run_code` with a `gm.shell` body, and its projection checks to the run_code schema. The same pattern is likely in the other term tests (`test-node-wasm.mjs` list).
 - `InvalidBaseUrl` in the same log is the custom-tool test's deliberate rejection output, not the failure.
+
+### WebAssembly ReleaseSmall terminal workspace: migrated, blocked on queue item 4
+
+- Migration done in `sdk/node/test-term-workspace.mjs`: shell calls are `run_code` with a `gm.shell` body, and the projection check expects one `run_code` tool whose description lists `shell`.
+- Migrated run (gate `fx-termws-b2b870d5c-tws`, exit 1): the projection now passes; the `workspace-success` tool result is `run_code could not start the JavaScript runtime: NoJavaScriptEngine`. The wasm terminal build has no JavaScript engine for `run_code`, so this needs queue item 4 (code mode in the wasm build) before the ReleaseSmall job can pass.

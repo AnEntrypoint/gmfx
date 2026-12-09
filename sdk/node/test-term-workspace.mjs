@@ -73,23 +73,23 @@ function sse(events) {
 
 function toolCall(id, command) {
   return sse([
-    { type: "tool-call", toolCallId: id, toolName: "shell", input: { action: "run", command } },
+    { type: "tool-call", toolCallId: id, toolName: "run_code", input: { body: `return await gm.shell(${JSON.stringify({ action: "run", command })});` } },
     { type: "finish", finishReason: { unified: "tool-calls", raw: "tool-calls" } },
   ]);
 }
 
 function shellToolCalls(calls) {
   const events = calls.flatMap(({ id, input }) => {
-    const serialized = JSON.stringify(input);
+    const serialized = JSON.stringify({ body: `return await gm.shell(${JSON.stringify(input)});` });
     const deltas = [];
     for (let offset = 0; offset < serialized.length; offset += 4096) {
       deltas.push({ type: "tool-input-delta", id, delta: serialized.slice(offset, offset + 4096) });
     }
     return [
-      { type: "tool-input-start", id, toolName: "shell" },
+      { type: "tool-input-start", id, toolName: "run_code" },
       ...deltas,
       { type: "tool-input-end", id },
-      { type: "tool-call", toolCallId: id, toolName: "shell" },
+      { type: "tool-call", toolCallId: id, toolName: "run_code" },
     ];
   });
   const responseEvents = [
@@ -166,16 +166,8 @@ const fetch = async (_url, init = {}) => {
     checkedBrowserCapabilityContext = true;
   }
   if (!checkedToolProjection) {
-    if (body.tools?.length !== 1 || body.tools[0]?.name !== "shell") {
+    if (body.tools?.length !== 1 || body.tools[0]?.name !== "run_code" || !String(body.tools[0]?.description).includes("shell")) {
       throw new Error(`workspace advertised unexpected tools: ${JSON.stringify(body.tools)}`);
-    }
-    const schema = body.tools[0]?.inputSchema;
-    if (JSON.stringify(schema?.required) !== JSON.stringify(["action", "command"]) ||
-        schema?.properties?.action?.enum?.[0] !== "run" ||
-        schema?.properties?.command?.maxLength !== 65_536 ||
-        Object.keys(schema?.properties || {}).join(",") !== "action,command" ||
-        schema?.additionalProperties !== false) {
-      throw new Error(`workspace advertised unexpected shell schema: ${JSON.stringify(schema)}`);
     }
     checkedToolProjection = true;
   }
