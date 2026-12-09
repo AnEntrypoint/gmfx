@@ -137,7 +137,7 @@ jobs:
             if [ "$RUNNER_OS" = macOS ]; then command -v ninja >/dev/null || brew install ninja; fi
             EDGEJS_WORK="$RUNNER_TEMP/fx-base-edgejs" sh scripts/edgejs-build.sh
             sdk_arg=""
-            if [ "$RUNNER_OS" = macOS ]; then xcode=$(ls -d /Applications/Xcode*.app | sort -V | tail -1); sudo xcode-select -s "$xcode/Contents/Developer"; sdk=$(xcrun --show-sdk-path); sdk_arg="--sysroot $sdk"; fi
+            if [ "$RUNNER_OS" = macOS ]; then xcode=$(ls -d /Applications/Xcode*.app | sort -V | tail -1); sudo xcode-select -s "$xcode/Contents/Developer"; sdk=$(xcrun --show-sdk-path); sdk_arg="--sysroot $sdk"; export SDKROOT="$sdk"; fi
             ZIG_GLOBAL_CACHE_DIR="$RUNNER_TEMP/fx-base-global-cache" zig build $sdk_arg \
               -Dtarget=${{ matrix.target }} \
               -Doptimize=ReleaseSafe \
