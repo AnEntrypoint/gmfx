@@ -513,3 +513,7 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 - Prototype: `/data/workspace/tmp/fx-bt/tls-tunnel/main.zig` (std TLS client over a CONNECT stream to openrouter.ai:443 through 127.0.0.1:3129). The CONNECT reply is `HTTP/1.1 200 Connection Established`. A TLS handshake with the explicit SNI host and CA verification on, or with CA verification off, fails with `EndOfStream` from the server side; with SNI omitted the server answers with a TLS alert (`TlsAlert`).
 - `openssl s_client -connect openrouter.ai:443 -servername openrouter.ai -proxy 127.0.0.1:3129` completes a TLSv1.3 handshake through the same proxy (subject CN=openrouter.ai, verify ok), so the proxy path is fine.
 - Open: why std's ClientHello through the tunnel gets an EOF. Not yet reproduced beyond this point; the next step is to compare the bytes std writes with the ClientHello openssl sends.
+
+### Publish libfx on 0c5cea8c4 (run 48430375828): same wasm cause
+
+- Failing job: `WebAssembly (ReleaseSmall)`, step `Test Node and WebAssembly`. The other Native and package legs are green. The log shows `✗ system: request failed: host stream failed` and `sdk/node/test-term-workspace.mjs:243` timing out waiting for `success record checked`. Same cause as 290e20d3 (item 4): the wasm host has no JavaScript engine to run the workspace shell's run_code body.
