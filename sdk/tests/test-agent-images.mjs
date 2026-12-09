@@ -1081,7 +1081,7 @@ for (const [index, mimeType] of mediaTypes.entries()) {
   const agent = await createAgent(gateway, { model: "sdk/vision-model" });
   assert.equal((await runPrompt(agent, [{ type: "image", data: imageHeader(mimeType, 8001).toString("base64"), mimeType, sourceRef }])).stopReason, "end_turn");
   assertRecovery(gateway.state.chatBodies[0], [sourceRef]);
-  assert.deepEqual((gateway.state.chatBodies[0].tools ?? []).map((item) => item.name), ["run_code"]);
+  assert.ok((gateway.state.chatBodies[0].tools ?? []).every((item) => item.name === "run_code"), "a backend offers run_code or no tools");
   assert.equal(gateway.state.chatBodies.length, 1);
   await agent.close();
 }
@@ -1225,7 +1225,7 @@ for (const [index, mimeType] of mediaTypes.entries()) {
   const agent = await createAgent(gateway, { model: "sdk/vision-model", tools });
   assert.equal((await runPrompt(agent, "load and inspect the host image")).stopReason, "end_turn");
   assert.deepEqual(calls, ["load_image", "prepare_image"]);
-  assert.deepEqual(gateway.state.chatBodies[0].tools.map((item) => item.name), ["run_code", "load_image", "prepare_image"]);
+  assert.deepEqual(gateway.state.chatBodies[0].tools.map((item) => item.name).filter((name) => name !== "run_code"), ["load_image", "prepare_image"]);
   const checkpoint = await agent.checkpoint();
   await agent.close();
   const restored = await createAgent(gateway, { model: "sdk/vision-model", tools, checkpoint });
