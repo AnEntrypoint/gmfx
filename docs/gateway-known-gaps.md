@@ -476,3 +476,8 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 
 - Node: `ws@8.21.0` in freddie's node_modules resolves `import` to `./wrapper.mjs`, whose `export default WebSocket` is the class. So under Node the default import is correct.
 - So the namespace freddie sees is introduced inside fx: either the resolver (`resolve.zig:53`) or the CJS wrap decision for `lib/websocket.js` (`runcode_bootstrap.js` `commonJs`, which requires a `.js` file with no line-start import/export and a `module.exports` or `exports.` match). Next step, not yet run: load `lib/websocket.js` through fx's wrap and check `commonJs` on its text.
+
+### Downlink send-callback: CJS detection checked for ws (73cfe5ef follow-up)
+
+- Applied fx's `commonJs` rule (`runcode_bootstrap.js`) to 13 files of `ws@8.21.0` (index.js, lib/websocket.js, lib/websocket-server.js, lib/sender.js, lib/receiver.js, and others): all 13 are classified as CommonJS and wrapped. So the wrap decision is not the cause.
+- Remaining candidates: freddie's own loading of `ws` (its module setup in `/data/workspace/freddie/packages/client/connection`), and the fx runtime run of `wrapper.mjs`. Neither is run yet.
