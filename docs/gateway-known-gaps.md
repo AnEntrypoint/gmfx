@@ -471,3 +471,8 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 - The CommonJS wrapper (`src/core/runcode/runcode_bootstrap.js` ~123-140) makes `module.exports` the default export and copies its keys as named exports, so a CJS `ws` imported as ESM gets the class as default. The namespace freddie sees therefore comes from another layer.
 - Candidate: the resolver's `import` condition (`src/core/runcode/resolve.zig:53`, `["node","import","default"]`). `ws` ships an ESM `wrapper.mjs` under the `import` condition; if that wrapper's re-exports are not the class, the default is the namespace.
 - Next step, not yet run: resolve `ws` with `.import` for freddie's package and check which file it picks and what its default is.
+
+### Downlink send-callback: ws import condition checked (848885fc follow-up)
+
+- Node: `ws@8.21.0` in freddie's node_modules resolves `import` to `./wrapper.mjs`, whose `export default WebSocket` is the class. So under Node the default import is correct.
+- So the namespace freddie sees is introduced inside fx: either the resolver (`resolve.zig:53`) or the CJS wrap decision for `lib/websocket.js` (`runcode_bootstrap.js` `commonJs`, which requires a `.js` file with no line-start import/export and a `module.exports` or `exports.` match). Next step, not yet run: load `lib/websocket.js` through fx's wrap and check `commonJs` on its text.
