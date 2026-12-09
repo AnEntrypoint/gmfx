@@ -465,3 +465,9 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 - Freddie's downlink (`/data/workspace/freddie/packages/client/connection/src/websocket-downlink.js`, lines 38, 76, 95) takes the socket from `this.server.handleUpgrade(req, socket, head, cb)` on a `ws` `WebSocketServer`. Those three properties exist only on a real `ws` WebSocket instance, so the object freddie sends on is not one.
 - Product code checked: fx's own `websocketOf` shim (`src/core/runcode/cordis/fx_runtime.js` ~4527) sets all three and calls the callback, so it is not the object in the repro.
 - Not located: the CommonJS default-import interop in fx's module loader, which the earlier freddie entry (`ws` default import is the module namespace) points at. Next step: find where a CJS default import of `ws` resolves to the namespace, fix it there, and witness the repro against Node.
+
+### Downlink send-callback: narrower cause (182a8e59 follow-up)
+
+- The CommonJS wrapper (`src/core/runcode/runcode_bootstrap.js` ~123-140) makes `module.exports` the default export and copies its keys as named exports, so a CJS `ws` imported as ESM gets the class as default. The namespace freddie sees therefore comes from another layer.
+- Candidate: the resolver's `import` condition (`src/core/runcode/resolve.zig:53`, `["node","import","default"]`). `ws` ships an ESM `wrapper.mjs` under the `import` condition; if that wrapper's re-exports are not the class, the default is the namespace.
+- Next step, not yet run: resolve `ws` with `.import` for freddie's package and check which file it picks and what its default is.
