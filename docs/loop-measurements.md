@@ -29,3 +29,8 @@ The longest window that does not depend on D2 is the 63 s cold unit run. Under t
 - Gate history (`/data/workspace/tmp/gate/history.jsonl`): 663 fx-labelled windows, 153,763 s run, 188,003 s waited, peak 7,851 MB. The longest fx windows: `fx-ci4-b2` 3,290 s, `fx-gap1-7367cb5a` 2,281 s, `fx-ci-check2` 2,053 s, `fx-parity-2b0e9fd2` 2,000 s, `fx-e2e-g3a` 1,862 s. All projects together: 579,779 s run, 1,018,722 s waited.
 - Disk cut (witness gate `fx-loop-prune-90002481c`): seven scratch trees under `/data/workspace/tmp/fx` untouched for three or more days and with no running process, removed: `ci-pgso`, `local-compile`, `debugsym`, `tools-area`, `trace-build`, `runcode-only`, `fix2`. Size before 34,083,556 KB; after 0 KB. Free space on `/data/workspace` afterward: 259,058,108 KB.
 - Not cut in this step: the longest windows (the queue is shared with other projects, so fx cannot shorten their waits from here) and the 1,000,000+ s total wait.
+
+## Queue item 1: named deletion complete (witness fx-q1-e12ff704e)
+
+- The per-commit `/workspace/tmp/fx/edge-<commit>` trees are gone: the gate check `fx-q1-e12ff704e` counts 0 (`Q1_EDGE_TREES_GONE`).
+- Still open: the broader cleanup of code, scripts, checks and docs the project does not need. Not scoped in this run.
