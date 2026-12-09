@@ -423,3 +423,8 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 
 - Run 48278108394 (176e5510d) and later runs (954f5ac46, f5f8157d1): `ReleaseSafe delta (macos-aarch64)` and `(macos-x86_64)` fail at `Build base binary` with `unable to find system framework "CoreFoundation"` and `"CoreServices". searched paths: none`, even with `xcode-select` and `SDKROOT` exported from the computed SDK path.
 - So the SDKROOT export (176e5510d) is not the fix. Needed: a macOS host to see zig 0.17's framework search on the runner, or a different framework input.
+
+### Benchmarks on d66503f8 (run 48299266747): shell per-call budget, measured
+
+- Shell overhead: ls_failures 0, completed true, rc_loads 1; per_call_ms.median 106.99 (limit 60), total_ms 11336.96 (limit 7200 = rc_delay 200 + 6000 + 1000).
+- Cause: each `ls` runs as a run_code call with a gm.Bash body (the run-code-only path), so each call pays the run_code round trip. Fix needs run_code per-call latency work on the product path, or a recorded budget decision for the run-code path.
