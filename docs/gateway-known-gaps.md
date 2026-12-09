@@ -418,3 +418,8 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 - Item 4 (wasm code mode): the wasm host has no edge engine. Supplying one means implementing `available`, `run`, `cancel` and `attachVerbs` behind `options.edge` (`sdk/wasm-runtime.js:170`) on the page or Node host, which is a JavaScript engine integration, not a witnessable one-run change. Blocks the ReleaseSmall terminal test (`sdk/node/test-term-workspace.mjs`, NoJavaScriptEngine).
 - Item 11 (Ctrl-O body after resume): the first failing cause is still untraced to a verified product fix; the body is missing from the detail view after the compact-row fix (`00c4f0f31`).
 - Item 12 (oversized-result page blob): the premise (a second stored page over 64 KB containing the token and tail) is not produced by any traced path; see the entry above.
+
+### Binary Size on main: SDKROOT did not fix the native macOS base build
+
+- Run 48278108394 (176e5510d) and later runs (954f5ac46, f5f8157d1): `ReleaseSafe delta (macos-aarch64)` and `(macos-x86_64)` fail at `Build base binary` with `unable to find system framework "CoreFoundation"` and `"CoreServices". searched paths: none`, even with `xcode-select` and `SDKROOT` exported from the computed SDK path.
+- So the SDKROOT export (176e5510d) is not the fix. Needed: a macOS host to see zig 0.17's framework search on the runner, or a different framework input.
