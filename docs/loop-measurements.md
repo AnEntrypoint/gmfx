@@ -34,3 +34,8 @@ The longest window that does not depend on D2 is the 63 s cold unit run. Under t
 
 - The per-commit `/workspace/tmp/fx/edge-<commit>` trees are gone: the gate check `fx-q1-e12ff704e` counts 0 (`Q1_EDGE_TREES_GONE`).
 - Still open: the broader cleanup of code, scripts, checks and docs the project does not need. Not scoped in this run.
+
+## Queue item 1: unreferenced docs removed (witness fx-q1cut-b3331896f-cut)
+
+- Removed: docs/spawn-engine-skills (27 files), docs/http-doors (7 files), docs/hooks (2 files). 34 files, 1243 deleted lines. No tracked file outside them names them (gate check REFS=0). Recoverable from git history at 6d64e9106.
+- Still open under item 1: other unreferenced docs (docs/unit-parts.md, docs/gateway-known-gaps.md and this file are kept as the working record), and the code, scripts and checks the project does not need.
