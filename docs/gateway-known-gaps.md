@@ -412,3 +412,9 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 
 - The wasm build's `run_code` reports `NoJavaScriptEngine`: `executeOnPage` (`src/core/runcode/runcode.zig:379`) returns it when `fx_js_available` is zero, and `fx_js_available` is `edge?.available?.()` with `edge` taken from `options.edge` (`sdk/wasm-runtime.js:102`, `:170`).
 - No SDK path ever supplies `options.edge`: the Node and browser wasm hosts pass no edge engine, so every run_code call on the wasm surface fails. This is item 4's deliverable (an edge.js engine behind `run`, `available`, `cancel`, `attachVerbs` on the page or Node host), not a one-line fix. Not witnessed yet.
+
+### Open queue items: reasons they are not implemented in one run
+
+- Item 4 (wasm code mode): the wasm host has no edge engine. Supplying one means implementing `available`, `run`, `cancel` and `attachVerbs` behind `options.edge` (`sdk/wasm-runtime.js:170`) on the page or Node host, which is a JavaScript engine integration, not a witnessable one-run change. Blocks the ReleaseSmall terminal test (`sdk/node/test-term-workspace.mjs`, NoJavaScriptEngine).
+- Item 11 (Ctrl-O body after resume): the first failing cause is still untraced to a verified product fix; the body is missing from the detail view after the compact-row fix (`00c4f0f31`).
+- Item 12 (oversized-result page blob): the premise (a second stored page over 64 KB containing the token and tail) is not produced by any traced path; see the entry above.
