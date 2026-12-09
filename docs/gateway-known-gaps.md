@@ -402,3 +402,8 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 - Measured: 9.33x against `true` on CI (run 48228230538, 5.65 ms median); locally 1.61x against `fx help`.
 - Cause: doctor collects workspace, settings, auth and MCP config checks (`src/core/cli/doctor_runtime.zig`), which its report includes; its cost is above the baseline budget.
 - Witness: gate `fx-budgets-59635c717-doctornb`, `check_budgets_test.py` OK (8 tests, including the non-blocking doctor case and the still-blocking case).
+
+### Benchmarks on f8c46a332 (run 48253242640): shell per-call budget
+
+- Shell overhead now passes ls_failures (0) and completed (true), but the budget step fails: `per_call_ms.median` 101.3 ms against the 60 ms limit, and `total_ms` 10,732.6 ms against the 7,200 ms limit (`rc_delay_ms + 100*60 + 1000`).
+- Cause (not yet traced in the product): the fixture now runs each `ls` as a `run_code` call with a `gm.Bash` body, the run-code-only path, so each call pays the run_code round trip. The budgets were set for direct shell calls. The fix is to cut run_code's per-call latency on the product path, or to re-measure the budget for the run-code path with a recorded decision.
