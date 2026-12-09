@@ -488,3 +488,9 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 - The proxy itself accepts a CONNECT: a raw `CONNECT openrouter.ai:443 HTTP/1.1` gets `HTTP/1.1 200 Connection Established`.
 - fx has no CONNECT code of its own. The HTTPS request goes through Zig's std client: `connectProxied` (`lib/std/http/Client.zig` ~1533-1600) builds a tunnel, and when that tunnel attempt fails it sets `supports_connect` and falls through (~1623-1633) to a plain-proxy connection, which sends the TLS request as plain absolute-form HTTP. The inner tunnel error is swallowed (`TunnelNotSupported`), and fx's trace shows nothing from it (`FX_TRACE_LOG`).
 - Not yet done: the exact error the tunnel attempt returns. Next step: reproduce the CONNECT step with the std functions directly, or have `src/core/shared/http_pool.zig` open the CONNECT tunnel itself for TLS targets before handing the stream to the client.
+
+### Publish libfx on 290e20d3 (run 48406178450): WebAssembly ReleaseSmall, workspace success
+
+- Failing step: `Test Node and WebAssembly (ReleaseSmall)`. The earlier terminal regressions and headless history pass. Then `sdk/node/test-term-workspace.mjs:253` (`prompt("workspace success", "success record checked")`) shows `● 1 tool call · 1 command · 1 failed` with `✗ system: request failed: host stream failed`, and the wait at line 243 times out.
+- Cause: the run_code body for the shell command cannot run on the wasm host, which has no JavaScript engine (`sdk/wasm-runtime.js`, `options.edge` never supplied; `runcode.zig` `executeOnPage` returns NoJavaScriptEngine). The host stream then fails. This is queue item 4, not a test defect; the test already uses run_code with a gm.shell body.
+- Fix: supply the edge engine to the wasm host (queue item 4). Not done in this turn.
