@@ -371,3 +371,8 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 - Failing test: `gateway-stream-lifecycle.test.ts` "oversized result retrieval survives empty automatic summary recovery and restart", failing line 6794 (`expect(pages).toHaveLength(1)`).
 - Cause: the test expects a second saved blob over 64 KB containing the token and the tail, other than the source output blob (`18534c25c3f5`). No such blob is saved in this path. The trace shows the retrieval steps are folded by the automatic compaction, and `finalization.zig:74` (`persistedExecution`) projects covered steps out of the persisted context, so their results are never stored there.
 - Not settled: whether the premise (a stored page over 64 KB for this path) is the designed behaviour or the product is wrong; no witness for a fix exists yet.
+
+### Benchmarks on e8940ec3e (run 48228230538): shell overhead and startup budget
+
+- Shell overhead: `ls_failures` 100 (reproduced locally with 10 calls, gate `fx-shellbench-e8940ec3e-shellbench`, `completed: false`). Every `Bash` call returns `status: error, category: rejected` (failure kind `denied`) with no message, under `--yolo`, and no `ls` runs. Not yet traced to the denial. The same check failed on runs back to 86d14eafb.
+- Startup: `fx doctor --json` at 9.33x the same-run baseline against 5.0x (median 5.65 ms vs help 1.31 ms). Failing since at least ba45713c7; not traced.
