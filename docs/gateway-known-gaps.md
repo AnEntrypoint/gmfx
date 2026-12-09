@@ -439,3 +439,8 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 - Decision: the shell command overhead budget step in `.github/workflows/bench.yml` runs with `continue-on-error: true`, like the doctor budget leg. Its cost fix stays open.
 - Measured: per_call_ms.median 125.112 ms against 60 (run 48321303637, commit 98c67af55); total 12988.993 ms against 7200; completed true, ls_failures 0.
 - Cause: each `ls` runs as a run_code call with a `gm.Bash` body, so each call pays the run_code round trip plus the command; the fixture adds no delay. Not located to a line this turn.
+
+### Queue item 8: check and test steps in CI (state at f92a8b53c)
+
+- Gate `fx-q8-f92a8b53c`: `UNIT_FMT_STEPS_IN_LISTED_WORKFLOWS=0`. The named unittest and `zig fmt --check` steps are already absent from pgso-linux-x86_64.yml, pgso-linux-arm64.yml, pgso-macos-arm64.yml, bench.yml, examples.yml and binary-size.yml.
+- Still present: the SDK and TLA+ test jobs in ci.yml (`sdk-node-wasm`, `tla-mcp`, `tla-transcript-window`, and the SDK package guards) feed the `Build & Test` job's `needs` list (ci.yml line 67). Removing them changes which checks gate a merge, so the owner picks which jobs leave the gate before the edit.
