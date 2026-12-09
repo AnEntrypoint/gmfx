@@ -141,6 +141,10 @@ pub fn build(b: *std.Build) void {
     sqlite_c.addIncludePath(b.path("native/sqlite"));
     exe.root_module.addImport("sqlite_c", sqlite_c.createModule());
     if (target.result.os.tag == .macos) {
+        if (b.graph.environ_map.get("SDKROOT")) |sdk| {
+            const frameworks = b.pathJoin(&.{ sdk, "System", "Library", "Frameworks" });
+            exe.root_module.addSystemFrameworkPath(.{ .cwd_relative = frameworks });
+        }
         exe.root_module.linkFramework("CoreFoundation", .{});
         exe.root_module.linkFramework("CoreServices", .{});
     }
