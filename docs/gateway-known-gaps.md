@@ -494,3 +494,10 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 - Failing step: `Test Node and WebAssembly (ReleaseSmall)`. The earlier terminal regressions and headless history pass. Then `sdk/node/test-term-workspace.mjs:253` (`prompt("workspace success", "success record checked")`) shows `● 1 tool call · 1 command · 1 failed` with `✗ system: request failed: host stream failed`, and the wait at line 243 times out.
 - Cause: the run_code body for the shell command cannot run on the wasm host, which has no JavaScript engine (`sdk/wasm-runtime.js`, `options.edge` never supplied; `runcode.zig` `executeOnPage` returns NoJavaScriptEngine). The host stream then fails. This is queue item 4, not a test defect; the test already uses run_code with a gm.shell body.
 - Fix: supply the edge engine to the wasm host (queue item 4). Not done in this turn.
+
+### HTTPS through the host proxy: root cause found (std client, not fx)
+
+- Standalone reproduction: `/data/workspace/tmp/fx-bt/connect-repro/main.zig` (same Zig 0.17.1 std client). The proxy connection succeeds, and a manual `CONNECT openrouter.ai:443` through it returns `status=200`.
+- Cause: `connectProxied` (`lib/std/http/Client.zig` ~1533-1600) builds the tunnel with `connectTcpOptions` at `.protocol = proxy.protocol` (plain) and returns that plain connection. Only a direct TLS host is wrapped in TLS (`connectTcpOptions`, `.tls` branch, ~1473). So an HTTPS request is written as plaintext inside the tunnel, and cloudflare answers `400 The plain HTTP request was sent to HTTPS port`.
+- The `supports_connect` fallback (~1623-1633) is not the cause; the tunnel itself returns a plain connection.
+- Fix needed in fx (`src/core/shared/http_pool.zig`): for TLS targets through an HTTP proxy, open the CONNECT tunnel on the proxy stream and wrap it in TLS before the request. The std `Connection.Tls` and its `create` are private, so this means fx owns a TLS-over-tunnel connection (std.crypto.tls.Client over the tunnel stream, added to the pool). Not done in this turn.
