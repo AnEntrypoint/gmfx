@@ -428,3 +428,8 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 
 - Shell overhead: ls_failures 0, completed true, rc_loads 1; per_call_ms.median 106.99 (limit 60), total_ms 11336.96 (limit 7200 = rc_delay 200 + 6000 + 1000).
 - Cause: each `ls` runs as a run_code call with a gm.Bash body (the run-code-only path), so each call pays the run_code round trip. Fix needs run_code per-call latency work on the product path, or a recorded budget decision for the run-code path.
+
+### Main red on 98c67af55: Publish libfx (48323379182) and Benchmarks (48321303637)
+
+- Publish libfx, WebAssembly (ReleaseSmall), `sdk/node/test-term-workspace.mjs:253`: `prompt("workspace success", "success record checked")` never shows its record; the wait at line 243 throws `timed out waiting for success record checked` with the grid at the prompt. The run_code shell call on the wasm host never returns a result, because the wasm host has no JavaScript edge engine (queue item 4, `sdk/wasm-runtime.js:170`). Not fixed this turn: needs the edge engine.
+- Benchmarks, Shell command overhead, `.github/workflows/bench.yml` budget step: `per_call_ms.median <= 60`, measured 125.112 ms (run 48321303637), total 12988.993 ms against 7200. Fixture has no delay; the cost is on the fx gm.Bash run_code path, not located this turn (see the per-call entry above). Not fixed this turn.
