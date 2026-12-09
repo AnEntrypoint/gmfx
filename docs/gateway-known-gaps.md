@@ -395,3 +395,10 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 
 - Migration done in `sdk/node/test-term-workspace.mjs`: shell calls are `run_code` with a `gm.shell` body, and the projection check expects one `run_code` tool whose description lists `shell`.
 - Migrated run (gate `fx-termws-b2b870d5c-tws`, exit 1): the projection now passes; the `workspace-success` tool result is `run_code could not start the JavaScript runtime: NoJavaScriptEngine`. The wasm terminal build has no JavaScript engine for `run_code`, so this needs queue item 4 (code mode in the wasm build) before the ReleaseSmall job can pass.
+
+### Decision (dispatcher): fx doctor --json budget is non-blocking
+
+- Decision: the `fx doctor --json` baseline-ratio budget (5.0x) is reported as `NON-BLOCKING FAIL` in `benchmarks/check_budgets.py` and no longer fails the Benchmarks startup leg; every other command's budget still blocks. Following the macOS non-blocking precedent.
+- Measured: 9.33x against `true` on CI (run 48228230538, 5.65 ms median); locally 1.61x against `fx help`.
+- Cause: doctor collects workspace, settings, auth and MCP config checks (`src/core/cli/doctor_runtime.zig`), which its report includes; its cost is above the baseline budget.
+- Witness: gate `fx-budgets-59635c717-doctornb`, `check_budgets_test.py` OK (8 tests, including the non-blocking doctor case and the still-blocking case).

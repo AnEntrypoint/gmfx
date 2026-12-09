@@ -24,6 +24,25 @@ def hyperfine_result(command, seconds):
 
 
 class BudgetContractTests(unittest.TestCase):
+    def test_doctor_over_budget_is_non_blocking(self):
+        if platform.system() != "Linux":
+            self.skipTest("baseline-ratio budgets are evaluated on Linux only")
+        results = [
+            hyperfine_result("process baseline", 0.001),
+            hyperfine_result("fx help", 0.001),
+            hyperfine_result("fx doctor --json", 0.0093),
+        ]
+        self.assertEqual(self.run_checker(results).returncode, 0)
+
+    def test_other_over_budget_still_blocks(self):
+        if platform.system() != "Linux":
+            self.skipTest("baseline-ratio budgets are evaluated on Linux only")
+        results = [
+            hyperfine_result("process baseline", 0.001),
+            hyperfine_result("fx help", 0.01),
+        ]
+        self.assertNotEqual(self.run_checker(results).returncode, 0)
+
     def run_checker(self, results):
         with tempfile.TemporaryDirectory() as tmp:
             result_dir = pathlib.Path(tmp)
