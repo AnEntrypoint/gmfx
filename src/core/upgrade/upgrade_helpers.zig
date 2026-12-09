@@ -20,12 +20,23 @@ fn setRecvTimeout(conn: *std.http.Client.Connection) void {
 }
 
 pub const cdn_base = "https://releases.fx.sh";
+pub const dev_base = "https://github.com/AnEntrypoint/gmfx/releases/download/dev";
 
-pub fn resolveCdnBase() []const u8 {
+pub fn resolveBase(channel: Channel) []const u8 {
     if (io_mod.getenv("FX_TEST_UPGRADE_BASE_URL")) |url| {
         if (isLoopbackE2eUpgradeBase(url)) return url;
     }
-    return cdn_base;
+    return switch (channel) {
+        .stable => cdn_base,
+        .dev => dev_base,
+    };
+}
+
+pub fn archiveUrl(alloc: Allocator, base: []const u8, target: Target, suffix: []const u8) ![]u8 {
+    return switch (target.channel()) {
+        .stable => alloc.print("{s}/{s}/fx-{s}{s}", .{ base, target.artifactRef(), platform, suffix }),
+        .dev => alloc.print("{s}/{s}-fx-{s}{s}", .{ base, target.artifactRef(), platform, suffix }),
+    };
 }
 
 fn isLoopbackE2eUpgradeBase(url: []const u8) bool {
@@ -442,8 +453,9 @@ test "E2E upgrade base accepts only explicit IPv4 loopback origins" {
     try std.testing.expect(!isLoopbackE2eUpgradeBase("http://localhost:1234"));
 }
 
-test "production upgrade base uses the fx release domain" {
-    try std.testing.expectEqualStrings("https://releases.fx.sh", resolveCdnBase());
+test "production upgrade bases: stable on the fx release domain, dev on the gmfx GitHub release" {
+    try std.testing.expectEqualStrings("https://releases.fx.sh", resolveBase(.stable));
+    try std.testing.expectEqualStrings("https://github.com/AnEntrypoint/gmfx/releases/download/dev", resolveBase(.dev));
 }
 
 test "extractChecksumHex parses sha256sum format" {

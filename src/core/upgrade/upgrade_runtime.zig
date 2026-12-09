@@ -180,7 +180,7 @@ fn upgradeWorkerInner(
     progress: *ProgressState,
     show_progress: bool,
 ) !void {
-    const cdn_base = helpers.resolveCdnBase();
+    const cdn_base = helpers.resolveBase(channel);
     const fetched_target = helpers.fetchTarget(alloc, channel, cdn_base, .{}) catch {
         result.err = .fetch_failed;
         return;
@@ -208,7 +208,7 @@ fn upgradeWorkerInner(
     const archive_path = try alloc.print("{s}/fx.tar.gz", .{tmp_dir});
     defer alloc.free(archive_path);
 
-    const archive_url = try alloc.print("{s}/{s}/fx-{s}.tar.gz", .{ cdn_base, target.artifactRef(), helpers.platform });
+    const archive_url = try helpers.archiveUrl(alloc, cdn_base, target, ".tar.gz");
     defer alloc.free(archive_url);
 
     var client: std.http.Client = .{ .allocator = alloc, .io = io_mod.getIo() };
@@ -224,7 +224,7 @@ fn upgradeWorkerInner(
     };
     progress.markFinishing();
 
-    const checksum_url = try alloc.print("{s}/{s}/fx-{s}.tar.gz.sha256", .{ cdn_base, target.artifactRef(), helpers.platform });
+    const checksum_url = try helpers.archiveUrl(alloc, cdn_base, target, ".tar.gz.sha256");
     defer alloc.free(checksum_url);
 
     helpers.verifyChecksum(&client, archive_path, checksum_url, .{}) catch |err| {
