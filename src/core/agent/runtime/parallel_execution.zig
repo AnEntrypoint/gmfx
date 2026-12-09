@@ -316,6 +316,7 @@ pub const ParallelHookExecContext = struct {
     credential: types.CredentialLease = .{ .direct = .{} },
     root_user_evidence_complete: bool = false,
     publish_lifecycle: bool = true,
+    vision_unavailable: bool = false,
 };
 
 const ParallelExecuteFn = *const fn (*anyopaque, Allocator, ToolCall, usize) anyerror!ToolExecutionResult;
@@ -560,6 +561,7 @@ pub fn parallelHookExecute(ctx: *anyopaque, alloc: Allocator, call: ToolCall, in
         .authority = authority,
         .credential = exec_ctx.credential,
         .permission_mode = exec_ctx.permission_mode,
+        .vision_unavailable = exec_ctx.vision_unavailable,
         .root_user_intent_context = exec_ctx.root_user_intent_context,
         .root_user_evidence_complete = exec_ctx.root_user_evidence_complete,
         .current_turn_messages = exec_ctx.current_turn_messages,

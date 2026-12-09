@@ -10822,6 +10822,7 @@ fn processQueuedPromptLoop(
                         .current_turn_messages = within_turn_suffix.items,
                         .session_grants = local_grants.items,
                         .permission_mode = root_action_permission_mode,
+                        .vision_unavailable = successful_vision_mode == .unavailable,
                         .advertised_dynamic_tool_names = advertised_dynamic_tool_names,
                         .max_tool_result_bytes = config.max_tool_result_bytes,
                         .classification_complete = executable_classification_complete.items,
