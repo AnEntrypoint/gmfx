@@ -2932,8 +2932,8 @@ fn parseModelCatalogEntry(alloc: std.mem.Allocator, entry: std.json.Value) !?Mod
     const has_explicit_caching = optionalTagListContains(tags_value, "explicit-caching");
     const has_implicit_caching = optionalTagListContains(tags_value, "implicit-caching");
 
-    const context_window = optionalUnsignedU32(entry.object.get("context_window"));
-    const max_tokens = optionalUnsignedU32(entry.object.get("max_tokens"));
+    const context_window = optionalUnsignedU32(entry.object.get("context_window") orelse entry.object.get("context_length"));
+    const max_tokens = optionalUnsignedU32(entry.object.get("max_tokens") orelse topProviderMaxCompletionTokens(entry.object.get("top_provider")));
     const web_search_price = try parseWebSearchPrice(alloc, entry.object.get("pricing"));
     errdefer if (web_search_price) |value| alloc.free(value);
 
@@ -3087,6 +3087,12 @@ fn objectField(value: ?std.json.Value, key: []const u8) ?std.json.Value {
 fn hasObjectField(value: ?std.json.Value, key: []const u8) bool {
     const field = objectField(value, key) orelse return false;
     return field == .object;
+}
+
+fn topProviderMaxCompletionTokens(top_provider: ?std.json.Value) ?std.json.Value {
+    const value = top_provider orelse return null;
+    if (value != .object) return null;
+    return value.object.get("max_completion_tokens");
 }
 
 fn optionalUnsignedU32(value: ?std.json.Value) u32 {
@@ -3315,6 +3321,21 @@ test "gateway catalog retains broad capability metadata" {
     try std.testing.expectEqual(@as(u32, 200_000), catalog.items[0].context_window);
     try std.testing.expectEqual(@as(u32, 64_000), catalog.items[0].max_tokens);
     try std.testing.expectEqualStrings("0.01", catalog.items[0].web_search_price.?);
+}
+
+test "gateway catalog reads OpenRouter context_length and top_provider max_completion_tokens" {
+    const json_text =
+        \\{"object":"list","data":[
+        \\  {"id":"meta/muse-ember-1.1:free","type":"language","released":20,"tags":["tool-use"],"context_length":1048576,"top_provider":{"max_completion_tokens":524288}}
+        \\]}
+    ;
+
+    var catalog = try parseSortedModelCatalog(std.testing.allocator, json_text);
+    defer freeModelCatalog(std.testing.allocator, &catalog);
+
+    try std.testing.expectEqual(@as(usize, 1), catalog.items.len);
+    try std.testing.expectEqual(@as(u32, 1_048_576), catalog.items[0].context_window);
+    try std.testing.expectEqual(@as(u32, 524_288), catalog.items[0].max_tokens);
 }
 
 test "gateway catalog recognizes structured reasoning without a reasoning tag" {

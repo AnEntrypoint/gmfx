@@ -451,3 +451,10 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 - Plain turn: `fx ask --json` returned `ok` (gate `fx-live-28877de43`, RC 0, no error).
 - Tool turn: the agent ran `run_code` calls through `gm.run_command` and returned `fx-tool-ok` (gate `fx-livetool-28877de43`, RC 0, 3 tool calls).
 - Not yet covered: the gateway server mode and the terminal UI on this model, the other live witnesses in benchmarks and sdk tests (they still name openai model ids on fixtures), and the max_tokens setting for the reasoning model, which this run did not set.
+
+### Model output limit for meta/muse-ember-1.1:free (catalog fix)
+
+- OpenRouter reports the limit as `context_length` 1048576 and `top_provider.max_completion_tokens` 524288 (checked against /api/v1/models). The catalog parser read only `context_window` and `max_tokens`, so the model fell back to the 32,000 default.
+- Fix: `src/builtins/gateway.zig` `parseModelCatalogEntry` reads `context_length` and `top_provider.max_completion_tokens` when the native keys are absent. Test: `gateway catalog reads OpenRouter context_length and top_provider max_completion_tokens`.
+- Live turns after the fix (gate `fx-r3live-3a0404a88-catalog`): plain turn `ok`, tool turn `fx-tool-ok` (1 tool call), RC 0.
+- Open: the full unit suite (gate `fx-r3-3a0404a88-catalog`) reports 683 pass, 27 fail; all 27 are `core.config.config_runtime` and one `core.config.settings_store` test, failing with no output. The gateway catalog test is not in that list. Not yet shown to be pre-existing; needs a baseline run on the parent commit.
