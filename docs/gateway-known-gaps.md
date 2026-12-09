@@ -365,3 +365,9 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 - Command (unchanged): `cd tests/e2e && bun test --max-concurrency 1 gateway-stream-lifecycle.test.ts -t 'oversized result retrieval survives empty automatic'` after `zig build`.
 - Latest result (gate `fx-gsl-page-9c0846f9e-page`, exit 1): still at `gateway-stream-lifecycle.test.ts:6794` (no second page blob). The page-store change (store above the threshold in `execution_memory.zig`) was reverted.
 - Lead: persistence (`session_log.zig:1876`) stores every tool result without a handle, so the page is missing only if its tool step never reaches persistence; the automatic compaction may fold the retrieval steps before persistence. Not verified.
+
+### Item 12: recorded (not settled)
+
+- Failing test: `gateway-stream-lifecycle.test.ts` "oversized result retrieval survives empty automatic summary recovery and restart", failing line 6794 (`expect(pages).toHaveLength(1)`).
+- Cause: the test expects a second saved blob over 64 KB containing the token and the tail, other than the source output blob (`18534c25c3f5`). No such blob is saved in this path. The trace shows the retrieval steps are folded by the automatic compaction, and `finalization.zig:74` (`persistedExecution`) projects covered steps out of the persisted context, so their results are never stored there.
+- Not settled: whether the premise (a stored page over 64 KB for this path) is the designed behaviour or the product is wrong; no witness for a fix exists yet.
