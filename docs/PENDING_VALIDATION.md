@@ -5874,3 +5874,9 @@ Push: not pushed. Phase B (peer-rules.md) runs every listed witness before a pus
 - Red: the run_code branch of codeLine turned off (if (false)). The witness failed (0 of 1, rc 1, 36.6 s). Restored, cmp matched.
 - Evidence: /workspace/tmp/fx/stage2/w5_green.out, w5_red.out, results_w5.jsonl, w5.out.
 - Breaking change (pre-alpha): the compacted text for a run_code call no longer carries the first 120 bytes of its JavaScript body; it carries the inner verb list with outcomes. The full body is still saved whole.
+
+## Verification passes: Binary Size macOS SDKROOT (2026-12-09)
+
+- Command: `python3` workflow check over `.github/workflows/*.yml` (YAML parse; `SDKROOT` exported between the SDK path and the zig build in `binary-size.yml` and `dev-release.yml`).
+- Count: 2 passes, both `VERIFY_PASS_OK`. Wall time: 1 s each (measured). Gate witnesses: `fx-verify-176e5510d`, `fx-verify2-176e5510d`.
+- Not run here: the native macOS base and dev builds; the Binary Size run on 176e5510d was still in progress and not waited on.
