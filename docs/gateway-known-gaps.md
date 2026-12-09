@@ -444,3 +444,10 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 
 - Gate `fx-q8-f92a8b53c`: `UNIT_FMT_STEPS_IN_LISTED_WORKFLOWS=0`. The named unittest and `zig fmt --check` steps are already absent from pgso-linux-x86_64.yml, pgso-linux-arm64.yml, pgso-macos-arm64.yml, bench.yml, examples.yml and binary-size.yml.
 - Still present: the SDK and TLA+ test jobs in ci.yml (`sdk-node-wasm`, `tla-mcp`, `tla-transcript-window`, and the SDK package guards) feed the `Build & Test` job's `needs` list (ci.yml line 67). Removing them changes which checks gate a merge, so the owner picks which jobs leave the gate before the edit.
+
+### Live path on meta/muse-ember-1.1:free (OpenRouter), run through the product binary
+
+- Setup: a temporary HOME whose `.fx/settings.json` sets `provider: "router"`, `models: {"router": "meta/muse-ember-1.1:free"}`, and a `providers.router` entry for `https://openrouter.ai/api/v1` with `OPENROUTER_API_KEY`. The key is read from the env file and never printed. Without the provider and model settings the binary falls back to the Vercel gateway and fails with MissingCredentials, and without the models entry it fails with ConfiguredModelNotSelected.
+- Plain turn: `fx ask --json` returned `ok` (gate `fx-live-28877de43`, RC 0, no error).
+- Tool turn: the agent ran `run_code` calls through `gm.run_command` and returned `fx-tool-ok` (gate `fx-livetool-28877de43`, RC 0, 3 tool calls).
+- Not yet covered: the gateway server mode and the terminal UI on this model, the other live witnesses in benchmarks and sdk tests (they still name openai model ids on fixtures), and the max_tokens setting for the reasoning model, which this run did not set.
