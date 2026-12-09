@@ -481,3 +481,10 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 
 - Applied fx's `commonJs` rule (`runcode_bootstrap.js`) to 13 files of `ws@8.21.0` (index.js, lib/websocket.js, lib/websocket-server.js, lib/sender.js, lib/receiver.js, and others): all 13 are classified as CommonJS and wrapped. So the wrap decision is not the cause.
 - Remaining candidates: freddie's own loading of `ws` (its module setup in `/data/workspace/freddie/packages/client/connection`), and the fx runtime run of `wrapper.mjs`. Neither is run yet.
+
+### HTTPS through the host proxy sends plaintext (cloudflare 400), narrowed
+
+- Repro: `HOME=/config OPENROUTER_API_KEY=… https_proxy=http://127.0.0.1:3129 fx ask --json --yolo --no-save "Reply with the word ok."` returns `HTTP 400: The plain HTTP request was sent to HTTPS port` (cloudflare). The same result with `HTTPS_PROXY`, with `https_proxy`+`HTTPS_PROXY`, and with `no_proxy`/`NO_PROXY` removed.
+- The proxy itself accepts a CONNECT: a raw `CONNECT openrouter.ai:443 HTTP/1.1` gets `HTTP/1.1 200 Connection Established`.
+- fx has no CONNECT code of its own. The HTTPS request goes through Zig's std client: `connectProxied` (`lib/std/http/Client.zig` ~1533-1600) builds a tunnel, and when that tunnel attempt fails it sets `supports_connect` and falls through (~1623-1633) to a plain-proxy connection, which sends the TLS request as plain absolute-form HTTP. The inner tunnel error is swallowed (`TunnelNotSupported`), and fx's trace shows nothing from it (`FX_TRACE_LOG`).
+- Not yet done: the exact error the tunnel attempt returns. Next step: reproduce the CONNECT step with the std functions directly, or have `src/core/shared/http_pool.zig` open the CONNECT tunnel itself for TLS targets before handing the stream to the client.
