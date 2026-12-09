@@ -1225,7 +1225,7 @@ for (const [index, mimeType] of mediaTypes.entries()) {
   const agent = await createAgent(gateway, { model: "sdk/vision-model", tools });
   assert.equal((await runPrompt(agent, "load and inspect the host image")).stopReason, "end_turn");
   assert.deepEqual(calls, ["load_image", "prepare_image"]);
-  assert.deepEqual(gateway.state.chatBodies[0].tools.map((item) => item.name), ["run_code"]);
+  assert.deepEqual(gateway.state.chatBodies[0].tools.map((item) => item.name), ["run_code", "load_image", "prepare_image"]);
   const checkpoint = await agent.checkpoint();
   await agent.close();
   const restored = await createAgent(gateway, { model: "sdk/vision-model", tools, checkpoint });
