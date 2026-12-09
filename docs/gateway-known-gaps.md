@@ -458,3 +458,10 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 - Fix: `src/builtins/gateway.zig` `parseModelCatalogEntry` reads `context_length` and `top_provider.max_completion_tokens` when the native keys are absent. Test: `gateway catalog reads OpenRouter context_length and top_provider max_completion_tokens`.
 - Live turns after the fix (gate `fx-r3live-3a0404a88-catalog`): plain turn `ok`, tool turn `fx-tool-ok` (1 tool call), RC 0.
 - Open: the full unit suite (gate `fx-r3-3a0404a88-catalog`) reports 683 pass, 27 fail; all 27 are `core.config.config_runtime` and one `core.config.settings_store` test, failing with no output. The gateway catalog test is not in that list. Not yet shown to be pre-existing; needs a baseline run on the parent commit.
+
+### Downlink send-callback (freddie item 1, decided 2026-12-10): narrowed, not fixed
+
+- Repro: /workspace/tmp/freddie-item1/fx-downlink-send-callback-repro.txt (fx 9ac21cd28). The downlink's `socket.send(json, callback)` never calls back, and at send time `bufferedAmount`, `extensions` and `_protocol` are undefined.
+- Freddie's downlink (`/data/workspace/freddie/packages/client/connection/src/websocket-downlink.js`, lines 38, 76, 95) takes the socket from `this.server.handleUpgrade(req, socket, head, cb)` on a `ws` `WebSocketServer`. Those three properties exist only on a real `ws` WebSocket instance, so the object freddie sends on is not one.
+- Product code checked: fx's own `websocketOf` shim (`src/core/runcode/cordis/fx_runtime.js` ~4527) sets all three and calls the callback, so it is not the object in the repro.
+- Not located: the CommonJS default-import interop in fx's module loader, which the earlier freddie entry (`ws` default import is the module namespace) points at. Next step: find where a CJS default import of `ws` resolves to the namespace, fix it there, and witness the repro against Node.
