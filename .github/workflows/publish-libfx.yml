@@ -207,6 +207,9 @@ jobs:
       - name: Build core ReleaseSmall WebAssembly surface
         run: zig build fx-core-wasm -Dwasm-surface=core -Doptimize=ReleaseSmall -Dupdate-channel=${{ needs.metadata.outputs.channel }}
 
+      - name: Build terminal ReleaseSmall WebAssembly surface
+        run: zig build fx-term-wasm -Dwasm-surface=term -Dremote-terminal=true -Doptimize=ReleaseSmall -Dupdate-channel=${{ needs.metadata.outputs.channel }}
+
       - name: Shrink core WebAssembly surface with wasm-opt
         run: |
           npm ci --prefix sdk/tools
