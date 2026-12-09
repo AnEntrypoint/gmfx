@@ -376,3 +376,10 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 
 - Shell overhead: `ls_failures` 100 (reproduced locally with 10 calls, gate `fx-shellbench-e8940ec3e-shellbench`, `completed: false`). Every `Bash` call returns `status: error, category: rejected` (failure kind `denied`) with no message, under `--yolo`, and no `ls` runs. Not yet traced to the denial. The same check failed on runs back to 86d14eafb.
 - Startup: `fx doctor --json` at 9.33x the same-run baseline against 5.0x (median 5.65 ms vs help 1.31 ms). Failing since at least ba45713c7; not traced.
+
+### Startup: fx doctor --json over the 5.0x budget (recorded)
+
+- CI measures against `true` (the process baseline, about 0.6 ms in `benchmarks/startup.sh`): fx doctor --json 5.65 ms, ratio 9.33x (limit 5.0x). `fx help` is 1.31 ms (2.05x).
+- Local measurement through the gate (`fx-doctor-measure-1b848a328-dirty`, 8 runs each, fresh HOME, shell timing): help 23.5 ms and doctor 37.8 ms, ratio 1.61x, including process spawn overhead. The budget ratio is only meaningful against `true`.
+- Cause: doctor collects its report in `src/core/cli/doctor_runtime.zig` (`collect`): workspace discovery, merged settings load, auth status, MCP config inspection (`cfg.inspect_mcp_local_config` in `cli_surface.zig`). Its output includes these checks, so they cannot simply be dropped from the default report without a decision on what `doctor --json` reports by default.
+- Decision needed: keep the checks in the default report and raise the budget for doctor, or move config, auth and MCP checks behind flags so the default doctor is a fast path.
