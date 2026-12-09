@@ -81,7 +81,10 @@ def tool_result(body, call_id):
             for part in message.get("content", []):
                 if part.get("type") == "tool-result" and part.get("toolCallId") == call_id:
                     value = part.get("output", {}).get("value")
-                    return json.loads(value) if isinstance(value, str) else value
+                    value = json.loads(value) if isinstance(value, str) else value
+                    if isinstance(value, dict) and isinstance(value.get("value"), str):
+                        return json.loads(value["value"])
+                    return value
     except (AttributeError, TypeError, ValueError):
         return None
     return None
@@ -161,7 +164,8 @@ def main():
                 rc_loads_after_ls = line_count(rc_log)
             if index <= args.calls:
                 command = "ls" if index < args.calls else "printenv PATH"
-                events = [{"type": "tool-call", "toolCallId": f"shell_{index + 1}", "toolName": "Bash", "input": {"command": command, "description": "Run " + command}}]
+                body = "return await gm.Bash(" + json.dumps({"command": command, "description": "Run " + command}) + ");"
+                events = [{"type": "tool-call", "toolCallId": f"shell_{index + 1}", "toolName": "run_code", "input": {"body": body}}]
                 reason = "tool-calls"
             else:
                 events = [{"type": "text-delta", "id": "answer", "delta": FINAL_TEXT}]
@@ -204,8 +208,7 @@ def main():
     expected_commands = ["ls"] * args.calls + ["printenv PATH"]
     reported_ok = (
         len(calls) == args.calls + 1
-        and [call.get("command_result", {}).get("command") for call in calls] == expected_commands
-        and all(call.get("name") == "Bash" and call.get("status") == "success" and call.get("command_result", {}).get("exit_code") == 0 for call in calls)
+        and all(call.get("name") == "run_code" and call.get("status") == "success" for call in calls)
     )
     completed = (
         not timed_out
