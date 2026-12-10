@@ -10,6 +10,7 @@ import { CoreOutput } from "./core-output.js";
 import { fetchCleanupAction, cleanupTimeoutMs, cleanupByteLimit, retryAfterSeconds } from "./fetch-cleanup.js";
 import { createDurableAgentFactory, memory, wakeHandler } from "./durable.js";
 import { fxHarness } from "./fx-harness.js";
+import { runCurl as nodeCurlRunner } from "./node-curl.js";
 import {
   createFxEngine as createEngine,
   createMemoryPersistence,
@@ -664,7 +665,7 @@ async function createWithFallback(surface, nativeMethod, options) {
  * runs durable sessions on these.
  */
 export async function createFxEngine(options = {}) {
-  return createWithFallback("agent", "createCore", options);
+  return createWithFallback("agent", "createCore", { curlRunner: nodeCurlRunner, ...options });
 }
 
 // The durability a session gets when the caller names none: Vercel's World

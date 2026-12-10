@@ -1457,7 +1457,7 @@ export async function createFxEngine(options = {}, defaultRuntimeFactory = undef
     return checkpointing;
   };
   const baseFetch = options.fetch ?? globalThis.fetch?.bind(globalThis);
-  const hostFetch = baseFetch ? hostFetchForEnvironment(baseFetch, options.httpsProxy ?? httpsProxyFromProcess()) : undefined;
+  const hostFetch = baseFetch ? hostFetchForEnvironment(baseFetch, options.httpsProxy ?? httpsProxyFromProcess(), options.curlRunner) : undefined;
   // Adds the host's credentials to the provider's own requests.
   const providerAuth = subscriptionProviders.has(options.provider)
     ? createSubscriptionAuthorizer([codexSubscription, grokSubscription], { credentials: options.credentials, onCredentials: options.onCredentials, refreshLock: options.refreshLock, fetch: hostFetch, memory: options[credentialMemory] })
