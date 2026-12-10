@@ -60,7 +60,6 @@ jobs:
     timeout-minutes: 60
     env:
       AI_GATEWAY_API_KEY: ""
-      VERCEL_OIDC_TOKEN: ""
     steps:
       - uses: actions/checkout@v4
 
@@ -87,7 +86,6 @@ jobs:
     timeout-minutes: 30
     env:
       AI_GATEWAY_API_KEY: ""
-      VERCEL_OIDC_TOKEN: ""
     steps:
       - uses: actions/checkout@v4
 
@@ -132,7 +130,6 @@ jobs:
             label: "2/2"
     env:
       AI_GATEWAY_API_KEY: ""
-      VERCEL_OIDC_TOKEN: ""
       FX_REQUIRE_TMUX: "1"
       SHARD_INDEX: ${{ matrix.shard.index }}
     steps:
@@ -214,7 +211,6 @@ jobs:
     timeout-minutes: 30
     env:
       AI_GATEWAY_API_KEY: ""
-      VERCEL_OIDC_TOKEN: ""
     steps:
       - uses: actions/checkout@v4
 

@@ -33,7 +33,6 @@ jobs:
     timeout-minutes: 40
     env:
       AI_GATEWAY_API_KEY: ""
-      VERCEL_OIDC_TOKEN: ""
     steps:
       - uses: actions/checkout@v4
 
