@@ -703,8 +703,10 @@ fn wasmRunCommand(alloc: Allocator, executor: js_host_workspace.Executor, args_j
     defer parsed.deinit();
     if (parsed.value != .object) return invalid(alloc, "arguments must be a JSON object");
     const command = stringArg(parsed.value.object, "command") orelse return invalidField(alloc, "command", "a string");
-    const result = executor.execute(alloc, command, "", 30_000) catch |err| {
-        return encode(alloc, .{ .ok = false, .@"error" = @errorName(err) });
+    const timeout_ms: u32 = 30_000;
+    const result = executor.execute(alloc, command, "", timeout_ms) catch |err| {
+        const message = try std.fmt.allocPrint(alloc, "workspace command failed: {s} (timeout_ms={d})", .{ @errorName(err), timeout_ms });
+        return encode(alloc, .{ .ok = false, .@"error" = message });
     };
     const exit_code: i64 = if (result.command_result) |detail| detail.exit_code orelse 1 else 0;
     return encode(alloc, .{ .exit_code = exit_code, .output_delta = result.output });
