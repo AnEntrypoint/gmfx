@@ -5,6 +5,7 @@ const model_tool_schema = @import("../core/tooling/model_tool_schema.zig");
 
 const max_message_body_bytes = 8 * 1024 * 1024;
 const client_mod = @import("client.zig");
+const curl_route = @import("curl_route.zig");
 const definitions = @import("../core/config/configured_provider.zig");
 const streams = @import("../core/agent/stream_provider.zig");
 const provider_set = @import("../core/gateway/provider_set.zig");
@@ -122,6 +123,11 @@ fn stream(raw: ?*anyopaque, alloc: Allocator, request: streams.ModelRequest) !st
         .none => if (token != null) return error.UnexpectedConfiguredProviderCredential,
         .bearer, .bearer_key => if (token == null) return error.MissingConfiguredProviderCredential,
     }
+    {
+        const endpoint = try definition_at(raw).endpoint_url(alloc);
+        defer alloc.free(endpoint);
+        if (curl_route.routesThroughCurl(endpoint)) return streamThroughCurl(alloc, raw, request, token);
+    }
     const payload = request.prepared_request_body orelse try build(raw, alloc, request.data());
     defer if (request.prepared_request_body == null) alloc.free(payload);
     return post(alloc, definition, request, token, payload) catch |err| {
@@ -209,6 +215,46 @@ fn post(alloc: Allocator, definition: *const definitions.Definition, request: st
         return err;
     }
     return result;
+}
+
+fn streamThroughCurl(alloc: Allocator, raw: ?*anyopaque, request: streams.ModelRequest, token: ?[]const u8) !streams.Result {
+    const definition = definition_at(raw);
+    try request.admission.admit();
+    var plain = request;
+    plain.streaming = false;
+    const payload = try build(raw, alloc, plain.data());
+    defer alloc.free(payload);
+    const url = try definition.endpoint_url(alloc);
+    defer alloc.free(url);
+    const authorization = if (definition.protocol == .@"anthropic-messages") null else try bearer(alloc, token);
+    defer if (authorization) |value| secret.zeroAndFree(alloc, value);
+    var headers_buffer: [3]std.http.Header = undefined;
+    var curl_headers: [5]std.http.Header = undefined;
+    var count: usize = 0;
+    curl_headers[count] = .{ .name = "content-type", .value = "application/json" };
+    count += 1;
+    if (authorization) |value| {
+        curl_headers[count] = .{ .name = "authorization", .value = value };
+        count += 1;
+    }
+    for (request_headers(&headers_buffer, definition.protocol, token, false)) |header| {
+        curl_headers[count] = header;
+        count += 1;
+    }
+    const response = try curl_route.post(alloc, url, curl_headers[0..count], payload);
+    defer alloc.free(response.body);
+    if (response.status != .ok) {
+        var detail = try alloc.dupe(u8, response.body);
+        errdefer alloc.free(detail);
+        if (token) |value| {
+            const redacted = try codec.redact_error_detail(alloc, detail, value);
+            alloc.free(detail);
+            detail = redacted;
+        }
+        return .{ .failed = .{ .kind = client_mod.httpFailureKind(alloc, .fromHttpStatus(response.status), detail), .http_status = response.status, .detail = detail, .retry_after_seconds = null, .ownership = .owned } };
+    }
+    var reader: std.Io.Reader = .fixed(response.body);
+    return consume(alloc, &reader, definition.protocol, plain, null) catch |err| return err;
 }
 
 fn bearer(alloc: Allocator, token: ?[]const u8) !?[]u8 {
