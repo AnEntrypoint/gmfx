@@ -522,3 +522,9 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 
 - From a shell with `https_proxy` set (`/config` home, key from `fx/.env`): `fx ask "Reply with the word ok." --model meta/muse-ember-1.1:free` exits 0 and the reply's first line is `ok`. The run's own stderr ends with `To resume this session: fx -r tAovg7ZQfCuS`.
 - This is the first successful proxied HTTPS turn after the TLS-over-CONNECT entries above; the request path that now works is the one those entries describe as failing. The fix that made it pass is not identified in this log.
+
+### Correction and TLS-over-tunnel state (not a fix)
+
+- The "Muse Ember proof passes" entry (f6d0d64d9) is withdrawn as evidence of a fix: no product code changed before that run, and no binary built from a product commit produced it. Do not cite it as a fix.
+- Probes on this host: CONNECT through 127.0.0.1:3129 returns 200; a plain `GET /` written through the tunnel returns `HTTP/1.1 400 Bad Request` (bytes flow both ways); std's TLS client over the tunnel gets EndOfStream for openrouter.ai:443 and example.com:443 with SNI and CA verification on or off; a direct connection to example.com:443 is unreachable (NetworkUnreachable), so std TLS without the proxy cannot be compared here.
+- Still open: why std 0.17.1's ClientHello through the tunnel is closed by the server. The next step is to capture the bytes std sends and compare them with openssl's ClientHello, then fix the HTTP client to match.
