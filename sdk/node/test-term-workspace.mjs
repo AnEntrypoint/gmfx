@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFile } from "node:fs/promises";
+import { createNodeEdge } from "../node-edge.js";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import xtermHeadless from "@xterm/headless";
@@ -172,11 +173,11 @@ const fetch = async (_url, init = {}) => {
     checkedToolProjection = true;
   }
   if (toolResult(body, "workspace-success")) {
-    requireResult(body, "workspace-success", ["adapter-success", "exit_code=0"]);
+    requireResult(body, "workspace-success", ["adapter-success", "exit_code\\\\\\\":0"]);
     return textResponse("success record checked");
   }
   if (toolResult(body, "workspace-truncated")) {
-    const serialized = requireResult(body, "workspace-truncated", ["start", "exit_code=0"]);
+    const serialized = requireResult(body, "workspace-truncated", ["start", "exit_code\\\\\\\":0"]);
     if (serialized.includes("\\nend\\n")) throw new Error("workspace output was not truncated");
     if (serialized.includes("�")) throw new Error("truncated workspace output split a UTF-8 sequence");
     if (truncatedBytes <= 65_536) throw new Error("truncation fixture did not exceed the ABI output cap");
@@ -221,6 +222,7 @@ let stderr = "";
 const runtime = await createFxTerminal({
   backend: "wasm",
   wasm: await readFile(wasmPath),
+  edge: createNodeEdge(),
   terminal: xtermAdapter(terminal),
   env: { AI_GATEWAY_API_KEY: "workspace-key" },
   fetch,

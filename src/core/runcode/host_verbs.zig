@@ -12,6 +12,7 @@ const io_mod = @import("../shared/io.zig");
 const signal_policy = @import("../shared/signal_policy.zig");
 const model_tool_schema = @import("../tooling/model_tool_schema.zig");
 const tool_args = @import("../tooling/tool_args.zig");
+const js_host_workspace = @import("../hosts/js_host_workspace.zig");
 
 const Allocator = std.mem.Allocator;
 
@@ -683,9 +684,30 @@ pub fn isHostVerb(name: []const u8) bool {
     return false;
 }
 
+pub var wasm_workspace_executor: ?js_host_workspace.Executor = null;
+
 pub fn call(alloc: Allocator, name: []const u8, args_json: []const u8) ![]u8 {
-    if (comptime builtin.cpu.arch == .wasm32) return alloc.dupe(u8, "{\"ok\":false,\"error\":\"this host verb needs the native build\"}");
+    if (comptime builtin.cpu.arch == .wasm32) {
+        if (std.mem.eql(u8, name, "run_command")) {
+            if (wasm_workspace_executor) |executor| return wasmRunCommand(alloc, executor, args_json);
+        }
+        return alloc.dupe(u8, "{\"ok\":false,\"error\":\"this host verb needs the native build\"}");
+    }
     return callNative(alloc, name, args_json);
+}
+
+fn wasmRunCommand(alloc: Allocator, executor: js_host_workspace.Executor, args_json: []const u8) ![]u8 {
+    var parsed = std.json.parseFromSlice(std.json.Value, alloc, args_json, .{}) catch {
+        return invalid(alloc, "arguments must be valid JSON");
+    };
+    defer parsed.deinit();
+    if (parsed.value != .object) return invalid(alloc, "arguments must be a JSON object");
+    const command = stringArg(parsed.value.object, "command") orelse return invalidField(alloc, "command", "a string");
+    const result = executor.execute(alloc, command, "", 30_000) catch |err| {
+        return encode(alloc, .{ .ok = false, .@"error" = @errorName(err) });
+    };
+    const exit_code: i64 = if (result.command_result) |detail| detail.exit_code orelse 1 else 0;
+    return encode(alloc, .{ .exit_code = exit_code, .output_delta = result.output });
 }
 
 fn callNative(alloc: Allocator, name: []const u8, args_json: []const u8) ![]u8 {

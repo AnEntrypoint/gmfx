@@ -101,6 +101,7 @@ const host = @import("core/hosts/host.zig");
 const host_runtime_profile = @import("core/hosts/runtime_profile.zig");
 const js_host_url_opener = @import("core/hosts/js_host_url_opener.zig");
 const js_host_workspace = @import("core/hosts/js_host_workspace.zig");
+const host_verbs = @import("core/runcode/host_verbs.zig");
 const host_target = @import("core/hosts/target.zig");
 const native_host = @import("core/hosts/native.zig");
 const debug_trace = @import("core/shared/debug_trace.zig");
@@ -714,6 +715,9 @@ const App = struct {
                 }
                 break :blk .{};
             };
+        }
+        if (comptime host_target.is_wasm and host_profile.js_host_workspace) {
+            host_verbs.wasm_workspace_executor = app.workspace_host.executor();
         }
         if (comptime host_profile.js_host_prompt_history) {
             if (js_host_prompt_history.available()) {
