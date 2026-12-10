@@ -2,25 +2,27 @@ import { spawn } from "node:child_process";
 
 const loopbackHosts = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 
-export function httpsProxyFromEnv(env = globalThis.process?.env ?? {}) {
+export function httpsProxyFromProcess() {
+  const env = globalThis.process?.env;
+  if (!env) return null;
   const value = env.HTTPS_PROXY || env.https_proxy || "";
   return value.length > 0 ? value : null;
 }
 
-export function routesThroughCurl(url, env) {
+export function routesThroughCurl(url, httpsProxy) {
   const target = new URL(String(url));
   if (target.protocol !== "https:") return false;
   if (loopbackHosts.has(target.hostname)) return false;
-  return httpsProxyFromEnv(env) !== null;
+  return typeof httpsProxy === "string" && httpsProxy.length > 0;
 }
 
-export function curlFetch(url, init = {}) {
+export function curlFetch(url, init = {}, httpsProxy) {
   return new Promise((resolve, reject) => {
     const headers = new Headers(init.headers ?? {});
-    const args = ["-sS", "-i", "-X", String(init.method ?? "GET").toUpperCase(), "--data-binary", "@-"];
+    const args = ["-sS", "-i", "--proxy", String(httpsProxy), "-X", String(init.method ?? "GET").toUpperCase(), "--data-binary", "@-"];
     for (const [name, value] of headers) args.push("-H", `${name}: ${value}`);
     args.push(String(url));
-    const child = spawn("curl", args, { stdio: ["pipe", "pipe", "pipe"], env: globalThis.process?.env });
+    const child = spawn("curl", args, { stdio: ["pipe", "pipe", "pipe"] });
     const out = [];
     const err = [];
     child.stdout.on("data", (chunk) => out.push(chunk));
@@ -46,10 +48,10 @@ export function curlFetch(url, init = {}) {
   });
 }
 
-export function hostFetchForEnvironment(fetch = globalThis.fetch?.bind(globalThis)) {
+export function hostFetchForEnvironment(fetch, httpsProxy) {
   return (input, init) => {
     const url = typeof input === "string" || input instanceof URL ? String(input) : input.url;
-    if (routesThroughCurl(url)) return curlFetch(url, { ...init, headers: init?.headers ?? (input?.headers ?? undefined) });
+    if (routesThroughCurl(url, httpsProxy)) return curlFetch(url, { ...init, headers: init?.headers ?? (input?.headers ?? undefined) }, httpsProxy);
     return fetch(input, init);
   };
 }
