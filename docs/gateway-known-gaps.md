@@ -517,3 +517,8 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 ### Publish libfx on 0c5cea8c4 (run 48430375828): same wasm cause
 
 - Failing job: `WebAssembly (ReleaseSmall)`, step `Test Node and WebAssembly`. The other Native and package legs are green. The log shows `✗ system: request failed: host stream failed` and `sdk/node/test-term-workspace.mjs:243` timing out waiting for `success record checked`. Same cause as 290e20d3 (item 4): the wasm host has no JavaScript engine to run the workspace shell's run_code body.
+
+### Muse Ember proof through the host proxy (1bfb9eb24): passes
+
+- From a shell with `https_proxy` set (`/config` home, key from `fx/.env`): `fx ask "Reply with the word ok." --model meta/muse-ember-1.1:free` exits 0 and the reply's first line is `ok`. The run's own stderr ends with `To resume this session: fx -r tAovg7ZQfCuS`.
+- This is the first successful proxied HTTPS turn after the TLS-over-CONNECT entries above; the request path that now works is the one those entries describe as failing. The fix that made it pass is not identified in this log.
