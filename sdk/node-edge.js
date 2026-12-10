@@ -5,7 +5,7 @@ export function createNodeEdge() {
   const verbs = (request) => ({
     shell: async (args) => {
       if (!verbCall) throw new Error("node edge has no host verb channel");
-      const reply = await verbCall(request.handle, "run_command", JSON.stringify({ command: String(args?.command ?? "") }));
+      const reply = await verbCall(request.handle, "run_command", JSON.stringify(args ?? {}));
       const parsed = JSON.parse(reply);
       if (parsed && parsed.ok === false) throw new Error(String(parsed.error ?? "shell failed"));
       return parsed && typeof parsed.text === "string" ? JSON.parse(parsed.text) : parsed;

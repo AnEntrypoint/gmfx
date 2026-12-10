@@ -702,7 +702,17 @@ fn wasmRunCommand(alloc: Allocator, executor: js_host_workspace.Executor, args_j
     };
     defer parsed.deinit();
     if (parsed.value != .object) return invalid(alloc, "arguments must be a JSON object");
-    const command = stringArg(parsed.value.object, "command") orelse return invalidField(alloc, "command", "a string");
+    const args = parsed.value.object;
+    if (args.get("action")) |action| {
+        if (action != .string or !std.mem.eql(u8, action.string, "run")) return encode(alloc, .{ .ok = false, .@"error" = "workspace command rejected: action must be run" });
+    }
+    var keys = args.iterator();
+    while (keys.next()) |entry| {
+        if (std.mem.eql(u8, entry.key_ptr.*, "action") or std.mem.eql(u8, entry.key_ptr.*, "command") or std.mem.eql(u8, entry.key_ptr.*, "timeout_ms")) continue;
+        return encode(alloc, .{ .ok = false, .@"error" = "workspace command rejected: accepts only action and command" });
+    }
+    const command = stringArg(args, "command") orelse return invalidField(alloc, "command", "a string");
+    if (command.len > 65536) return encode(alloc, .{ .ok = false, .@"error" = "workspace command rejected: command exceeds 65536 bytes" });
     const timeout_ms: u32 = 30_000;
     const result = executor.execute(alloc, command, "", timeout_ms) catch |err| {
         const message = try std.fmt.allocPrint(alloc, "workspace command failed: {s} (timeout_ms={d})", .{ @errorName(err), timeout_ms });
