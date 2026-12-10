@@ -58,6 +58,8 @@ const files = [
   ["sdk/grok.js", "grok.js"],
   ["sdk/grok-sign-in.js", "grok-sign-in.js"],
   ["sdk/custom-provider.js", "custom-provider.js"],
+  ["sdk/curl-fetch.js", "curl-fetch.js"],
+  ["sdk/node-curl.js", "node-curl.js"],
   ["sdk/fetch-cleanup.js", "fetch-cleanup.js"],
   ["sdk/mcp.js", "mcp.js"],
   ["sdk/skills.js", "skills.js"],

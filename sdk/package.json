@@ -119,6 +119,8 @@
     "grok.js",
     "grok-sign-in.js",
     "custom-provider.js",
+    "curl-fetch.js",
+    "node-curl.js",
     "fetch-cleanup.js",
     "mcp.js",
     "skills.js",
