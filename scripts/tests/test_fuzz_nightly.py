@@ -248,7 +248,7 @@ class ReportTests(unittest.TestCase):
                 ])
             return ""
 
-        action = report(self.RESULT, repo="vercel-labs/fx", run_url="u", commit="c", gh=gh)
+        action = report(self.RESULT, repo="AnEntrypoint/gmfx", run_url="u", commit="c", gh=gh)
 
         self.assertEqual("commented on #9", action)
         self.assertEqual(["issue", "comment", "9"], calls[-1][:3])
@@ -260,7 +260,7 @@ class ReportTests(unittest.TestCase):
             calls.append(list(args))
             return "[]" if args[:2] == ["issue", "list"] else ""
 
-        action = report(self.RESULT, repo="vercel-labs/fx", run_url="u", commit="c", gh=gh)
+        action = report(self.RESULT, repo="AnEntrypoint/gmfx", run_url="u", commit="c", gh=gh)
 
         self.assertEqual("opened an issue", action)
         self.assertIn("Nightly fuzz failure: sse_framing", calls[-1])

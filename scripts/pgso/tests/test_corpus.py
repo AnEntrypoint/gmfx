@@ -196,7 +196,7 @@ class PgsoCorpusTests(unittest.TestCase):
             "argv": ["bun", "test", "--max-concurrency", "1", f"./{test_file}"],
             "cwd": "tests/e2e",
             "env_set": {"FX_SOUND": "0"},
-            "env_unset": ["AI_GATEWAY_API_KEY", "VERCEL_OIDC_TOKEN"],
+            "env_unset": ["AI_GATEWAY_API_KEY"],
             "timeout_seconds": 60,
             "requires_tmux": True,
             "test_file": test_file,
