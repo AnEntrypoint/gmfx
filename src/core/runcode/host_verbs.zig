@@ -708,6 +708,7 @@ fn wasmRunCommand(alloc: Allocator, executor: js_host_workspace.Executor, args_j
         const message = try std.fmt.allocPrint(alloc, "workspace command failed: {s} (timeout_ms={d})", .{ @errorName(err), timeout_ms });
         return encode(alloc, .{ .ok = false, .@"error" = message });
     };
+    if (result.cancelled) return encode(alloc, .{ .ok = false, .@"error" = "command cancelled", .exit_code = @as(i64, 130), .output_delta = result.output });
     const exit_code: i64 = if (result.command_result) |detail| detail.exit_code orelse 1 else 0;
     return encode(alloc, .{ .exit_code = exit_code, .output_delta = result.output });
 }
