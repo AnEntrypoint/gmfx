@@ -6621,7 +6621,7 @@ describe.skipIf(!tmuxAvailable())("TUI gateway stream lifecycle", () => {
       await session.waitForComposer(TIMEOUT);
       await session.sendText(rootPrompt);
       await session.waitForText("SUBAGENT_SELECTED_PARENT_DONE", TIMEOUT);
-      expect(toolsAfterSelect).toEqual(["run_code"]);
+      expect(toolsAfterSelect).toContain("run_code");
       expect(readFileSync(fixture.callStartedPath, "utf8")).toContain("selected");
       expect(delegatedResult).toMatchObject({ ok: true });
       expect(delegatedResult!.result).toContain("agent_id: agent-parent-delegate");

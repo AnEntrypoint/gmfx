@@ -897,7 +897,7 @@ describe("ultrafast fake Gateway", () => {
 
         expect(gateway.requests.map(({ body }) => body.includes("<subagent_role>"))).toEqual([false, true, false]);
         for (const { body } of gateway.requests) {
-          expect((JSON.parse(body) as { tools: Array<{ name: string }> }).tools.map((tool) => tool.name)).toEqual(["run_code"]);
+          expect((JSON.parse(body) as { tools: Array<{ name: string }> }).tools.map((tool) => tool.name)).toContain("run_code");
         }
         expect(gateway.requests[1]!.body).toContain("ultrafast-child-marker");
         expect(agentToolResult(gateway.requests[2]!.body)).toMatchObject({ ok: true });

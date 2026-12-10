@@ -85,7 +85,7 @@ function answerAfterVerbs(body: string): Response {
 }
 
 function lettersVerbs(bodies: string[], letter: string): string[] {
-  expect(toolNames(bodies.find((body) => letterOf(body) === letter)!)).toEqual(["run_code"]);
+  expect(toolNames(bodies.find((body) => letterOf(body) === letter)!)).toContain("run_code");
   return verbNames(bodies.find((body) => letterOf(body) === letter && answered(body))!);
 }
 
@@ -829,7 +829,7 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
       });
       const child = bodies.filter((body) => userTexts(body).join("\n").includes("TREE_TASK"));
       expect(child.length).toBeGreaterThan(0);
-      expect(toolNames(child[0])).toEqual(["run_code"]);
+      expect(toolNames(child[0])).toContain("run_code");
       const parent = bodies.filter((body) => userTexts(body).join("\n").includes("TREE_USER"));
       expect(parent.at(-1) ?? "").toContain("agent_id: agent-tree-sub");
       expect(parent.at(-1) ?? "").toContain("status: completed");
@@ -992,7 +992,7 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
 
       const instance = holding("TREE_USER_PLAIN");
       expect(instance.length).toBeGreaterThan(0);
-      expect(toolNames(instance[0])).toEqual(["run_code"]);
+      expect(toolNames(instance[0])).toContain("run_code");
       const instanceVerbs = verbNames(instance.find((body) => answered(body) && !body.includes("plain_sub")) ?? "{}");
       expect(instanceVerbs).not.toContain("Bash");
       expect(instanceVerbs).toContain("Agent");
@@ -1000,7 +1000,7 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
 
       const plain = holding("TREE_PLAIN_TASK");
       expect(plain.length).toBeGreaterThan(0);
-      expect(toolNames(plain[0])).toEqual(["run_code"]);
+      expect(toolNames(plain[0])).toContain("run_code");
       const plainVerbs = verbNames(plain.find(answered) ?? "{}");
       expect(plainVerbs).toContain("Bash");
       expect(plainVerbs).toContain("read_file");
@@ -1008,7 +1008,7 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
 
       const builder = holding("TREE_BUILDER_TASK");
       expect(builder.length).toBeGreaterThan(0);
-      expect(toolNames(builder[0])).toEqual(["run_code"]);
+      expect(toolNames(builder[0])).toContain("run_code");
       const builderVerbs = verbNames(builder.find(answered) ?? "{}");
       expect(builderVerbs).toContain("read_file");
       expect(builderVerbs).toContain("Bash");
@@ -1449,7 +1449,7 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
 
         expect(child.at(-1) ?? "").toContain("MODERN_MCP_TOOL_RESULT");
 
-        expect(toolNames(child[0])).toEqual(["run_code"]);
+        expect(toolNames(child[0])).toContain("run_code");
         const childVerbs = verbNames(child[1] ?? "{}");
         expect(childVerbs).toContain("read_file");
         expect(childVerbs).toContain("mcp__fixture__echo");

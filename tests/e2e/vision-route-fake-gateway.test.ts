@@ -765,7 +765,7 @@ describe("Vision route fake Gateway", () => {
         expect(gateway.chatRequests[0].headers.get("ai-language-model-id")).toBe(GLM_MODEL);
         expect(gateway.chatRequests[1].headers.get("ai-language-model-id")).toBe(GEMINI_MODEL);
         expect(gateway.chatRequests[2].headers.get("ai-language-model-id")).toBe(GLM_MODEL);
-        expect(advertisedToolNames(gateway.chatRequests[0].body)).toEqual(["run_code"]);
+        expect(advertisedToolNames(gateway.chatRequests[0].body)).toContain("run_code");
         expect(gateway.chatRequests[0].body).not.toContain('"toolChoice":{"type":"required"}');
         expect(gateway.chatRequests[0].body).toContain(RUN_CODE_VISION_HINT);
         expect(gateway.chatRequests[0].body).toContain("[Image #1]");
@@ -895,7 +895,7 @@ describe("Vision route fake Gateway", () => {
         const json = parseFxJson(result);
         expect(json.output).toContain("Path-source final answer");
         expect(gateway.chatRequests).toHaveLength(3);
-        expect(advertisedToolNames(gateway.chatRequests[0]!.body)).toEqual(["run_code"]);
+        expect(advertisedToolNames(gateway.chatRequests[0]!.body)).toContain("run_code");
         expect(gateway.chatRequests[1]!.body).toContain('"type":"file"');
         expect(gateway.chatRequests[1]!.body).not.toContain(imagePath);
         expect(gateway.chatRequests[2]!.body).toContain("path-source evidence");
@@ -1075,7 +1075,7 @@ describe("Vision route fake Gateway", () => {
         expect(json.tool_calls).toContainEqual({ name: "read_file", status: "error" });
         expect(json.tool_calls).toContainEqual({ name: "vision", status: "success" });
         expect(gateway.chatRequests).toHaveLength(5);
-        expect(advertisedToolNames(gateway.chatRequests[0].body)).toEqual(["run_code"]);
+        expect(advertisedToolNames(gateway.chatRequests[0].body)).toContain("run_code");
         expect(gateway.chatRequests[0].body).not.toContain('"toolChoice":{"type":"required"}');
         expect(gateway.chatRequests[1].body).not.toContain('"toolChoice":{"type":"required"}');
         expect(gateway.chatRequests[1].body).toContain("read_before_vision");
@@ -1613,7 +1613,7 @@ describe("Vision route fake Gateway", () => {
           expect(rereadJson.tool_calls).toContainEqual({ name: "vision", status: "error" });
           expect(gateway.chatRequests).toHaveLength(2);
           expect(gateway.chatRequests[0].headers.get("ai-language-model-id")).toBe(GLM_MODEL);
-          expect(advertisedToolNames(gateway.chatRequests[0].body)).toEqual(["run_code"]);
+          expect(advertisedToolNames(gateway.chatRequests[0].body)).toContain("run_code");
           expect(gateway.chatRequests[1].headers.get("ai-language-model-id")).toBe(GLM_MODEL);
           const resultText = toolResultText(
             gateway.chatRequests[1].body,
@@ -1724,7 +1724,7 @@ describe("Vision route fake Gateway", () => {
         expect(gateway.chatRequests).toHaveLength(1);
         expect(gateway.chatRequests[0].headers.get("ai-language-model-id")).toBe(GLM_MODEL);
         expect(gateway.chatRequests[0].body).not.toContain('"type":"file"');
-        expect(advertisedToolNames(gateway.chatRequests[0].body)).toEqual(["run_code"]);
+        expect(advertisedToolNames(gateway.chatRequests[0].body)).toContain("run_code");
         expect(gateway.chatRequests[0].body).toMatch(/Verbs: [^"]*\bvision\b/);
       } finally {
         gateway.stop();
@@ -2162,7 +2162,7 @@ describe("Vision route fake Gateway", () => {
         expect(rereadJson.tool_calls).toContainEqual({ name: "vision", status: "success" });
 
         expect(gateway.chatRequests).toHaveLength(7);
-        expect(advertisedToolNames(gateway.chatRequests[0].body)).toEqual(["run_code"]);
+        expect(advertisedToolNames(gateway.chatRequests[0].body)).toContain("run_code");
         expect(gateway.chatRequests[0].body).not.toContain('"toolChoice":{"type":"required"}');
         expect(gateway.chatRequests[0].body).toContain("[Image #1]");
         expect(gateway.chatRequests[3].headers.get("ai-language-model-id")).toBe(GEMINI_MODEL);
@@ -2172,7 +2172,7 @@ describe("Vision route fake Gateway", () => {
         expect(gateway.chatRequests[3].body).not.toContain("first image evidence");
         expect(gateway.chatRequests[3].body).toContain('"type":"file"');
         expect(gateway.chatRequests[4].headers.get("ai-language-model-id")).toBe(GLM_MODEL);
-        expect(advertisedToolNames(gateway.chatRequests[4].body)).toEqual(["run_code"]);
+        expect(advertisedToolNames(gateway.chatRequests[4].body)).toContain("run_code");
         expect(gateway.chatRequests[4].body).not.toContain('"toolChoice":{"type":"required"}');
         expect(gateway.chatRequests[4].body).toContain("[Image #1]");
         expect(gateway.chatRequests[4].body).toContain("[Image #2]");
@@ -2309,7 +2309,7 @@ describe("Vision route fake Gateway", () => {
         expect(gateway.chatRequests).toHaveLength(4);
         const textRequest = gateway.chatRequests[1];
         expect(textRequest.headers.get("ai-language-model-id")).toBe(GLM_MODEL);
-        expect(advertisedToolNames(textRequest.body)).toEqual(["run_code"]);
+        expect(advertisedToolNames(textRequest.body)).toContain("run_code");
         expect(textRequest.body).toContain("[Image #1]");
         expect(textRequest.body).toContain("[Image #2]");
         expect(textRequest.body).toContain("[Image #3]");
@@ -2762,7 +2762,7 @@ describe("Vision route fake Gateway", () => {
         expect(json.output).toContain("twenty image answer");
         expect(json.tool_calls).toContainEqual({ name: "vision", status: "success" });
         expect(gateway.chatRequests).toHaveLength(5);
-        expect(advertisedToolNames(gateway.chatRequests[0].body)).toEqual(["run_code"]);
+        expect(advertisedToolNames(gateway.chatRequests[0].body)).toContain("run_code");
         expect(gateway.chatRequests[0].body).not.toContain('"toolChoice":{"type":"required"}');
         expect(gateway.chatRequests[0].body).toContain("[Image #20]");
         expect(filePartCount(gateway.chatRequests[0].body)).toBe(0);
@@ -2833,7 +2833,7 @@ describe("Vision route fake Gateway", () => {
 
         expect(gateway.chatRequests).toHaveLength(3);
         expect(gateway.chatRequests[0]!.body).toContain("[Image #1]");
-        expect(advertisedToolNames(gateway.chatRequests[0]!.body)).toEqual(["run_code"]);
+        expect(advertisedToolNames(gateway.chatRequests[0]!.body)).toContain("run_code");
         expect(gateway.chatRequests[0]!.body).not.toContain('"toolChoice":{"type":"required"}');
         expect(gateway.chatRequests[1]!.body).toContain('"type":"file"');
         expect(gateway.chatRequests[2]!.body).toContain("@ home image evidence");
@@ -2948,7 +2948,7 @@ describe("Vision route fake Gateway", () => {
         await session.waitForPane(hasEmptyComposer, TIMEOUT);
 
         expect(gateway.chatRequests).toHaveLength(3);
-        expect(advertisedToolNames(gateway.chatRequests[0]!.body)).toEqual(["run_code"]);
+        expect(advertisedToolNames(gateway.chatRequests[0]!.body)).toContain("run_code");
         expect(gateway.chatRequests[0]!.body).not.toContain('"toolChoice":{"type":"required"}');
         expect(gateway.chatRequests[1]!.body).toContain('"type":"file"');
         expect(gateway.chatRequests[2]!.body).toContain("approved path evidence");

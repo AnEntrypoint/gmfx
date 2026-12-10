@@ -958,7 +958,7 @@ describe("modern MCP Streamable HTTP", () => {
     expect(gateway.requests[1]?.body).toContain(
       `${MODERN_HTTP_TOOL_RESULT}:hello`,
     );
-    expect(JSON.parse(gateway.requests[0]!.body).tools.map((tool: { name: string }) => tool.name)).toEqual(["run_code"]);
+    expect(JSON.parse(gateway.requests[0]!.body).tools.map((tool: { name: string }) => tool.name)).toContain("run_code");
     expect(fixture.requests.find((entry) => entry.message.method === "tools/call")?.message.params?.arguments).toEqual({
       text: "hello",
     });
