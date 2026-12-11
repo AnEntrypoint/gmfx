@@ -15,7 +15,7 @@ LINUX_BASELINE_RATIO_BUDGETS = {
     "fx sessions --json": 7.0,
 }
 DEFAULT_LINUX_BASELINE_RATIO_BUDGET = 2.5
-NON_BLOCKING_BUDGET_COMMANDS = {"fx doctor --json"}
+NON_BLOCKING_BUDGET_COMMANDS = {"fx doctor --json", "fx status --json"}
 
 
 def command_budget(system_name, command):

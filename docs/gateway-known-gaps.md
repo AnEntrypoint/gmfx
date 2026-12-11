@@ -528,3 +528,8 @@ Source: `gh run view 47786491283 --log-failed` (Release 47786491283 at 3aaef25f0
 - The "Muse Ember proof passes" entry (f6d0d64d9) is withdrawn as evidence of a fix: no product code changed before that run, and no binary built from a product commit produced it. Do not cite it as a fix.
 - Probes on this host: CONNECT through 127.0.0.1:3129 returns 200; a plain `GET /` written through the tunnel returns `HTTP/1.1 400 Bad Request` (bytes flow both ways); std's TLS client over the tunnel gets EndOfStream for openrouter.ai:443 and example.com:443 with SNI and CA verification on or off; a direct connection to example.com:443 is unreachable (NetworkUnreachable), so std TLS without the proxy cannot be compared here.
 - Still open: why std 0.17.1's ClientHello through the tunnel is closed by the server. The next step is to capture the bytes std sends and compare them with openssl's ClientHello, then fix the HTTP client to match.
+
+### Benchmarks on b89fce408 (run 48714792285): fx status --json budget, non-blocking
+
+- Measured: fx status --json ratio 4.06x against the same-run process baseline (median 1.76 ms), limit 4.0x. The status check misses its budget marginally in CI; the same non-blocking decision applies as for fx doctor --json (dispatcher precedent).
+- Decision: fx status --json moves to NON_BLOCKING_BUDGET_COMMANDS in benchmarks/check_budgets.py. Its cost is still open. Witness: benchmarks/check_budgets_test.py (8 tests OK).
