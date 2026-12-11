@@ -1203,7 +1203,7 @@ describe("gateway stream lifecycle", () => {
       expect(findUnavailableCapabilityReferences(oracleRequest).map((finding) => finding.capability))
         .toEqual(["AskUserQuestion"]);
       expect(customProviderGuidanceState(oracleRequest)).toEqual({
-        providerToolIndices: [],
+        providerToolIndices: [0],
         guidanceMessageIndices: [1],
       });
       expect(request.prompt[0]?.role).toBe("system");
