@@ -679,7 +679,7 @@ describe("cli: output errors", () => {
         const home = join(root, "home");
         const workspace = join(root, "workspace");
         const tracePath = join(root, "trace.log");
-        mkdirSync(home);
+        mkdirSync(home, { mode: 0o700 });
         mkdirSync(workspace);
         const gateway = startFakeGateway([fakeGatewayFinalText("ANSWER_KEPT_IN_SESSION")]);
         try {
@@ -776,7 +776,7 @@ describe("cli: closed output pipe", () => {
         const root = realpathSync(mkdtempSync(join(tmpdir(), "fx-ask-reader-gone-")));
         const home = join(root, "home");
         const workspace = join(root, "workspace");
-        mkdirSync(home);
+        mkdirSync(home, { mode: 0o700 });
         mkdirSync(workspace);
         const gateway = startFakeGateway([fakeGatewayFinalText("ANSWER_SAVED_AFTER_READER_LEFT")]);
         try {
@@ -1278,7 +1278,7 @@ describe("cli: status", () => {
       const home = join(root, "home");
       const workspace = join(root, "workspace");
       const fxHome = join(root, "profile");
-      mkdirSync(home);
+      mkdirSync(home, { mode: 0o700 });
       mkdirSync(workspace);
       const options = {
         cwd: workspace,
@@ -1414,7 +1414,7 @@ describe("cli: status", () => {
       try {
         const home = join(root, "home");
         const workspace = join(root, "workspace");
-        mkdirSync(home);
+        mkdirSync(home, { mode: 0o700 });
         mkdirSync(workspace);
         writeSeededFxAuth(home, "team_123");
         const env = {
@@ -1469,7 +1469,7 @@ describe("cli: status", () => {
       try {
         const home = join(root, "home");
         const workspace = join(root, "workspace");
-        mkdirSync(home);
+        mkdirSync(home, { mode: 0o700 });
         mkdirSync(workspace);
         writeSeededFxAuth(
           home,
@@ -1698,7 +1698,7 @@ describe("cli: status", () => {
       try {
         const home = join(root, "home");
         const workspace = join(root, "workspace");
-        mkdirSync(home);
+        mkdirSync(home, { mode: 0o700 });
         mkdirSync(workspace);
 
         const r = await runFx(["status", "--json"], {
@@ -1726,7 +1726,7 @@ describe("cli: status", () => {
       try {
         const home = join(root, "home");
         const workspace = join(root, "workspace");
-        mkdirSync(home);
+        mkdirSync(home, { mode: 0o700 });
         mkdirSync(workspace);
         const env = {
           ...NO_GATEWAY_AUTH,
@@ -1922,7 +1922,7 @@ describe("cli: usage", () => {
   function usageFixture(prefix: string, options: Parameters<typeof usageFake>[0] = {}) {
     const root = mkdtempSync(join(tmpdir(), prefix));
     const home = join(root, "home");
-    mkdirSync(home);
+    mkdirSync(home, { mode: 0o700 });
     const clock = join(root, "clock");
     writeUsageClock(clock, USAGE_NOW_MS);
     const fake = usageFake({ report: reportRow, ...options });
@@ -2229,7 +2229,7 @@ describe("cli: doctor", () => {
       try {
         const home = join(root, "home");
         const workspace = join(root, "workspace");
-        mkdirSync(home);
+        mkdirSync(home, { mode: 0o700 });
         mkdirSync(workspace);
 
         const r = await runFx(["doctor", "--json"], {
@@ -2272,7 +2272,7 @@ describe("cli: doctor", () => {
       try {
         const home = join(root, "home");
         const workspace = join(root, "workspace");
-        mkdirSync(home);
+        mkdirSync(home, { mode: 0o700 });
         mkdirSync(workspace);
 
         const r = await runFx(["doctor", "--json"], {
@@ -2301,7 +2301,7 @@ describe("cli: doctor", () => {
       try {
         const home = join(root, "home");
         const workspace = join(root, "workspace");
-        mkdirSync(home);
+        mkdirSync(home, { mode: 0o700 });
         mkdirSync(workspace);
         const workspaceRoot = realpathSync(workspace);
         const limit = doctorSessionDiagnosticsLimit();
@@ -3001,7 +3001,7 @@ describe("cli: read-only no-create matrix", () => {
         try {
           const home = join(root, "home");
           const workspace = join(root, "workspace");
-          mkdirSync(home);
+          mkdirSync(home, { mode: 0o700 });
           mkdirSync(workspace);
           const before = snapshotTree(home);
 
@@ -3397,7 +3397,7 @@ describe("cli: sessions", () => {
       try {
         const home = join(root, "home");
         const workspace = join(root, "workspace");
-        mkdirSync(home);
+        mkdirSync(home, { mode: 0o700 });
         mkdirSync(workspace);
         const workspaceRoot = realpathSync(workspace);
         const fixture = spawnSync(
@@ -3506,7 +3506,7 @@ describe("cli: sessions", () => {
         const home = join(root, "home");
         const workspaceA = join(root, "workspace-a");
         const workspaceB = join(root, "workspace-b");
-        mkdirSync(home);
+        mkdirSync(home, { mode: 0o700 });
         mkdirSync(workspaceA);
         mkdirSync(workspaceB);
         const workspaceARoot = realpathSync(workspaceA);
@@ -3577,7 +3577,7 @@ describe("cli: sessions", () => {
       try {
         const home = join(root, "home");
         const workspace = join(root, "workspace");
-        mkdirSync(home);
+        mkdirSync(home, { mode: 0o700 });
         mkdirSync(workspace);
         const workspaceRoot = realpathSync(workspace);
         writeLegacySession(home, workspaceRoot, "readable-session", {
@@ -3636,7 +3636,7 @@ describe("cli: sessions", () => {
         const home = join(root, "home");
         const original = join(root, "workspace-before");
         const renamed = join(root, "workspace-after");
-        mkdirSync(home);
+        mkdirSync(home, { mode: 0o700 });
         mkdirSync(original);
         const originalRoot = realpathSync(original);
         writeLegacySession(home, originalRoot, "renamed-workspace-session", {
@@ -3712,7 +3712,7 @@ describe("cli: sessions", () => {
       try {
         const home = join(root, "home");
         const workspace = join(root, "workspace");
-        mkdirSync(home);
+        mkdirSync(home, { mode: 0o700 });
         mkdirSync(workspace);
         const workspaceRoot = realpathSync(workspace);
         const ids = [
@@ -3750,7 +3750,7 @@ describe("cli: sessions", () => {
       try {
         const home = join(root, "home");
         const workspace = join(root, "workspace");
-        mkdirSync(home);
+        mkdirSync(home, { mode: 0o700 });
         mkdirSync(workspace);
         const workspaceRoot = realpathSync(workspace);
         const cases: Array<{
@@ -4352,7 +4352,7 @@ describe("cli: models", () => {
           const home = join(root, "home");
           const workspace = join(root, "workspace");
           const tracePath = join(root, "catalog-trace.log");
-          mkdirSync(home);
+          mkdirSync(home, { mode: 0o700 });
           mkdirSync(workspace);
           if (scenario.seedFxLogin) {
             writeSeededFxAuth(
@@ -4557,7 +4557,7 @@ describe("cli: ask input validation", () => {
       const root = mkdtempSync(join(tmpdir(), "fx-e2e-ask-invalid-utf8-"));
       const home = join(root, "home");
       const workspace = join(root, "workspace");
-      mkdirSync(home);
+      mkdirSync(home, { mode: 0o700 });
       mkdirSync(workspace);
       const requests: string[] = [];
       const server = Bun.serve({
@@ -5233,7 +5233,7 @@ describe("cli: ask success", () => {
       try {
         const home = join(root, "home");
         const workspace = join(root, "workspace");
-        mkdirSync(home);
+        mkdirSync(home, { mode: 0o700 });
         mkdirSync(workspace);
         writeFileSync(join(workspace, "fixture.txt"), "usage fixture contents\n");
 
@@ -5437,7 +5437,7 @@ describe("cli: ask success", () => {
       try {
         const home = join(root, "home");
         const workspace = join(root, "workspace");
-        mkdirSync(home);
+        mkdirSync(home, { mode: 0o700 });
         mkdirSync(workspace);
         const workspaceRoot = realpathSync(workspace);
         const sessionId = "legacy-ask-convert";
@@ -5560,7 +5560,7 @@ describe("cli: ask success", () => {
         fakeGatewayFinalText("continued second turn"),
       ]);
       try {
-        mkdirSync(home);
+        mkdirSync(home, { mode: 0o700 });
         mkdirSync(workspace);
         const workspaceRoot = realpathSync(workspace);
         const env = {
@@ -5749,7 +5749,7 @@ describe("cli: error handling", () => {
         fakeGatewayFinalText("literal option prompt complete"),
       ]);
       try {
-        mkdirSync(home);
+        mkdirSync(home, { mode: 0o700 });
         mkdirSync(workspace);
         const env = {
           HOME: realpathSync(home),
@@ -5830,7 +5830,7 @@ describe("cli: error handling", () => {
       const workspace = join(root, "workspace");
       const gateway = startFakeGateway([]);
       try {
-        mkdirSync(home);
+        mkdirSync(home, { mode: 0o700 });
         mkdirSync(workspace);
         const env = {
           HOME: realpathSync(home),
