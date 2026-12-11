@@ -33,6 +33,11 @@ runs:
 
 
 
+    - name: Point Zig caches at the workspace
+      shell: bash
+      run: |
+        printf 'ZIG_GLOBAL_CACHE_DIR=%s\nZIG_LOCAL_CACHE_DIR=%s\n' "$GITHUB_WORKSPACE/.zig-cache" "$GITHUB_WORKSPACE/.zig-cache" >> "$GITHUB_ENV"
+
     - name: Compute Zig cache key
       id: key
       shell: bash

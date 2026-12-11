@@ -138,8 +138,8 @@ jobs:
           python3 -c 'import pathlib, sys; n = pathlib.Path(sys.argv[1]).stat().st_size; print(f"linux PGSO executable: {n:,} bytes ({n / 1048576:.6f} MiB)")' "$RUNNER_TEMP/fx-pgso/candidate/fx" >> "$GITHUB_STEP_SUMMARY"
           package_dir="$RUNNER_TEMP/fx-release-package"
           mkdir -p "$package_dir"
-          cp "$RUNNER_TEMP/fx-pgso/candidate/fx" LICENSE THIRD_PARTY_NOTICES.md "$package_dir/"
-          tar -czf "$RUNNER_TEMP/$ARCHIVE" -C "$package_dir" fx LICENSE THIRD_PARTY_NOTICES.md
+          cp "$RUNNER_TEMP/fx-pgso/candidate/fx" LICENSE THIRD_PARTY_NOTICES.md "$package_dir/" && mv "$package_dir/fx" "$package_dir/gm"
+          tar -czf "$RUNNER_TEMP/$ARCHIVE" -C "$package_dir" gm LICENSE THIRD_PARTY_NOTICES.md
           cd "$RUNNER_TEMP"
           sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
 
@@ -189,7 +189,7 @@ jobs:
           package_dir="$RUNNER_TEMP/fx-package-macos-x86_64"
           mkdir -p "$package_dir"
           cp zig-out/bin/gm LICENSE THIRD_PARTY_NOTICES.md "$package_dir/"
-          tar -czf fx-macos-x86_64.tar.gz -C "$package_dir" fx LICENSE THIRD_PARTY_NOTICES.md
+          tar -czf fx-macos-x86_64.tar.gz -C "$package_dir" gm LICENSE THIRD_PARTY_NOTICES.md
           shasum -a 256 fx-macos-x86_64.tar.gz > fx-macos-x86_64.tar.gz.sha256
 
       - name: Upload artifact
@@ -261,8 +261,8 @@ jobs:
           archive="$RUNNER_TEMP/fx-macos-aarch64.tar.gz"
           package_dir="$RUNNER_TEMP/fx-release-package"
           mkdir -p "$package_dir"
-          cp "$RUNNER_TEMP/fx-pgso-aggregate/candidate/fx" LICENSE THIRD_PARTY_NOTICES.md "$package_dir/"
-          tar -czf "$archive" -C "$package_dir" fx LICENSE THIRD_PARTY_NOTICES.md
+          cp "$RUNNER_TEMP/fx-pgso-aggregate/candidate/fx" LICENSE THIRD_PARTY_NOTICES.md "$package_dir/" && mv "$package_dir/fx" "$package_dir/gm"
+          tar -czf "$archive" -C "$package_dir" gm LICENSE THIRD_PARTY_NOTICES.md
           cd "$RUNNER_TEMP"
           shasum -a 256 fx-macos-aarch64.tar.gz > fx-macos-aarch64.tar.gz.sha256
 
