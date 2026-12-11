@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { disownTempDir, ownTempDir } from "../e2e/test-leftovers";
 
-export const FX_BIN = process.env.FX_E2E_BIN ?? resolve(import.meta.dirname, "../../zig-out/bin/fx");
+export const FX_BIN = process.env.FX_E2E_BIN ?? resolve(import.meta.dirname, "../../zig-out/bin/gm");
 export const REPO_ROOT = resolve(import.meta.dirname, "../..");
 
 export function providerVersionTestEnv(env: Record<string, string | undefined>): Record<string, string | undefined> {
@@ -486,7 +486,7 @@ function captureFxProcessState(): string {
     return execFileSync("ps", ["-axo", "pid,ppid,stat,etime,command"], {
       encoding: "utf8",
     }).split("\n").filter((line) =>
-      line.includes("/zig-out/bin/fx") ||
+      line.includes("/zig-out/bin/gm") ||
       line.includes("mcp-modern-") ||
       line.includes("mcp-legacy-") ||
       line.includes("bun test")

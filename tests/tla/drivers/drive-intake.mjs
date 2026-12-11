@@ -43,7 +43,7 @@ if (!["fx", "scripted"].includes(harnessKind)) throw new Error("--harness is fx 
 const verbose = args.includes("--verbose");
 const here = fileURLToPath(new URL(".", import.meta.url));
 const addon = resolve(here, "../../../zig-out/lib/libfx.node");
-const wasm = harnessKind === "fx" && backend === "wasm" ? await readFile(resolve(here, "../../../zig-out/bin/fx-core.wasm")) : undefined;
+const wasm = harnessKind === "fx" && backend === "wasm" ? await readFile(resolve(here, "../../../zig-out/bin/gm-core.wasm")) : undefined;
 const { appWorldAt, closeAppWorlds } = durabilityKind === "world" ? await import("../../../sdk/tests/app-world.mjs") : {};
 
 

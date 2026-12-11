@@ -97,13 +97,13 @@ jobs:
         run: zig build -Doptimize=ReleaseSafe -Dcpu=baseline
 
       - name: Smoke test fresh binary
-        run: scripts/smoke-binary.sh zig-out/bin/fx
+        run: scripts/smoke-binary.sh zig-out/bin/gm
 
       - name: Share the binary with E2E jobs
         uses: actions/upload-artifact@v4
         with:
           name: fx-linux-x86_64
-          path: zig-out/bin/fx
+          path: zig-out/bin/gm
           if-no-files-found: error
           retention-days: 1
 
@@ -165,13 +165,13 @@ jobs:
       - name: Shrink core WASM surface with wasm-opt
         run: |
           npm ci --prefix sdk/tools
-          node sdk/scripts/optimize-wasm.mjs zig-out/bin/fx-core.wasm
+          node sdk/scripts/optimize-wasm.mjs zig-out/bin/gm-core.wasm
 
       - name: Share core WASM surface with SDK jobs
         uses: actions/upload-artifact@v4
         with:
           name: sdk-wasm
-          path: zig-out/bin/fx-core.wasm
+          path: zig-out/bin/gm-core.wasm
           if-no-files-found: error
           retention-days: 1
 
@@ -422,7 +422,7 @@ jobs:
           name: fx-linux-x86_64
           path: zig-out/bin
       - name: Restore executable mode
-        run: chmod +x zig-out/bin/fx
+        run: chmod +x zig-out/bin/gm
 
       - name: Setup Zig
         uses: ./.github/actions/setup-zig
@@ -495,7 +495,7 @@ jobs:
           path: zig-out/bin
 
       - name: Restore executable mode
-        run: chmod +x zig-out/bin/fx
+        run: chmod +x zig-out/bin/gm
 
 
       - name: Setup Zig
@@ -583,7 +583,7 @@ jobs:
           path: zig-out/bin
 
       - name: Restore executable mode
-        run: chmod +x zig-out/bin/fx
+        run: chmod +x zig-out/bin/gm
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2

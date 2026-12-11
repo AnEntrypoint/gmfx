@@ -64,7 +64,7 @@ const files = [
   ["sdk/mcp.js", "mcp.js"],
   ["sdk/skills.js", "skills.js"],
   ["sdk/skills-node.js", "skills-node.js"],
-  ["zig-out/bin/fx-core.wasm", "fx-core.wasm"],
+  ["zig-out/bin/gm-core.wasm", "fx-core.wasm"],
 ];
 
 for (const { path } of nativeAddons) {

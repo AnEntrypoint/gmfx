@@ -20,7 +20,7 @@ const scriptDir = fileURLToPath(new URL(".", import.meta.url));
 const backendOptions = {
   backend,
   nativeAddon: resolve(scriptDir, "../../zig-out/lib/libfx.node"),
-  ...(backend === "wasm" ? { wasm: await readFile(resolve(scriptDir, "../../zig-out/bin/fx-core.wasm")) } : {}),
+  ...(backend === "wasm" ? { wasm: await readFile(resolve(scriptDir, "../../zig-out/bin/gm-core.wasm")) } : {}),
 };
 
 const clientId = "b1a00492-073a-47ea-816f-4c329264a828";

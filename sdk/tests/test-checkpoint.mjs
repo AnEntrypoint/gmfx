@@ -10,7 +10,7 @@ const sourceBackend = process.argv[2] || "native";
 const targetBackend = process.argv[3] || "wasm";
 const scriptDir = fileURLToPath(new URL(".", import.meta.url));
 const addon = resolve(scriptDir, "../../zig-out/lib/libfx.node");
-const wasm = await readFile(resolve(scriptDir, "../../zig-out/bin/fx-core.wasm"));
+const wasm = await readFile(resolve(scriptDir, "../../zig-out/bin/gm-core.wasm"));
 const pngData = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP0cAAAAASUVORK5CYII=";
 for (const shape of ["plain", "reasoning-text", "reasoning-only", "provider-terminal", "image"]) {
   let modelRequests = 0;

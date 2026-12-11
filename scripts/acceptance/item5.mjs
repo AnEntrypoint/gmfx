@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../..");
-const fx = path.resolve(root, "zig-out/bin/fx");
+const fx = path.resolve(root, "zig-out/bin/gm");
 const stateDir = "/workspace/fx/work/acceptance";
 const stateFile = path.join(stateDir, "item5-state.json");
 const generationFile = path.join(stateDir, "item5-generation.txt");

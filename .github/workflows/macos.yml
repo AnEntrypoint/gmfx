@@ -104,13 +104,13 @@ jobs:
         run: zig build -Doptimize=ReleaseSafe -Dcpu=baseline
 
       - name: Smoke test fresh binary
-        run: scripts/smoke-binary.sh zig-out/bin/fx
+        run: scripts/smoke-binary.sh zig-out/bin/gm
 
       - name: Share the binary with the E2E shards
         uses: actions/upload-artifact@v4
         with:
           name: fx-macos-arm64
-          path: zig-out/bin/fx
+          path: zig-out/bin/gm
           retention-days: 1
           if-no-files-found: error
 
@@ -144,7 +144,7 @@ jobs:
           path: zig-out/bin
 
       - name: Restore the executable bit
-        run: chmod +x zig-out/bin/fx
+        run: chmod +x zig-out/bin/gm
 
 
       - name: Setup Zig
@@ -221,7 +221,7 @@ jobs:
           path: zig-out/bin
 
       - name: Restore the executable bit
-        run: chmod +x zig-out/bin/fx
+        run: chmod +x zig-out/bin/gm
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2

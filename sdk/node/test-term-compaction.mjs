@@ -8,7 +8,7 @@ import xtermHeadless from "@xterm/headless";
 import { createFxTerminal, supportsJspi, xtermAdapter } from "../node.js";
 
 const script = fileURLToPath(import.meta.url);
-const wasmPath = resolve(process.argv[2] || fileURLToPath(new URL("../../zig-out/bin/fx-term.wasm", import.meta.url)));
+const wasmPath = resolve(process.argv[2] || fileURLToPath(new URL("../../zig-out/bin/gm-term.wasm", import.meta.url)));
 if (!supportsJspi()) {
   console.error("JSPI is required: node --experimental-wasm-jspi sdk/node/test-term-compaction.mjs");
   process.exit(2);

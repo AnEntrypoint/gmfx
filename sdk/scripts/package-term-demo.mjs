@@ -9,7 +9,7 @@ const repoRoot = resolve(scriptDir, "../..");
 const sdkDir = resolve(repoRoot, "sdk");
 const outputDir = resolve(process.argv[2] || resolve(repoRoot, "sdk/dist/term-demo"));
 const htmlPath = resolve(repoRoot, "sdk/term-demo.html");
-const wasmPath = resolve(repoRoot, "zig-out/bin/fx-term.wasm");
+const wasmPath = resolve(repoRoot, "zig-out/bin/gm-term.wasm");
 
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const integrity = (bytes) => `sha256-${createHash("sha256").update(bytes).digest("base64")}`;

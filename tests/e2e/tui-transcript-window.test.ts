@@ -8,7 +8,7 @@ import { onlySessionId, sessionDir } from "./saved-sessions";
 process.env.FX_E2E_DISABLE_DOTENV = "1";
 const { FAKE_GATEWAY_MODEL, TmuxSession, fakeGatewayFinalText, startFakeGateway, tmuxAvailable } = await import("./tmux-helpers");
 
-const binary = resolve(import.meta.dir, "../../zig-out/bin/fx");
+const binary = resolve(import.meta.dir, "../../zig-out/bin/gm");
 const TIMEOUT = 30_000;
 const NAVIGATION = "esc close · pgup/pgdn scroll";
 const marker = (n: number) => `WINDOW_C${String(n).padStart(2, "0")}`;

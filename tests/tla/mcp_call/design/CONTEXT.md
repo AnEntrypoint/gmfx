@@ -68,4 +68,4 @@ The drivers run the real core. The harness (`tests/tla/drivers/mcp_call/harness.
 The bridge runs real sockets, threads, and the real core. Its tests fake only what a tool call lends it:
 
 - **`FakeTool`** (`src/core/mcp_host/mcp_call_bridge.zig`): a capability whose permission check allows or denies, can wait behind a gate as a prompt does, and whose call echoes the tool and arguments. The Zig tests use it for the happy path, a forged token, a denial, a client that leaves while its prompt waits, and the socket's removal.
-- **The E2E tests** (`tests/e2e/mcp-stdio.test.ts`, `fx mcp call`) fake only the model, with the fake gateway, and the MCP server, with `tests/e2e/fixtures/mcp-modern-stdio.mjs`. Everything between them is the built `zig-out/bin/fx`.
+- **The E2E tests** (`tests/e2e/mcp-stdio.test.ts`, `fx mcp call`) fake only the model, with the fake gateway, and the MCP server, with `tests/e2e/fixtures/mcp-modern-stdio.mjs`. Everything between them is the built `zig-out/bin/gm`.

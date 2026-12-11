@@ -81,7 +81,7 @@ jobs:
             -Dtarget=${{ matrix.target }} \
             -Doptimize=ReleaseSafe \
             --cache-dir "$RUNNER_TEMP/fx-head-cache"
-          cp zig-out/bin/fx "$evidence_dir/head-fx"
+          cp zig-out/bin/gm "$evidence_dir/head-fx"
           file "$evidence_dir/head-fx" > "$evidence_dir/head-file.txt"
           cat "$evidence_dir/head-file.txt"
           grep -Eq "$EXPECTED_FILE" "$evidence_dir/head-file.txt"
@@ -144,7 +144,7 @@ jobs:
               --cache-dir "$RUNNER_TEMP/fx-base-cache"
           )
           mkdir -p "$RUNNER_TEMP/fx-binary-size-base-bin"
-          cp "$base_worktree/zig-out/bin/fx" "$RUNNER_TEMP/fx-binary-size-base-bin/fx"
+          cp "$base_worktree/zig-out/bin/gm" "$RUNNER_TEMP/fx-binary-size-base-bin/fx"
 
       - name: Save base binary
         if: github.event_name == 'push' && steps.base-cache.outputs.cache-hit != 'true'

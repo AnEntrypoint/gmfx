@@ -3,7 +3,7 @@ cd /workspace/fx/fx || exit 1
 G=${1:?group: prefix, freddie, patch, inotify, loopback, finish or runcode}
 P=${EDGE_SPIKE_DIR:?EDGE_SPIKE_DIR names the spike directory}; export P
 BUILD=${EDGEJS_BUILD:?EDGEJS_BUILD names the edgejs cmake build directory}
-BASE=${FX_BASE_BIN:-/workspace/fx/fx/zig-out/bin/fx}
+BASE=${FX_BASE_BIN:-/workspace/fx/fx/zig-out/bin/gm}
 ZIG_DIR=${ZIG_DIR:-/workspace/tmp/fx/zig/zig-toolchain/zig-x86_64-linux-0.17.0}
 PATH=/data/cache/node/current/bin:$ZIG_DIR:$PATH; export PATH
 FX=$P/prefix/bin/fx

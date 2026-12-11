@@ -22,7 +22,7 @@ const engineBackend = process.argv[3] || "native";
 const childMode = process.argv[4] === "--child";
 const scriptDir = fileURLToPath(new URL(".", import.meta.url));
 const addon = resolve(scriptDir, "../../zig-out/lib/libfx.node");
-const wasm = engineBackend === "wasm" ? await readFile(resolve(scriptDir, "../../zig-out/bin/fx-core.wasm")) : undefined;
+const wasm = engineBackend === "wasm" ? await readFile(resolve(scriptDir, "../../zig-out/bin/gm-core.wasm")) : undefined;
 const { local } = durabilityKind === "memory" ? {} : await import("../durable/local.mjs");
 
 const { vercelStorage } = durabilityKind === "vercel" ? await import("./vercel-storage.mjs") : {};

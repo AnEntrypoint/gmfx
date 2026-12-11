@@ -52,5 +52,5 @@ Each item is a check that passes. `FINISH.md` lists each one.
 1. `bun run verify` in `tests/tla/mcp_call/` exits 0: model check, core tests, harness, spec to code, code to spec, spec mutations, code mutations, and traceability all pass.
 2. `zig build test` passes with the `fx mcp call` tests included (`src/main.zig` lists them in its test block).
 3. The shell items in `FINISH.md` (B1 to B8) and the client items (C1, C2) each have their named test passing.
-4. A binary stage in `verify` drives the built `zig-out/bin/fx` with a fake MCP server and checks each recorded bridge run against `McpCall.tla` (D1).
+4. A binary stage in `verify` drives the built `zig-out/bin/gm` with a fake MCP server and checks each recorded bridge run against `McpCall.tla` (D1).
 5. CI passes for the exact commit, including `macOS arm64`, and the startup latency budget holds.

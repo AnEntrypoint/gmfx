@@ -26,15 +26,15 @@ Clone the repository, or your fork if you're an outside contributor, and build f
 git clone https://github.com/vercel-labs/fx.git
 cd fx
 zig build
-./zig-out/bin/fx
+./zig-out/bin/gm
 ```
 
-Test your changes with `./zig-out/bin/fx` from your checkout. A bare `fx` runs whichever copy comes first on your `PATH`, which is usually an installed release that doesn't include your change.
+Test your changes with `./zig-out/bin/gm` from your checkout. A bare `fx` runs whichever copy comes first on your `PATH`, which is usually an installed release that doesn't include your change.
 
 fx keeps its settings and sessions in `~/.fx`, and on macOS it stores API keys and OAuth credentials in your Keychain. To try a change against an empty profile without touching your own, give fx a temporary home directory and turn off Keychain storage:
 
 ```bash
-HOME="$(mktemp -d)" FX_DISABLE_KEYCHAIN=1 ./zig-out/bin/fx
+HOME="$(mktemp -d)" FX_DISABLE_KEYCHAIN=1 ./zig-out/bin/gm
 ```
 
 ## Make a change
@@ -67,7 +67,7 @@ The `fx-cli-shape` skill in `.fx/skills/fx-cli-shape/` has the full rules, the n
 
 ## Test your change
 
-Run the tests that cover your change, build fx, and then use `./zig-out/bin/fx` to exercise the change yourself. Tests don't always start the full runtime, attach a terminal, or spawn background threads, so a passing suite can still miss a startup crash or a rendering regression. Confirm that fx didn't abort, that stderr is clean, and that the behavior matches what you'll describe in the pull request.
+Run the tests that cover your change, build fx, and then use `./zig-out/bin/gm` to exercise the change yourself. Tests don't always start the full runtime, attach a terminal, or spawn background threads, so a passing suite can still miss a startup crash or a rendering regression. Confirm that fx didn't abort, that stderr is clean, and that the behavior matches what you'll describe in the pull request.
 
 ```bash
 zig fmt src/
@@ -78,7 +78,7 @@ bun install
 bun test cli.test.ts
 ```
 
-Zig unit tests sit in `test` blocks inside the source file they cover. `zig build test` runs the minimal default set: the `core.shared`, `core.config`, `mcp_server` and `usage` tests. To run one area instead, pass `-Dtest-area=<area>` with core, ui, gateway, tools, mcp, acp or usage. A change runs the default set and the area it touches. The session manager tests, the fuzz replay and the benchmark policy tests are separate steps: `zig build test-session-manager`, `zig build fuzz` and `zig build test-ui-activity-benchmark` or `zig build test-approval-review-benchmark`. CI checks formatting with `zig fmt --check src/`. The end-to-end tests run the binary at `zig-out/bin/fx`, so build before you run them. Run only the end-to-end files that cover your change, because CI runs the whole suite on every push. The `tui-*` files drive fx inside tmux.
+Zig unit tests sit in `test` blocks inside the source file they cover. `zig build test` runs the minimal default set: the `core.shared`, `core.config`, `mcp_server` and `usage` tests. To run one area instead, pass `-Dtest-area=<area>` with core, ui, gateway, tools, mcp, acp or usage. A change runs the default set and the area it touches. The session manager tests, the fuzz replay and the benchmark policy tests are separate steps: `zig build test-session-manager`, `zig build fuzz` and `zig build test-ui-activity-benchmark` or `zig build test-approval-review-benchmark`. CI checks formatting with `zig fmt --check src/`. The end-to-end tests run the binary at `zig-out/bin/gm`, so build before you run them. Run only the end-to-end files that cover your change, because CI runs the whole suite on every push. The `tui-*` files drive fx inside tmux.
 
 ### Add an end-to-end test file
 
@@ -102,8 +102,8 @@ fx prints into your terminal's scrollback instead of taking over the screen, so 
 3. A recorded tape captures a session someone has already seen go wrong. Run fx with `FX_RECORD=/tmp/bug.fxtape`, or with `FX_DEBUG_RECORD=1` to write a private tape under `~/.fx/recordings/`, then replay it without a terminal:
 
    ```bash
-   ./zig-out/bin/fx replay /tmp/bug.fxtape
-   ./zig-out/bin/fx replay /tmp/bug.fxtape --golden /tmp/bug.txt
+   ./zig-out/bin/gm replay /tmp/bug.fxtape
+   ./zig-out/bin/gm replay /tmp/bug.fxtape --golden /tmp/bug.txt
    ```
 
    `--golden` writes the final screen to a file that you can check in as the expected result.
@@ -148,7 +148,7 @@ The `Startup Latency` check fails a pull request when any benchmarked command ta
 The script builds a ReleaseSafe binary and needs hyperfine. On macOS, process and dynamic-loader overhead alone can exceed 2 ms, so compare local numbers between builds instead of against the budget. To measure an interactive launch up to its first frame, `benchmarks/first_frame.py` runs several binaries under the same machine load. In this example, `/tmp/fx-before` is a build of `main`:
 
 ```bash
-python3 benchmarks/first_frame.py --binary /tmp/fx-before --binary ./zig-out/bin/fx
+python3 benchmarks/first_frame.py --binary /tmp/fx-before --binary ./zig-out/bin/gm
 ```
 
 ### Check a TLA+ model
@@ -175,7 +175,7 @@ bun test
 
 ```bash
 cd tests/evals
-FX_CACHE_AB_BASELINE_BIN=/abs/path/to/base/fx FX_CACHE_AB_CANDIDATE_BIN=/abs/path/to/zig-out/bin/fx \
+FX_CACHE_AB_BASELINE_BIN=/abs/path/to/base/fx FX_CACHE_AB_CANDIDATE_BIN=/abs/path/to/zig-out/bin/gm \
   FX_CACHE_AB_MODELS=anthropic/claude-haiku-5.5,openai/gpt-6.1-sol bun test prompt-cache-ab.test.ts
 ```
 
@@ -187,7 +187,7 @@ FX_CACHE_AB_BASELINE_BIN=/abs/path/to/base/fx FX_CACHE_AB_CANDIDATE_BIN=/abs/pat
 2. Push your branch. Maintainers push to `vercel-labs/fx`. Outside contributors push to their fork and open the pull request against `main`.
 3. Open the pull request as a draft once your focused checks pass, so CI starts on it.
 4. Write the title as a plain imperative sentence, such as `Restore feedback report file clipboard`. Leave out bracketed prefixes like `[bug]`, because the type goes in a label.
-5. In the description, say what changes for users or callers, why it changes, and how you verified it, including what you ran with `./zig-out/bin/fx`.
+5. In the description, say what changes for users or callers, why it changes, and how you verified it, including what you ran with `./zig-out/bin/gm`.
 
 ### Choose a label
 
@@ -280,7 +280,7 @@ Only maintainers can start these runs or add the `ci:macos` label. If you're an 
 Mark the pull request ready when all of these hold for its current commit:
 
 1. All five required checks passed. A queued, cancelled, skipped, or failed run doesn't count, and neither does a run on an earlier commit.
-2. You ran `./zig-out/bin/fx` through the changed behavior.
+2. You ran `./zig-out/bin/gm` through the changed behavior.
 3. The diff against `main` contains only the files this change needs.
 4. The documentation that describes the behavior is up to date.
 

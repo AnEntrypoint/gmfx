@@ -157,7 +157,7 @@ try {
   const options = {
     backend,
     nativeAddon: resolve(scriptDir, "../../zig-out/lib/libfx.node"),
-    ...(backend === "wasm" ? { wasm: await readFile(resolve(scriptDir, "../../zig-out/bin/fx-core.wasm")) } : {}),
+    ...(backend === "wasm" ? { wasm: await readFile(resolve(scriptDir, "../../zig-out/bin/gm-core.wasm")) } : {}),
     tools: adapter.tools,
     instructions: adapter.instructions,
     fetch: (input, init) => fetch((init?.method ?? "GET") === "GET" ? `http://127.0.0.1:${gateway.address().port}/models` : input, init),

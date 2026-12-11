@@ -112,7 +112,7 @@ pub fn build(b: *std.Build) void {
     const keep_frame_pointers = b.option(bool, "keep-frame-pointers", "Keep frame pointers so the panic handler can walk the stack") orelse false;
 
     const exe = b.addExecutable(.{
-        .name = "fx",
+        .name = "gm",
         .root_module = b.createModule(.{
             .root_source_file = b.path("src/main.zig"),
             .target = target,

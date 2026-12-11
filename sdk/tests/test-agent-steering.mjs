@@ -17,7 +17,7 @@ if (backend === "wasm" && !supportsJspi()) {
 const scriptDir = fileURLToPath(new URL(".", import.meta.url));
 const addon = resolve(scriptDir, "../../zig-out/lib/libfx.node");
 const wasm = backend === "wasm"
-  ? await readFile(resolve(scriptDir, "../../zig-out/bin/fx-core.wasm"))
+  ? await readFile(resolve(scriptDir, "../../zig-out/bin/gm-core.wasm"))
   : undefined;
 let modelRequests = 0;
 

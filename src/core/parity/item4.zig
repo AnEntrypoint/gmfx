@@ -160,5 +160,5 @@ pub fn json(alloc: std.mem.Allocator, args: []const []const u8) ![]const u8 {
     const tools_json = try std.mem.join(alloc, ",", rendered[0..]);
     const isolation_excluded = !hasIsolationTool(&entries);
     const ok = isolation_excluded and passed_count == entries.len and implemented_count == entries.len;
-    return try std.fmt.allocPrint(alloc, "{{\"item\":4,\"title\":\"Host tool-surface parity\",\"command\":\"./zig-out/bin/fx parity 4 --json\",\"offline\":true,\"ok\":{s},\"status\":\"{s}\",\"isolation_excluded\":{s},\"excluded_count\":2,\"total\":{d},\"implemented\":{d},\"passed\":{d},\"parity_only\":{d},\"tools\":[{s}]}}", .{ boolText(ok), statusText(ok), boolText(isolation_excluded), entries.len, implemented_count, passed_count, parity_only_count, tools_json });
+    return try std.fmt.allocPrint(alloc, "{{\"item\":4,\"title\":\"Host tool-surface parity\",\"command\":\"./zig-out/bin/gm parity 4 --json\",\"offline\":true,\"ok\":{s},\"status\":\"{s}\",\"isolation_excluded\":{s},\"excluded_count\":2,\"total\":{d},\"implemented\":{d},\"passed\":{d},\"parity_only\":{d},\"tools\":[{s}]}}", .{ boolText(ok), statusText(ok), boolText(isolation_excluded), entries.len, implemented_count, passed_count, parity_only_count, tools_json });
 }

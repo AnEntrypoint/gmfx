@@ -256,7 +256,7 @@ Cause: the repeated-invalid-Bash test is the known gap above (its calls are run_
 
 ### Item 17: deferred child_process gaps (stdio 'ignore' on stdout), cause and plan
 
-- Repro witness `native/edgejs/freddie-repro/spawn-stdio-ignore/witness.sh` against `zig-out/bin/fx` prints `I17 {"status":0,"err":"pipe:[...]"}`: fd 1 of the child is a pipe, where Node gives `/dev/null`.
+- Repro witness `native/edgejs/freddie-repro/spawn-stdio-ignore/witness.sh` against `zig-out/bin/gm` prints `I17 {"status":0,"err":"pipe:[...]"}`: fd 1 of the child is a pipe, where Node gives `/dev/null`.
 - Cause: `spawnSync` in `src/core/runcode/cordis/fx_runtime.js` (~2551) ignores its `stdio` option and calls `runCommand`, which sends only file, args, cwd, env, input and timeout to the `run_command` host verb. The verb (`src/core/runcode/host_verbs.zig`, `runCommand` ~2297) calls `std.process.run`, which always spawns stdout and stderr as pipes (Zig 0.17 `lib/std/process.zig:507`). The spawn verb path does honour `ignore` (`stdioModeArg`, host_verbs.zig:1108).
 - Plan (not done): pass `stdout_mode` and `stderr_mode` from `spawnSync` to `run_command`; in the verb, spawn with `std.process.spawn` using `.ignore` for an ignored stream and read only the piped streams; then rebuild and rerun the witness.
 

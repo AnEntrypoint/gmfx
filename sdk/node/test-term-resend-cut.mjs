@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { createFxEngine, supportsJspi } from "../node.js";
 
 const scriptDir = fileURLToPath(new URL(".", import.meta.url));
-const wasmPath = resolve(process.argv[2] || resolve(scriptDir, "../../zig-out/bin/fx-core.wasm"));
+const wasmPath = resolve(process.argv[2] || resolve(scriptDir, "../../zig-out/bin/gm-core.wasm"));
 if (!supportsJspi()) process.exit(2);
 const wasm = await readFile(wasmPath);
 const encoded = new TextEncoder();

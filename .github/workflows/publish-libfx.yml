@@ -213,7 +213,7 @@ jobs:
       - name: Shrink core WebAssembly surface with wasm-opt
         run: |
           npm ci --prefix sdk/tools
-          node sdk/scripts/optimize-wasm.mjs zig-out/bin/fx-core.wasm
+          node sdk/scripts/optimize-wasm.mjs zig-out/bin/gm-core.wasm
 
       - name: Install terminal test dependencies
         run: npm ci --prefix sdk/node
@@ -225,7 +225,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: libfx-wasm
-          path: zig-out/bin/fx-core.wasm
+          path: zig-out/bin/gm-core.wasm
           if-no-files-found: error
 
   package:

@@ -173,22 +173,22 @@ jobs:
 
       - name: Ad-hoc sign
         run: |
-          codesign --force -s - ./zig-out/bin/fx
-          codesign --verify --strict ./zig-out/bin/fx
-          codesign -dv ./zig-out/bin/fx
+          codesign --force -s - ./zig-out/bin/gm
+          codesign --verify --strict ./zig-out/bin/gm
+          codesign -dv ./zig-out/bin/gm
 
       - name: Verify Intel binary
         if: github.event_name == 'workflow_dispatch' && inputs.validate_only
         run: |
-          ./zig-out/bin/fx --version
-          ./zig-out/bin/fx help
+          ./zig-out/bin/gm --version
+          ./zig-out/bin/gm help
 
       - name: Package
         run: |
-          python3 -c 'import pathlib; n = pathlib.Path("zig-out/bin/fx").stat().st_size; print(f"macOS Intel signed executable: {n:,} bytes ({n / 1048576:.6f} MiB)")' >> "$GITHUB_STEP_SUMMARY"
+          python3 -c 'import pathlib; n = pathlib.Path("zig-out/bin/gm").stat().st_size; print(f"macOS Intel signed executable: {n:,} bytes ({n / 1048576:.6f} MiB)")' >> "$GITHUB_STEP_SUMMARY"
           package_dir="$RUNNER_TEMP/fx-package-macos-x86_64"
           mkdir -p "$package_dir"
-          cp zig-out/bin/fx LICENSE THIRD_PARTY_NOTICES.md "$package_dir/"
+          cp zig-out/bin/gm LICENSE THIRD_PARTY_NOTICES.md "$package_dir/"
           tar -czf fx-macos-x86_64.tar.gz -C "$package_dir" fx LICENSE THIRD_PARTY_NOTICES.md
           shasum -a 256 fx-macos-x86_64.tar.gz > fx-macos-x86_64.tar.gz.sha256
 

@@ -86,7 +86,7 @@ process.exit(Number(process.env.FX_TEST_EXIT ?? "0"));\n`, { mode: 0o755 });
 
   test("rejects bare fx and relative binary paths", () => {
     expect(() => requireAbsoluteExecutableBinary("fx", "baseline")).toThrow(/absolute path/);
-    expect(() => requireAbsoluteExecutableBinary("./zig-out/bin/fx", "candidate")).toThrow(/absolute path/);
+    expect(() => requireAbsoluteExecutableBinary("./zig-out/bin/gm", "candidate")).toThrow(/absolute path/);
   });
 
   test("redacts credential-looking values", () => {

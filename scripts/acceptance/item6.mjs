@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const binary = resolve(repo, 'zig-out/bin/fx');
+const binary = resolve(repo, 'zig-out/bin/gm');
 
 function check(condition, message) {
   if (!condition) throw new Error(message);

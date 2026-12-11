@@ -1855,7 +1855,7 @@ cached prompt prefix):
   symlinked session path.
 - **Diagnostics:** every repair in the crash matrix emits exactly one
   diagnostics event.
-- **Real path:** `./zig-out/bin/fx` exercised interactively, through
+- **Real path:** `./zig-out/bin/gm` exercised interactively, through
   `fx ask` and through ACP; the fx E2E session suite and
   `sdk/tests/test-term-session-resume.mjs`.
 - **Regression:** the E2E suite; the startup benchmark unchanged.

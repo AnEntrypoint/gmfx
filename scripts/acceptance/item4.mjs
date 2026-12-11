@@ -47,7 +47,7 @@ function parsePayload(stdout) {
 
 export function validate(payload, sourceText) {
   assert.equal(payload.item, 4);
-  assert.equal(payload.command, './zig-out/bin/fx parity 4 --json');
+  assert.equal(payload.command, './zig-out/bin/gm parity 4 --json');
   assert.equal(payload.offline, true);
   assert.equal(payload.ok, true);
   assert.equal(payload.status, 'implemented');

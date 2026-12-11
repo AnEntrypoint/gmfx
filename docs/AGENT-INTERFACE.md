@@ -22,13 +22,13 @@ How an AI agent works in this repository. `AGENTS.md` at the repository root is 
 
 Run these from the repository root.
 
-- `zig build` builds the binary at `./zig-out/bin/fx`. Use this binary for verification. Do not run a copy from `PATH`, because it does not contain your edits.
+- `zig build` builds the binary at `./zig-out/bin/gm`. Use this binary for verification. Do not run a copy from `PATH`, because it does not contain your edits.
 - `zig build test` runs the minimal unit set. This is the push gate and the command CI runs.
 - `zig build test -Dtest-area=<area>` runs one area, such as `core`, `ui`, `tools` or `session`. Use it for the narrowest check that can fail for your change, and rerun a failing case on its own.
 - `zig fmt src/` formats Zig source. `zig fmt --check src/` is the formatting check CI runs; format before committing.
 - `zig build run` builds and runs fx.
 - The full unit suite runs on a schedule in `.github/workflows/nightly-full.yml` and is not a push gate. Run it by hand only when a change touches a surface that only the full suite covers.
-- Before reporting work as ready, build, run the focused tests, and exercise the changed path end to end with `./zig-out/bin/fx`. A passing test run alone does not show that the binary starts and behaves correctly.
+- Before reporting work as ready, build, run the focused tests, and exercise the changed path end to end with `./zig-out/bin/gm`. A passing test run alone does not show that the binary starts and behaves correctly.
 
 When a process must be stopped, stop it by its own PID. Find it with `pgrep -f <pattern>` or `ps -eo pid,args`, confirm the line is yours, then run `kill <pid>`. Do not use `pkill` or `killall`.
 

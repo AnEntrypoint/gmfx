@@ -54,7 +54,7 @@ for (const call of toolCalls) {
   permission[`mcp_conformance_${call.name}`] = "allow";
 }
 
-const fxBin = resolve(import.meta.dirname, "../../../zig-out/bin/fx");
+const fxBin = resolve(import.meta.dirname, "../../../zig-out/bin/gm");
 const root = mkdtempSync(join(tmpdir(), "fx-mcp-conformance-client-"));
 const home = join(root, "home");
 const workspace = join(root, "workspace");

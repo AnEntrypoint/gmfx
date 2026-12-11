@@ -238,4 +238,4 @@ PY
 }
 
 if [ "${1:-}" = "run" ]; then shift; run_cmd "$@"; exit $?; fi
-OPENROUTER_API_KEY="$(grep ^OPENROUTER_KEY= "$ROOT/../.env" | cut -d= -f2-)" exec "$ROOT/zig-out/bin/fx" "$@" --model meta/muse-ember-1.1:free
+OPENROUTER_API_KEY="$(grep ^OPENROUTER_KEY= "$ROOT/../.env" | cut -d= -f2-)" exec "$ROOT/zig-out/bin/gm" "$@" --model meta/muse-ember-1.1:free

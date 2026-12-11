@@ -42,7 +42,7 @@ if (!["native", "wasm"].includes(backend)) throw new Error("--backend is native 
 const verbose = args.includes("--verbose");
 const here = fileURLToPath(new URL(".", import.meta.url));
 const addon = resolve(here, "../../../zig-out/lib/libfx.node");
-const wasm = backend === "wasm" ? await readFile(resolve(here, "../../../zig-out/bin/fx-core.wasm")) : undefined;
+const wasm = backend === "wasm" ? await readFile(resolve(here, "../../../zig-out/bin/gm-core.wasm")) : undefined;
 const quietMs = 150;
 const stepTimeoutMs = 10_000;
 

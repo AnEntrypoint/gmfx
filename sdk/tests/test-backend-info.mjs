@@ -8,8 +8,8 @@ import { fileURLToPath } from "node:url";
 import { createFxEngine, createFxTerminal, getBackendInfo } from "../node.js";
 
 const scriptDir = fileURLToPath(new URL(".", import.meta.url));
-const coreWasm = resolve(scriptDir, "../../zig-out/bin/fx-core.wasm");
-const termWasm = resolve(scriptDir, "../../zig-out/bin/fx-term.wasm");
+const coreWasm = resolve(scriptDir, "../../zig-out/bin/gm-core.wasm");
+const termWasm = resolve(scriptDir, "../../zig-out/bin/gm-term.wasm");
 const temp = await mkdtemp(join(tmpdir(), "libfx-backend-info-"));
 const missingAddon = join(temp, "missing.node");
 const corruptAddon = join(temp, "corrupt.node");

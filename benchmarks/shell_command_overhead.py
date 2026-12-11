@@ -106,7 +106,7 @@ def summarize(values):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--binary", default="./zig-out/bin/fx")
+    parser.add_argument("--binary", default="./zig-out/bin/gm")
     parser.add_argument("--output", required=True)
     parser.add_argument("--calls", type=int, default=100)
     parser.add_argument("--rc-delay", type=float, default=0.2, help="seconds each startup-file load sleeps")

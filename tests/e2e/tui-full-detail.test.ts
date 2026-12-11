@@ -9,7 +9,7 @@ import { createConfiguredProviderFixture } from "./fixtures/chat-completions";
 process.env.FX_E2E_DISABLE_DOTENV = "1";
 const { FAKE_GATEWAY_MODEL, TmuxSession, fakeGatewaySse, startFakeGateway, tmuxAvailable } = await import("./tmux-helpers");
 
-const binary = resolve(import.meta.dir, "../../zig-out/bin/fx");
+const binary = resolve(import.meta.dir, "../../zig-out/bin/gm");
 const TIMEOUT = 30_000;
 
 const HINT = "esc close · pgup/pgdn scroll";

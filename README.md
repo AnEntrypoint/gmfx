@@ -123,10 +123,10 @@ You need [Zig 0.17.0](https://ziglang.org/download/) to build fx:
 git clone https://github.com/vercel-labs/fx.git
 cd fx
 zig build
-./zig-out/bin/fx
+./zig-out/bin/gm
 ```
 
-Test your changes with the freshly built `./zig-out/bin/fx`, because a bare `fx` may be an older copy on your `PATH`.
+Test your changes with the freshly built `./zig-out/bin/gm`, because a bare `fx` may be an older copy on your `PATH`.
 
 `zig build test` runs the minimal default set of unit tests, which sit next to the code they cover. To run one area instead, pass `-Dtest-area=<area>` with `core`, `ui`, `gateway`, `tools`, `mcp`, `acp` or `usage`. A change runs the default set and the area it touches. The end-to-end tests in [`tests/e2e/`](tests/e2e) drive the built binary through tmux and need [Bun](https://bun.sh).
 

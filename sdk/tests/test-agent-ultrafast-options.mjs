@@ -128,7 +128,7 @@ try {
     workspaceRoot: home,
     ...(backend === "native"
       ? { nativeAddon: resolve(scriptDir, "../../zig-out/lib/libfx.node") }
-      : { wasm: await readFile(resolve(scriptDir, "../../zig-out/bin/fx-core.wasm")) }),
+      : { wasm: await readFile(resolve(scriptDir, "../../zig-out/bin/gm-core.wasm")) }),
   };
   const createAgent = (gateway, overrides, events = []) =>
     createFxEngine({

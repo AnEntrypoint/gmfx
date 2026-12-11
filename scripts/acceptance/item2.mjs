@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '../..');
 const stateDir = path.resolve(repoRoot, '../work/gm-parity');
-const binary = path.join(repoRoot, 'zig-out/bin/fx');
+const binary = path.join(repoRoot, 'zig-out/bin/gm');
 const requestPath = path.join(stateDir, 'request.txt');
 const eventsPath = path.join(stateDir, 'events.log');
 const statePath = path.join(stateDir, 'state.txt');

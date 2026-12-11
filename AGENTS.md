@@ -13,8 +13,8 @@ Directives:
 Working rules:
 
 - Implement the whole scope first, with no build or test between items. Then one verification pass over the whole set, fix what it shows, and run one more pass. Push after the passes are green.
-- Debug the failing path before writing any test. Iterate on a running process: `./zig-out/bin/fx serve`, one request on the path. Focused check: `zig build test -Dtest-area=<area>`. Minimal set before a push: `zig build test`. The full suite runs only in nightly-full.yml.
-- Declare work ready only after the build passes and you have run `./zig-out/bin/fx` on the change end to end. Never run `fx` from PATH.
+- Debug the failing path before writing any test. Iterate on a running process: `./zig-out/bin/gm serve`, one request on the path. Focused check: `zig build test -Dtest-area=<area>`. Minimal set before a push: `zig build test`. The full suite runs only in nightly-full.yml.
+- Declare work ready only after the build passes and you have run `./zig-out/bin/gm` on the change end to end. Never run `fx` from PATH.
 - Never sleep to wait. Block once on the job's PID with a timeout.
 - Stop processes only by their own PID (`pgrep -f`, check the line, `kill <pid>`). Never use pkill, killall or a name match.
 - Commit only by explicit path, author lanmower, no trailers. Push to origin main through the Phase B gate.

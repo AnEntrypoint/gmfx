@@ -12,7 +12,7 @@ if [ "$BUILD_RC" -ne 0 ]; then
   tail -40 "$LOG.build"
   exit "$BUILD_RC"
 fi
-timeout 1200 ./zig-out/bin/fx-test > "$LOG" 2>&1
+timeout 1200 ./zig-out/bin/gm-test > "$LOG" 2>&1
 TEST_RC=$?
 echo "BUILD_EXIT=0"
 echo "TEST_EXIT=$TEST_RC"

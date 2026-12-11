@@ -44,7 +44,7 @@ const agent = await createFxEngine({
   backend,
   nativeAddon: resolve(scriptDir, "../../zig-out/lib/libfx.node"),
   ...(backend === "wasm"
-    ? { wasm: await readFile(resolve(scriptDir, "../../zig-out/bin/fx-core.wasm")) }
+    ? { wasm: await readFile(resolve(scriptDir, "../../zig-out/bin/gm-core.wasm")) }
     : {}),
   fetch: fetchOnceThenSucceed,
   apiKey: "transport-retry-key",
@@ -92,7 +92,7 @@ const cancelledAgent = await createFxEngine({
   backend,
   nativeAddon: resolve(scriptDir, "../../zig-out/lib/libfx.node"),
   ...(backend === "wasm"
-    ? { wasm: await readFile(resolve(scriptDir, "../../zig-out/bin/fx-core.wasm")) }
+    ? { wasm: await readFile(resolve(scriptDir, "../../zig-out/bin/gm-core.wasm")) }
     : {}),
   fetch: async (_url, init) => {
     if (init.method === "GET") return catalogResponse();
@@ -132,7 +132,7 @@ const retryBoundaryAgent = await createFxEngine({
   backend,
   nativeAddon: resolve(scriptDir, "../../zig-out/lib/libfx.node"),
   ...(backend === "wasm"
-    ? { wasm: await readFile(resolve(scriptDir, "../../zig-out/bin/fx-core.wasm")) }
+    ? { wasm: await readFile(resolve(scriptDir, "../../zig-out/bin/gm-core.wasm")) }
     : {}),
   fetch(_url, init) {
     if (init.method === "GET") return catalogResponse();
@@ -193,7 +193,7 @@ const retryAfterAgent = await createFxEngine({
   backend,
   nativeAddon: resolve(scriptDir, "../../zig-out/lib/libfx.node"),
   ...(backend === "wasm"
-    ? { wasm: await readFile(resolve(scriptDir, "../../zig-out/bin/fx-core.wasm")) }
+    ? { wasm: await readFile(resolve(scriptDir, "../../zig-out/bin/gm-core.wasm")) }
     : {}),
   fetch: async (_url, init) => {
     if (init.method === "GET") return catalogResponse();
@@ -226,7 +226,7 @@ const waitCancelAgent = await createFxEngine({
   backend,
   nativeAddon: resolve(scriptDir, "../../zig-out/lib/libfx.node"),
   ...(backend === "wasm"
-    ? { wasm: await readFile(resolve(scriptDir, "../../zig-out/bin/fx-core.wasm")) }
+    ? { wasm: await readFile(resolve(scriptDir, "../../zig-out/bin/gm-core.wasm")) }
     : {}),
   fetch: async (_url, init) => {
     if (init.method === "GET") return catalogResponse();

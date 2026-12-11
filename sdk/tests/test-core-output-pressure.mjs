@@ -10,7 +10,7 @@ import { createFxEngine } from "../node.js";
 const backend = process.argv[2] ?? "native";
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const nativeAddon = process.argv[3] ?? resolve(root, "zig-out/lib/libfx.node");
-const wasm = backend === "wasm" ? await readFile(resolve(root, "zig-out/bin/fx-core.wasm")) : undefined;
+const wasm = backend === "wasm" ? await readFile(resolve(root, "zig-out/bin/gm-core.wasm")) : undefined;
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 const delta = (text) => `data: ${JSON.stringify({ type: "text-delta", delta: text })}\n\n`;
 const finish = 'data: {"type":"finish","finishReason":{"unified":"stop","raw":"stop"}}\n\ndata: [DONE]\n\n';

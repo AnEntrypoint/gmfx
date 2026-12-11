@@ -63,7 +63,7 @@ async function exerciseCancellation(settlement, closeBeforeSettle) {
     agent = await createFxEngine({
       backend,
       nativeAddon: resolve(scriptDir, "../../zig-out/lib/libfx.node"),
-      ...(backend === "wasm" ? { wasm: await readFile(resolve(scriptDir, "../../zig-out/bin/fx-core.wasm")) } : {}),
+      ...(backend === "wasm" ? { wasm: await readFile(resolve(scriptDir, "../../zig-out/bin/gm-core.wasm")) } : {}),
       fetch(input, init) {
         const url = init.method === "GET" ? `http://127.0.0.1:${server.address().port}/models` : input;
         assert.equal(new URL(url).origin, `http://127.0.0.1:${server.address().port}`);

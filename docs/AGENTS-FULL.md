@@ -20,13 +20,13 @@ If you cannot run the binary in your environment, say so explicitly and ask the 
 
 ### Always use the built binary in this repo
 
-When running fx for verification, **always use the freshly-built binary at** **`./zig-out/bin/fx`** from this checkout. Never run `fx` from `PATH`, never rely on the installed copy at `~/.local/bin/fx`, and never assume an installed copy reflects your change.
+When running fx for verification, **always use the freshly-built binary at** **`./zig-out/bin/gm`** from this checkout. Never run `fx` from `PATH`, never rely on the installed copy at `~/.local/bin/fx`, and never assume an installed copy reflects your change.
 
 * The user may have an older `fx` on their PATH (e.g. installed via `fx upgrade` or the install script). Running that one will not exercise your edits.
 
 * When a user reports "still not working" after you believe you fixed something, do not assume they are running the wrong binary. Assume your fix is incomplete and investigate further. If you genuinely suspect a PATH mismatch, ask — do not silently copy binaries onto their `PATH`.
 
-* In any shell invocation — tmux, direct run, scripts — reference fx as `/Users/<you>/path/to/repo/zig-out/bin/fx` (absolute) or `./zig-out/bin/fx` (when cwd is the repo root). Bare `fx` is always wrong for dev verification.
+* In any shell invocation — tmux, direct run, scripts — reference fx as `/Users/<you>/path/to/repo/zig-out/bin/gm` (absolute) or `./zig-out/bin/gm` (when cwd is the repo root). Bare `fx` is always wrong for dev verification.
 
 ## Language and Toolchain
 
@@ -39,13 +39,13 @@ zig build
 zig build test
 zig build test -Dtest-area=core
 zig build install-test
-./zig-out/bin/fx-test
+./zig-out/bin/gm-test
 zig build run
 zig fmt src/
 zig fmt --check src/
 ```
 
-`zig build test` runs the minimal unit set, the `core.shared.`, `core.config.`, `mcp_server.` and `usage.` tests. `zig build test -Dtest-area=<area>` runs one area instead: `minimal` (`core.shared.`, `core.config.`, `mcp_server.`, `usage.`), `core` (`core.`), `ui` (`ui.`), `gateway` (`gateway.`), `tools` (`tools.`, `builtins.`), `mcp` (`mcp`), `acp` (`acp.`), `usage` (`usage.`), `permissions` (`core.permissions.`), `tooling` (`core.tooling.`) or `session` (`core.session.`). `zig build install-test` builds the full unit test binary at `zig-out/bin/fx-test` without running it, and `./zig-out/bin/fx-test` runs every unit test. The full suite is not a push gate: `.github/workflows/nightly-full.yml` runs it on a schedule. `zig build run` builds and runs fx. `zig fmt src/` formats the source, and `zig fmt --check src/` is the formatting check CI runs.
+`zig build test` runs the minimal unit set, the `core.shared.`, `core.config.`, `mcp_server.` and `usage.` tests. `zig build test -Dtest-area=<area>` runs one area instead: `minimal` (`core.shared.`, `core.config.`, `mcp_server.`, `usage.`), `core` (`core.`), `ui` (`ui.`), `gateway` (`gateway.`), `tools` (`tools.`, `builtins.`), `mcp` (`mcp`), `acp` (`acp.`), `usage` (`usage.`), `permissions` (`core.permissions.`), `tooling` (`core.tooling.`) or `session` (`core.session.`). `zig build install-test` builds the full unit test binary at `zig-out/bin/gm-test` without running it, and `./zig-out/bin/gm-test` runs every unit test. The full suite is not a push gate: `.github/workflows/nightly-full.yml` runs it on a schedule. `zig build run` builds and runs fx. `zig fmt src/` formats the source, and `zig fmt --check src/` is the formatting check CI runs.
 
 The test suites under `tests/` use Bun but are separate from the Zig codebase. `tests/tla/` holds the TLA+ models.
 
@@ -198,7 +198,7 @@ Do not bypass the permission system for new tools.
 
 ## CI on Pull Requests
 
-Do not run the complete deterministic test suite locally as the default development loop. Run the focused test for the changed path, build the binary, and exercise that path with `./zig-out/bin/fx`.
+Do not run the complete deterministic test suite locally as the default development loop. Run the focused test for the changed path, build the binary, and exercise that path with `./zig-out/bin/gm`.
 
 After the focused checks pass, create a clean checkpoint commit locally. Do not push a feature branch or open a draft PR from this checkout for the two-phase work; the only push is the Phase B push to origin `main`, made once and only when the Phase B witnesses are green. Linux is the gate for every change because most fx behavior is identical on every platform:
 
@@ -226,7 +226,7 @@ Iteration time grows unless each loop keeps cutting it. This is part of the work
 
 Debug and reproduce the failing path before writing any test. A test written before the cause is known pins the symptom, not the fault.
 
-Iterate on a running process, not on the full suite. Start `./zig-out/bin/fx serve` or a live gateway and send the one request that exercises the path. When a unit test is the right check, run only the area the change touches with `zig build test -Dtest-area=<area>`.
+Iterate on a running process, not on the full suite. Start `./zig-out/bin/gm serve` or a live gateway and send the one request that exercises the path. When a unit test is the right check, run only the area the change touches with `zig build test -Dtest-area=<area>`.
 
 Run the minimal set (`zig build test`) on each push. `ci.yml` runs it on pushes to `main` and on every pull request, and its Build & Test job requires that run to succeed.
 

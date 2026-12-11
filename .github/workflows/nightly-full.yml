@@ -44,7 +44,7 @@ jobs:
         run: |
           started_at=$SECONDS
           trap 'printf "Unit tests elapsed: %ss\n" "$((SECONDS - started_at))"' EXIT
-          timeout 3300 ./zig-out/bin/fx-test
+          timeout 3300 ./zig-out/bin/gm-test
 
       - name: Save Zig cache
         uses: ./.github/actions/save-zig-cache

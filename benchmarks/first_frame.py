@@ -15,7 +15,7 @@ the run invalidates the results.
 
 Usage:
   python3 benchmarks/first_frame.py
-  python3 benchmarks/first_frame.py --binary /tmp/fx-base --binary ./zig-out/bin/fx
+  python3 benchmarks/first_frame.py --binary /tmp/fx-base --binary ./zig-out/bin/gm
   python3 benchmarks/first_frame.py --isolated-home --cwd /tmp --runs 50 --json out.json
 """
 

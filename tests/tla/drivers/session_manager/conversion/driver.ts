@@ -704,7 +704,7 @@ export function olderRelease(ref: string): string {
   const git = (...args: string[]) => Bun.spawnSync(["git", "-C", worktree, ...args]);
   const commit = git("rev-parse", `${ref}^{commit}`).stdout.toString().trim();
   assert.match(commit, /^[0-9a-f]{40}$/, `fx ${ref} is not in this checkout's history`);
-  const dir = join(releaseCache, commit), bin = join(dir, "zig-out/bin/fx");
+  const dir = join(releaseCache, commit), bin = join(dir, "zig-out/bin/gm");
   const wanted = /minimum_zig_version = "([^"]+)"/.exec(git("show", `${commit}:build.zig.zon`).stdout.toString())?.[1];
   const local = Bun.spawnSync(["zig", "version"]).stdout.toString().trim();
   const zig = wanted === local ? "zig" : process.env.FX_RELEASE_ZIG;
