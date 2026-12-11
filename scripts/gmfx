@@ -137,7 +137,24 @@ PY
       case "$sub" in
         begin)
           mkdir -p "$AREA"; log tdd "begin area work/ephemeral/$RID"
-          echo "test area work/ephemeral/$RID ready" ;;
+          if [ "${1:-}" = "--instructions" ]; then
+            ins="${2:-}"; [ -f "$ins" ] || { echo "gmfx: tdd begin --instructions needs a file" >&2; exit 2; }
+            n=0
+            while IFS= read -r line; do
+              case "$line" in
+                *must*|*shall*|*-\ *|*\*\ *|*\*\ *) ;;
+                *) continue ;;
+              esac
+              n=$((n+1)); name="acceptance-$(printf '%03d' "$n").sh"
+              text="$(printf '%s' "$line" | sed 's/[^A-Za-z0-9 ._,:-]//g' | cut -c1-160)"
+              printf '#!/bin/sh\n# acceptance, from the instructions: %s\necho "pending: %s" >&2\nexit 1\n' "$text" "$text" > "$AREA/$name"
+              chmod +x "$AREA/$name"
+            done < "$ins"
+            log tdd "generated $n acceptance tests from $ins (red until implemented)"
+            echo "generated $n red acceptance tests from the instructions"
+          else
+            echo "test area work/ephemeral/$RID ready"
+          fi ;;
         add)
           name="${1:-}"; body="${2:-}"; keep="${3:-}"
           [ -n "$name" ] && [ -f "$body" ] || { echo "gmfx: tdd add needs a name and a body file" >&2; exit 2; }
