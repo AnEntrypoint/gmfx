@@ -49,8 +49,8 @@ pub const sessions_delete_options = [_]command_specs.OptionDoc{
 pub const sessions_purge_options = [_]command_specs.OptionDoc{
     .{ .flag = "--cwd <path>", .description = "Purge the saved sessions of this working directory instead of the current one" },
     .{ .flag = "--older-than <days>", .description = "Delete only sessions last updated more than this many days ago; at least 1" },
-    .{ .flag = "-y", .description = "Delete the sessions; without it fx only reports how many would be deleted" },
-    .{ .flag = "--yes", .description = "Delete the sessions; without it fx only reports how many would be deleted" },
+    .{ .flag = "-y", .description = "Delete the sessions; without it gm only reports how many would be deleted" },
+    .{ .flag = "--yes", .description = "Delete the sessions; without it gm only reports how many would be deleted" },
 };
 
 pub const sessions_fork_options = [_]command_specs.OptionDoc{
@@ -92,7 +92,7 @@ const workspace_subcommands = [_]command_specs.SubcommandDoc{
 
 const config_subcommands = [_]command_specs.SubcommandDoc{
     .{ .usage = "list", .description = "List the values set in each settings file (default)", .options = &config_options },
-    .{ .usage = "get <key>", .description = "Print the value fx uses for a setting", .options = &config_options },
+    .{ .usage = "get <key>", .description = "Print the value gm uses for a setting", .options = &config_options },
     .{ .usage = "set <key> <value>", .description = "Save a preference in ~/.fx/settings.json", .settable_key = true },
     .{ .usage = "unset <key>", .description = "Remove a preference from ~/.fx/settings.json", .settable_key = true },
     .{ .usage = "schema", .description = "Print the JSON Schema for ~/.fx/settings.json", .options = &config_schema_options },
@@ -124,7 +124,7 @@ pub const session_options = [_]command_specs.OptionDoc{
 
 pub const acp_options = agentRunOptions("sessions this server starts", .without_provider_order) ++ [_]command_specs.OptionDoc{
     .{ .flag = "--log-file <path>", .description = "Write ACP logs to a file" },
-    .{ .flag = "--login", .description = "Sign in as fx login does, then exit; ACP clients run it for the terminal login" },
+    .{ .flag = "--login", .description = "Sign in as gm login does, then exit; ACP clients run it for the terminal login" },
 };
 
 pub const acp_usage = "acp " ++ agent_run_usage_base ++ " [--log-file <path>] [--login]";
@@ -160,7 +160,7 @@ const mcp_subcommands = [_]command_specs.SubcommandDoc{
     .{ .usage = "reject NAME", .description = "Reject a project server" },
     .{
         .usage = "call TOOL [JSON | -]",
-        .description = "Run an MCP tool from a command fx's shell tool runs",
+        .description = "Run an MCP tool from a command gm's shell tool runs",
         .subcommands = &.{
             .{ .usage = "list SERVER", .description = "List a server's tools" },
             .{ .usage = "search QUERY...", .description = "Find the tools that match QUERY" },
@@ -246,7 +246,7 @@ pub const ask_options = agentRunOptions("this request", .with_provider_order) ++
     .{ .flag = "-n <name>", .description = "Alias for --name", .hidden = true },
     .{ .flag = "--plan", .description = "Rejected in prompt mode, which cannot start in plan mode" },
     .{ .flag = "--timeout <seconds>", .description = "Time limit for each shell command the agent runs" },
-    .{ .flag = "--config <key=value>", .description = "Override a setting for this request, with the keys fx config set takes; repeatable" },
+    .{ .flag = "--config <key=value>", .description = "Override a setting for this request, with the keys gm config set takes; repeatable" },
     .{ .flag = "--settings <file-or-json>", .description = "Override settings for this request from a JSON object, inline or in a file of at most 2 MiB, with the keys --config takes" },
     .{ .flag = "--max-turns <n>", .description = "Cap the agent steps of each turn for this request, like --config max_agent_steps=<n>" },
     .{ .flag = "--dangerously-skip-permissions", .description = "Claude Code's name for --permission-mode bypassPermissions" },
@@ -290,7 +290,7 @@ pub const top_level_specs = [_]TopLevelSpec{
             "--system-prompt and --system-prompt-file do the same from text or a file, and --append-system-prompt and --append-system-prompt-file add to the prompt instead of replacing it.",
             "With --prompt-permissions, JSON and quiet requests may prompt on stderr only when stdin is a TTY.",
             "--output-format stream-json writes one JSON line per message on stdout: a system.version meta line, each assistant message with its tool calls, each tool result, a meta line for each retry, and a session.resume_hint meta line. FX_OUTPUT_FORMAT sets the default when no --output-format, --json or --quiet is given.",
-            "fx -p <prompt> and fx --prompt <prompt> run the same request in auto mode; their errors start with error: and exit 1, and a session another fx holds exits 4.",
+            "gm -p <prompt> and gm --prompt <prompt> run the same request in auto mode; their errors start with error: and exit 1, and a session another gm holds exits 4.",
         },
     },
     .{
@@ -301,8 +301,8 @@ pub const top_level_specs = [_]TopLevelSpec{
         .summary = "Run a JavaScript body through the embedded edge.js runtime",
         .options = &run_code_options,
         .details = &.{
-            "The body receives gm (the leaf verbs, one per fx tool), require (relative files), and tjs as undefined.",
-            "fx js <file> is the short form: the file is the first argument, and a .mjs file runs as esm.",
+            "The body receives gm (the leaf verbs, one per gm tool), require (relative files), and tjs as undefined.",
+            "gm js <file> is the short form: the file is the first argument, and a .mjs file runs as esm.",
             "Prints one JSON line: {ok, value | error, console, console_dropped}. Exits 1 when the body fails.",
             "The same runner serves the run_code tool the model sees.",
         },
@@ -311,11 +311,11 @@ pub const top_level_specs = [_]TopLevelSpec{
         .kind = .superagent,
         .token = "superagent",
         .usage = "superagent <projects|status|start AGENT|stop AGENT|instruct AGENT PROMPT>",
-        .summary = "Run the dispatch layer for independent root fx agents",
+        .summary = "Run the dispatch layer for independent root gm agents",
         .details = &.{
-            "A superagent talks to the user and manages full root fx sessions in project folders.",
+            "A superagent talks to the user and manages full root gm sessions in project folders.",
             "Managed peers receive each instruction as an ordinary user prompt and keep their own project context, tools, and subagents.",
-            "Every managed peer is a root inside this fx process; the superagent starts no external process and reads no other orchestrator's files.",
+            "Every managed peer is a root inside this gm process; the superagent starts no external process and reads no other orchestrator's files.",
         },
     },
     .{
@@ -361,9 +361,9 @@ pub const top_level_specs = [_]TopLevelSpec{
         .kind = .setup,
         .token = "setup",
         .hidden_from_top_level_help = true,
-        .replaced_by = "fx login vercel --api-key",
+        .replaced_by = "gm login vercel --api-key",
         .usage = "setup",
-        .summary = "Paste an AI Gateway API key (deprecated: use fx login vercel --api-key)",
+        .summary = "Paste an AI Gateway API key (deprecated: use gm login vercel --api-key)",
     },
     .{
         .kind = .status,
@@ -407,7 +407,7 @@ pub const top_level_specs = [_]TopLevelSpec{
         .kind = .provider,
         .token = "provider",
         .usage = "provider <name>",
-        .summary = "Choose the model provider used by fx",
+        .summary = "Choose the model provider used by gm",
     },
     .{
         .kind = .doctor,
@@ -443,7 +443,7 @@ pub const top_level_specs = [_]TopLevelSpec{
             .{ .usage = "archive <id>", .description = "Hide a saved session from the list and the picker without deleting it" },
             .{ .usage = "restore <id>", .description = "Bring an archived session back into the list and the picker" },
             .{ .usage = "export [id]", .description = "Write a session, its files and the diagnostic log to a debug zip archive and print its path", .options = &sessions_export_options },
-            .{ .usage = "import", .description = "Import recent Claude Code and Codex sessions as fx sessions", .options = &sessions_import_options },
+            .{ .usage = "import", .description = "Import recent Claude Code and Codex sessions as gm sessions", .options = &sessions_import_options },
         },
         .options = &sessions_options,
     },
@@ -477,7 +477,7 @@ pub const top_level_specs = [_]TopLevelSpec{
         .summary = "Show your provider's usage and spend",
         .options = &usage_options,
         .details = &.{
-            "With AI Gateway, reads its usage reports: with fx login, your spend on the team and your budget; with an API key, that key's spend.",
+            "With AI Gateway, reads its usage reports: with gm login, your spend on the team and your budget; with an API key, that key's spend.",
             "With Codex, reads your ChatGPT plan's limits and activity; with Grok, your plan's allowance and credits.",
             "Finished days are cached under ~/.fx and fetched at most once a day.",
         },
@@ -498,7 +498,7 @@ pub const top_level_specs = [_]TopLevelSpec{
         .hidden_from_top_level_help = true,
         .options = &replay_options,
         .details = &.{
-            "Developer tool for reproducing terminal rendering bugs from FX_RECORD and FX_DEBUG_RECORD tapes. It is not listed in `fx help`.",
+            "Developer tool for reproducing terminal rendering bugs from FX_RECORD and FX_DEBUG_RECORD tapes. It is not listed in `gm help`.",
         },
     },
     .{
@@ -540,25 +540,25 @@ pub const top_level_specs = [_]TopLevelSpec{
         .usage = "completion bash|zsh|fish",
         .summary = "Print a shell completion script",
         .subcommands = &.{
-            .{ .usage = "bash", .description = "Load it with: eval \"$(fx completion bash)\"" },
-            .{ .usage = "zsh", .description = "Load it after compinit with: source <(fx completion zsh)" },
-            .{ .usage = "fish", .description = "Load it with: fx completion fish | source" },
+            .{ .usage = "bash", .description = "Load it with: eval \"$(gm completion bash)\"" },
+            .{ .usage = "zsh", .description = "Load it after compinit with: source <(gm completion zsh)" },
+            .{ .usage = "fish", .description = "Load it with: gm completion fish | source" },
         },
         .details = &.{
             "Add the load line to ~/.bashrc, ~/.zshrc, or ~/.config/fish/config.fish to keep it in new shells.",
-            "Tab completes commands, flags, setting keys after fx config get, set, and unset, and fixed flag values.",
+            "Tab completes commands, flags, setting keys after gm config get, set, and unset, and fixed flag values.",
         },
     },
     .{
         .kind = .config,
         .token = "config",
         .usage = "config [list|get <key>|set <key> <value>|unset <key>|schema [--project]] [--global|--workspace] [--show-origin] [--json]",
-        .summary = "Show and change fx settings",
+        .summary = "Show and change gm settings",
         .subcommands = &config_subcommands,
         .options = &config_options,
         .details = &.{
-            "Values come from .fx.json, ~/.fx/settings.json, and this workspace's override in it. When a key repeats, the last line is the one fx uses.",
-            "Keys are dotted, such as status_line.context. A flag or an FX_* variable can override a value for one run; fx status shows what a run uses.",
+            "Values come from .fx.json, ~/.fx/settings.json, and this workspace's override in it. When a key repeats, the last line is the one gm uses.",
+            "Keys are dotted, such as status_line.context. A flag or an FX_* variable can override a value for one run; gm status shows what a run uses.",
             "set and unset change plain preferences for every workspace, such as fast_mode, effort, theme, and status_line.context. Switches take true or false. Permission, model, provider, and account settings keep their own commands.",
             "schema prints a JSON Schema that editors use to complete and check ~/.fx/settings.json, and --project prints the one for .fx.json. A file whose \"$schema\" names https://fx.sh/schemas/settings.json or https://fx.sh/schemas/fx.json gets the same check.",
         },
@@ -606,7 +606,7 @@ pub const top_level_help_groups = [_]TopLevelHelpGroup{
         .{ .kind = .config, .usage = "config" },
         .{ .kind = .parity, .usage = "parity <1-10> --json" },
         .{ .kind = .git_snapshot, .usage = "git-snapshot --json" },
-        .{ .kind = .upgrade, .usage = "upgrade|update", .summary = "Upgrade fx on the selected release channel" },
+        .{ .kind = .upgrade, .usage = "upgrade|update", .summary = "Upgrade gm on the selected release channel" },
         .{ .kind = .acp, .usage = "acp" },
         .{ .kind = .superagent, .usage = "superagent" },
         .{ .kind = .run_code, .usage = "run-code --file <path>" },
@@ -648,7 +648,7 @@ pub const launch_options = launch_wide_options ++ [_]command_specs.OptionDoc{
 
 pub const launch_usage: []const u8 = blk: {
     @setEvalBranchQuota(20_000);
-    var out: []const u8 = "usage: fx";
+    var out: []const u8 = "usage: gm";
     var i: usize = 0;
     while (i < launch_options.len) : (i += 1) {
         const doc = launch_options[i];
@@ -711,7 +711,7 @@ pub const top_level_flags = [_]TopLevelFlag{
     },
     .{
         .usage = "--instances <n>",
-        .description = "Start n fx instances in one interactive session, each with its own conversation; Down on an empty composer, Ctrl+X, or /agents lists them to switch",
+        .description = "Start n gm instances in one interactive session, each with its own conversation; Down on an empty composer, Ctrl+X, or /agents lists them to switch",
     },
     .{
         .usage = "--fast, --no-fast",
@@ -743,32 +743,32 @@ pub const top_level_flags = [_]TopLevelFlag{
     },
     .{
         .usage = "-v, --version",
-        .description = "Print the fx version and exit",
+        .description = "Print the gm version and exit",
     },
 };
 
 pub const top_level_examples = [_]TopLevelExample{
-    .{ .command = "fx", .description = "Start a fresh interactive session" },
-    .{ .command = "fx \"Fix the failing login test\"", .description = "Start a session with a first prompt" },
-    .{ .command = "fx ask \"Explain the changes in this repository\"", .description = "Run one request and exit" },
-    .{ .command = "fx session resume last", .description = "Continue the latest session for this workspace" },
-    .{ .command = "fx status --json", .description = "Inspect the current configuration as JSON" },
+    .{ .command = "gm", .description = "Start a fresh interactive session" },
+    .{ .command = "gm \"Fix the failing login test\"", .description = "Start a session with a first prompt" },
+    .{ .command = "gm ask \"Explain the changes in this repository\"", .description = "Run one request and exit" },
+    .{ .command = "gm session resume last", .description = "Continue the latest session for this workspace" },
+    .{ .command = "gm status --json", .description = "Inspect the current configuration as JSON" },
 };
 
 pub const top_level_notes = [_][]const u8{
-    "Run `fx <command> --help` for command-specific usage and options.",
+    "Run `gm <command> --help` for command-specific usage and options.",
     "Run `/help` inside an interactive session for slash commands.",
 };
 
 pub const top_level_resources = [_]TopLevelResource{
-    .{ .label = "Learn more about fx:", .value = "https://fx.sh/docs", .link = true },
-    .{ .label = "Report a problem:", .value = "run `/feedback` inside fx" },
+    .{ .label = "Learn more about gm:", .value = "https://fx.sh/docs", .link = true },
+    .{ .label = "Report a problem:", .value = "run `/feedback` inside gm" },
 };
 
 pub const top_level_registry = TopLevelRegistry{
     .specs = top_level_specs[0..],
     .description = "Fast, native coding agent for the terminal.",
-    .interactive_hint = "fx starts an interactive session by default. Use `fx ask` to run one noninteractive request.",
+    .interactive_hint = "gm starts an interactive session by default. Use `gm ask` to run one noninteractive request.",
     .help_groups = top_level_help_groups[0..],
     .flags = top_level_flags[0..],
     .examples = top_level_examples[0..],
@@ -806,8 +806,8 @@ pub const slash_specs = [_]SlashSpec{
     .{ .kind = .reset_session, .command = "/reset", .help_entry = "/reset", .completion_description = "reset the current session context", .presentation_category = .session },
     .{ .kind = .resume_session, .command = "/resume", .aliases = &.{ "/sessions", "/continue" }, .help_entry = "/resume [id|name] (/sessions, /continue)", .completion_description = "resume a saved session", .presentation_category = .session, .accepts_payload = true },
 
-    .{ .kind = .launch_instance, .command = "/launch", .help_entry = "/launch [profile]", .completion_description = "start another fx instance on this host", .presentation_category = .session, .has_args = true, .accepts_payload = true },
-    .{ .kind = .close_instance, .command = "/close", .help_entry = "/close", .completion_description = "close the fx instance on screen", .presentation_category = .session },
+    .{ .kind = .launch_instance, .command = "/launch", .help_entry = "/launch [profile]", .completion_description = "start another gm instance on this host", .presentation_category = .session, .has_args = true, .accepts_payload = true },
+    .{ .kind = .close_instance, .command = "/close", .help_entry = "/close", .completion_description = "close the gm instance on screen", .presentation_category = .session },
     .{ .kind = .show_agents, .command = "/agents", .help_entry = "/agents", .completion_description = "list the open agents and switch to one", .presentation_category = .session },
     .{ .kind = .rename_session, .command = "/rename", .aliases = &.{"/title"}, .help_entry = "/rename [title] (/title)", .completion_description = "show or set the session title", .presentation_category = .session, .has_args = true, .accepts_payload = true },
     .{ .kind = .fork_session, .command = "/fork", .help_entry = "/fork [copy]", .completion_description = "fork the session before a prompt, or copy it whole without switching", .presentation_category = .session, .has_args = true, .accepts_payload = true },
@@ -821,7 +821,7 @@ pub const slash_specs = [_]SlashSpec{
     .{ .kind = .images, .command = "/images", .help_entry = "/images [clear]", .completion_description = "manage pending image attachments", .presentation_category = .media, .has_args = true, .accepts_payload = true },
     .{ .kind = .model, .command = "/model", .help_entry = "/model <id-or-query>", .completion_description = "choose what model and reasoning effort to use", .presentation_category = .model, .has_args = true, .accepts_payload = true },
     .{ .kind = .effort, .command = "/effort", .aliases = &.{"/thinking"}, .help_entry = "/effort [level]", .completion_description = "choose the reasoning effort for the current model", .presentation_category = .model, .has_args = true, .accepts_payload = true },
-    .{ .kind = .permissions, .command = "/permissions", .aliases = &.{ "/permission", "/allowed-tools" }, .show_aliases_in_completion = false, .help_entry = "/permissions [ask|auto|full-access|reset] (/permission opens the mode picker)", .completion_description = "choose what fx is allowed to do", .presentation_category = .security, .show_in_welcome = true, .has_args = true, .accepts_payload = true },
+    .{ .kind = .permissions, .command = "/permissions", .aliases = &.{ "/permission", "/allowed-tools" }, .show_aliases_in_completion = false, .help_entry = "/permissions [ask|auto|full-access|reset] (/permission opens the mode picker)", .completion_description = "choose what gm is allowed to do", .presentation_category = .security, .show_in_welcome = true, .has_args = true, .accepts_payload = true },
     .{ .kind = .auto_mode, .command = "/auto", .help_entry = "/auto", .completion_description = "choose a permission mode, starting on Never Ask", .presentation_category = .security },
     .{ .kind = .yolo_mode, .command = "/yolo", .aliases = &.{"/yes"}, .show_aliases_in_completion = false, .help_entry = "/yolo", .completion_description = "choose a permission mode, starting on Ask When Needed", .presentation_category = .security },
     .{ .kind = .allowlist, .command = "/allowlist", .help_entry = "/allowlist [view [effective|workspace|global]|[workspace|global] add|remove|reset ...]", .completion_description = "manage trusted commands, tools, and URLs", .presentation_category = .security, .show_in_welcome = true, .has_args = true, .accepts_payload = true },
@@ -831,7 +831,7 @@ pub const slash_specs = [_]SlashSpec{
     .{ .kind = .skills, .command = "/skills", .help_entry = "/skills [list|add|install|show|create|remove|path] [name|url|path] ($ opens skill search)", .completion_description = "browse and manage skills", .presentation_category = .extensions, .has_args = true, .accepts_payload = true },
     .{ .kind = .plugins, .command = "/plugins", .aliases = &.{"/plugin"}, .show_aliases_in_completion = false, .help_entry = "/plugins [list|reload|enable ID|disable ID|remove ID|mcp enable|disable ID SERVER|option ID KEY VALUE|validate PATH [strict]|dir PATH]", .completion_description = "list, enable, disable, remove, and reload plugins", .presentation_category = .extensions, .has_args = true, .accepts_payload = true },
     .{ .kind = .copy, .command = "/copy", .help_entry = "/copy [N]", .completion_description = "copy the last assistant response, or the N-th latest", .presentation_category = .session, .accepts_payload = true },
-    .{ .kind = .feedback, .command = "/feedback", .aliases = &.{ "/bug", "/share" }, .help_entry = "/feedback", .completion_description = "open the fx feedback form", .presentation_category = .product, .show_in_welcome = true },
+    .{ .kind = .feedback, .command = "/feedback", .aliases = &.{ "/bug", "/share" }, .help_entry = "/feedback", .completion_description = "open the gm feedback form", .presentation_category = .product, .show_in_welcome = true },
     .{ .kind = .trace, .command = "/trace", .help_entry = "/trace", .completion_description = "copy a private diagnostic trace", .presentation_category = .product },
     .{ .kind = .compact, .command = "/compact", .help_entry = "/compact [instruction]", .completion_description = "summarize context into a fresh window", .presentation_category = .session, .accepts_payload = true },
     .{ .kind = .export_md, .command = "/export-md", .aliases = &.{"/export"}, .help_entry = "/export-md [path] (/export)", .completion_description = "export this session as Markdown", .presentation_category = .session, .has_args = true, .accepts_payload = true },
@@ -844,7 +844,7 @@ pub const slash_specs = [_]SlashSpec{
     .{ .kind = .notifications, .command = "/sound", .help_entry = "/sound [on|off|max]", .completion_description = "toggle sounds and terminal bells", .presentation_category = .appearance, .has_args = true, .accepts_payload = true },
     .{ .kind = .workspace, .command = "/add-dir", .aliases = &.{"/workspace"}, .help_entry = "/add-dir [list|PATH|remove PATH|clear] (/workspace)", .completion_description = "manage additional workspace directories", .presentation_category = .workspace, .show_in_welcome = true, .has_args = true, .accepts_payload = true },
     .{ .kind = .shell, .command = "/shell", .help_entry = "/shell reload", .completion_description = "reload shell startup files for commands", .presentation_category = .workspace, .has_args = true, .requires_args = true, .accepts_payload = true },
-    .{ .kind = .version, .command = "/version", .help_entry = "/version", .completion_description = "show the fx version", .presentation_category = .general },
+    .{ .kind = .version, .command = "/version", .help_entry = "/version", .completion_description = "show the gm version", .presentation_category = .general },
     .{ .kind = .parity, .command = "/parity", .help_entry = "/parity <1-10> --json", .completion_description = "run one local parity item and print its JSON report", .presentation_category = .workspace, .has_args = true, .requires_args = true, .accepts_payload = true },
     .{ .kind = .tower, .command = "/tower", .help_entry = "/tower [status|teardown|on|off|BASE-BRANCH]", .completion_description = "report experimental Tower status, turn Tower mode on or off, tear it down, or turn it on with a base branch", .presentation_category = .workspace, .has_args = true, .accepts_payload = true },
     .{ .kind = .export_debug_zip, .command = "/export-debug-zip", .help_entry = "/export-debug-zip", .completion_description = "write this session and its logs to a debug zip archive", .presentation_category = .session },
@@ -856,10 +856,10 @@ pub const slash_specs = [_]SlashSpec{
     .{ .kind = .rewind, .command = "/rewind", .aliases = &.{"/checkpoint"}, .help_entry = "/rewind [code|conversation] (/checkpoint)", .completion_description = "go back to before an earlier prompt: restore tracked file edits, the conversation, or both", .presentation_category = .session, .has_args = true, .accepts_payload = true },
     .{ .kind = .init, .command = "/init", .help_entry = "/init [focus]", .completion_description = "create or update this project's AGENTS.md", .presentation_category = .workspace, .accepts_payload = true },
     .{ .kind = .diff, .command = "/diff", .help_entry = "/diff", .completion_description = "show the uncommitted changes in the working tree", .presentation_category = .workspace },
-    .{ .kind = .memory, .command = "/memory", .help_entry = "/memory", .completion_description = "list the instruction files fx loads for this workspace", .presentation_category = .workspace },
+    .{ .kind = .memory, .command = "/memory", .help_entry = "/memory", .completion_description = "list the instruction files gm loads for this workspace", .presentation_category = .workspace },
     .{ .kind = .hooks, .command = "/hooks", .help_entry = "/hooks", .completion_description = "list the configured hooks", .presentation_category = .extensions },
     .{ .kind = .doctor, .command = "/doctor", .aliases = &.{"/checkup"}, .help_entry = "/doctor (/checkup)", .completion_description = "run local health and preflight checks", .presentation_category = .product },
-    .{ .kind = .loop, .command = "/loop", .aliases = &.{"/proactive"}, .help_entry = "/loop [interval] <prompt> (/proactive)", .completion_description = "run a prompt on a recurring interval while fx stays open", .presentation_category = .session, .has_args = true, .requires_args = true, .accepts_payload = true },
+    .{ .kind = .loop, .command = "/loop", .aliases = &.{"/proactive"}, .help_entry = "/loop [interval] <prompt> (/proactive)", .completion_description = "run a prompt on a recurring interval while gm stays open", .presentation_category = .session, .has_args = true, .requires_args = true, .accepts_payload = true },
     .{ .kind = .branch, .command = "/branch", .help_entry = "/branch [name]", .completion_description = "copy this conversation into a new session and switch to it", .presentation_category = .session, .has_args = true, .accepts_payload = true },
     .{ .kind = .context, .command = "/context", .help_entry = "/context", .completion_description = "show how full the context window is, as a grid with a suggestion", .presentation_category = .session },
     .{ .kind = .autocompact, .command = "/autocompact", .help_entry = "/autocompact [percent]", .completion_description = "show or set how full the context gets before automatic compaction", .presentation_category = .session, .has_args = true, .accepts_payload = true },
@@ -922,7 +922,7 @@ pub fn slashCompletionHasArgs(command: []const u8) bool {
 
 pub const argCompletionAnchor = command_specs.argCompletionAnchor;
 
-test "fx config help names settings by their current keys" {
+test "gm config help names settings by their current keys" {
     const settings_keys = @import("../core/config/settings_keys.zig");
     const spec = for (top_level_specs) |spec| {
         if (spec.kind == .config) break spec;
@@ -1114,7 +1114,7 @@ test "built-in statusline help and completion include workspace" {
     );
 }
 
-test "every launch flag appears in fx --help" {
+test "every launch flag appears in gm --help" {
     const cli_flags = @import("../core/cli/cli_flags.zig");
     outer: for (launch_options) |doc| {
         const name = cli_flags.flagName(doc);
@@ -1146,12 +1146,12 @@ test "every launch flag appears in fx --help" {
 }
 
 test "the launch usage line pairs each --no- spelling with its flag" {
-    try std.testing.expect(std.mem.startsWith(u8, launch_usage, "usage: fx [--context-limit <spec>] [--add-dir <path>] [--no-additional-dirs] "));
+    try std.testing.expect(std.mem.startsWith(u8, launch_usage, "usage: gm [--context-limit <spec>] [--add-dir <path>] [--no-additional-dirs] "));
     try std.testing.expect(std.mem.find(u8, launch_usage, " [--fast|--no-fast] ") != null);
     try std.testing.expect(std.mem.endsWith(u8, launch_usage, " <command>\n"));
 }
 
-test "Kimi slash aliases resolve to their fx commands" {
+test "Kimi slash aliases resolve to their gm commands" {
     const expected = [_]struct { alias: []const u8, kind: SlashKind }{
         .{ .alias = "/h", .kind = .help },
         .{ .alias = "/?", .kind = .help },
@@ -1173,7 +1173,7 @@ test "Kimi slash aliases resolve to their fx commands" {
     try std.testing.expectEqualStrings("/exit", exit.command);
 }
 
-test "Claude Code slash spellings resolve to their fx commands" {
+test "Claude Code slash spellings resolve to their gm commands" {
     const expected = [_]struct { alias: []const u8, kind: SlashKind }{
         .{ .alias = "/cost", .kind = .usage },
         .{ .alias = "/continue", .kind = .resume_session },

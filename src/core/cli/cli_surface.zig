@@ -240,7 +240,7 @@ pub const RunResult = union(enum) {
 
 const usage_failure: RunResult = .{ .handled_exit = output_contracts.usage_exit_code };
 
-const version_usage = "usage: fx --version\n";
+const version_usage = "usage: gm --version\n";
 
 pub const Config = struct {
     version: []const u8 = "",
@@ -439,7 +439,7 @@ fn applyAgentFlag(
 }
 
 fn writeBadAgentValue(alloc: Allocator, deps: RunDeps, command: []const u8, bad: BadAgentValue) !void {
-    const message = try alloc.print("fx {s}: invalid value for {s}: {f}\n", .{ command, bad.flag, text_utils.terminalSafe(bad.value) });
+    const message = try alloc.print("gm {s}: invalid value for {s}: {f}\n", .{ command, bad.flag, text_utils.terminalSafe(bad.value) });
     defer alloc.free(message);
     try writeStderr(deps, message);
 }
@@ -688,7 +688,7 @@ fn writeLaunchWordProblem(
     switch (err) {
         error.PrintFlagUseAsk => {
             const flag = if (std.mem.findScalar(u8, word, '=')) |at| word[0..at] else word;
-            try writer.print("fx: {s} isn't an fx flag; to run one request and exit, use fx ask ", .{flag});
+            try writer.print("gm: {s} isn't an gm flag; to run one request and exit, use gm ask ", .{flag});
             if (printFlagPrompt(remaining)) |prompt| {
                 try writer.print("\"{f}\"\n", .{text_utils.terminalSafe(prompt)});
             } else {
@@ -696,15 +696,15 @@ fn writeLaunchWordProblem(
             }
         },
         error.UnknownCommandTypo => {
-            try writer.print("fx: unknown command {f}", .{text_utils.terminalSafe(word)});
+            try writer.print("gm: unknown command {f}", .{text_utils.terminalSafe(word)});
             if (launchWordSuggestion(command_catalog, word)) |suggestion| {
                 try writer.print(" (did you mean {s}?)", .{suggestion});
             }
             try writer.writeAll("\n");
         },
-        error.EmptyLaunchPrompt => try writer.writeAll("fx: the prompt is empty\n"),
+        error.EmptyLaunchPrompt => try writer.writeAll("gm: the prompt is empty\n"),
         error.UnquotedPrompt => {
-            try writer.writeAll("fx: put the prompt in quotes: fx \"");
+            try writer.writeAll("gm: put the prompt in quotes: gm \"");
             var parser: cli_flags.Parser = .init(&builtin_commands.launch_options, args);
             var first = true;
             while (parser.next() catch null) |item| switch (item) {
@@ -1072,7 +1072,7 @@ const OwnOutput = struct {
     }
 };
 
-test "a command that ends because fx couldn't write its output reports that write" {
+test "a command that ends because gm couldn't write its output reports that write" {
     var output: OwnOutput = .{};
 
     try std.testing.expectEqual(@as(anyerror, error.WriteFailed), output.commandError(error.WriteFailed));
@@ -1145,7 +1145,7 @@ fn writeProviderActivationError(
 ) !void {
     const message = try alloc.print(
         "{s}: {s}\n",
-        .{ if (caller == .provider_login) "fx login" else "fx provider", detail },
+        .{ if (caller == .provider_login) "gm login" else "gm provider", detail },
     );
     defer alloc.free(message);
     try writeStderr(deps, message);
@@ -1199,9 +1199,9 @@ fn writeProviderLoginFailure(alloc: Allocator, deps: RunDeps, provider: model_pr
         return;
     }
     try writeProviderActivationError(alloc, deps, caller, switch (err) {
-        error.ClientIdMissing => "missing FX_OAUTH_CLIENT_ID; configure the fx Vercel App client id first",
+        error.ClientIdMissing => "missing FX_OAUTH_CLIENT_ID; configure the gm Vercel App client id first",
         error.AccessDenied, error.ChatGptAuthorizationFailed, error.GrokAuthorizationFailed => "authorization denied",
-        error.ExpiredToken, error.LoginTimedOut, error.ChatGptLoginTimedOut, error.GrokLoginTimedOut => "authorization expired; run fx login again",
+        error.ExpiredToken, error.LoginTimedOut, error.ChatGptLoginTimedOut, error.GrokLoginTimedOut => "authorization expired; run gm login again",
         else => "failed to sign in",
     });
 }
@@ -1425,14 +1425,14 @@ fn runIfRequestedWithDeps(alloc: Allocator, args: []const [:0]const u8, cfg: Con
             else => {},
         }
         if (err == error.InvalidFlag or err == error.UnknownLaunchFlag) {
-            try writer.writer.writeAll("fx: ");
+            try writer.writer.writeAll("gm: ");
             const failure = if (err == error.InvalidFlag) launchFlagFailure(args) else unknownLaunchFlagFailure(args);
             if (failure) |found| try found.write(&writer.writer);
             try writer.writer.writeAll("\n");
         } else if (globalLaunchErrorMessage(err)) |message| {
-            try writer.writer.print("fx: {s}\n", .{message});
+            try writer.writer.print("gm: {s}\n", .{message});
         } else {
-            try writer.writer.print("fx: invalid global launch option: {s}\n", .{@errorName(err)});
+            try writer.writer.print("gm: invalid global launch option: {s}\n", .{@errorName(err)});
         }
         try writer.writer.writeAll(builtin_commands.launch_usage);
         try writeStderr(deps, writer.written());
@@ -1467,10 +1467,10 @@ fn runIfRequestedWithDeps(alloc: Allocator, args: []const [:0]const u8, cfg: Con
 fn runLoginCommand(alloc: Allocator, cfg: Config, deps: RunDeps, rest: []const [:0]const u8) !RunResult {
     const login_args = parseLoginArgs(rest) catch |err| {
         switch (err) {
-            error.ApiKeyNeedsVercel => try writeStderr(deps, "fx login: --api-key works only with vercel\n"),
+            error.ApiKeyNeedsVercel => try writeStderr(deps, "gm login: --api-key works only with vercel\n"),
             error.InvalidLoginProviderArgs => {
                 try writeFlagFailure(alloc, deps, .login, rest);
-                try writeStderr(deps, "usage: fx login [vercel|codex|grok] [--api-key]\n");
+                try writeStderr(deps, "usage: gm login [vercel|codex|grok] [--api-key]\n");
             },
         }
         return usage_failure;
@@ -1480,7 +1480,7 @@ fn runLoginCommand(alloc: Allocator, cfg: Config, deps: RunDeps, rest: []const [
         return .handled_success;
     }
     if (login_args.api_key) {
-        return if (try runPasteSetup(alloc, cfg.secret_store, deps, "fx login")) .handled_success else .handled_failure;
+        return if (try runPasteSetup(alloc, cfg.secret_store, deps, "gm login")) .handled_success else .handled_failure;
     }
 
     const login_provider = login_args.provider orelse .gateway;
@@ -1527,7 +1527,7 @@ fn runNonInteractiveWithDeps(
         else => false,
     };
     if (global_args.modifiers.profile_name != null) {
-        try writeStderr(deps, "fx: --profile applies to interactive sessions\n");
+        try writeStderr(deps, "gm: --profile applies to interactive sessions\n");
         return usage_failure;
     }
     if (global_args.modifiers.hasModelOverrides() and !acp_ultrafast_override) {
@@ -1535,7 +1535,7 @@ fn runNonInteractiveWithDeps(
         return usage_failure;
     }
     if (global_args.modifiers.instances != null) {
-        try writeStderr(deps, "fx: --instances applies to interactive sessions\n");
+        try writeStderr(deps, "gm: --instances applies to interactive sessions\n");
         return usage_failure;
     }
 
@@ -1578,7 +1578,7 @@ fn runNonInteractiveWithDeps(
         },
         .superagent => |rest| {
             superagent_command.run(alloc, rest, deps.write_stdout, deps.stdout_ctx) catch |err| {
-                try writeStderr(deps, try std.fmt.allocPrint(alloc, "fx superagent: {s}\n", .{@errorName(err)}));
+                try writeStderr(deps, try std.fmt.allocPrint(alloc, "gm superagent: {s}\n", .{@errorName(err)}));
                 return .handled_failure;
             };
             return .handled_success;
@@ -1593,7 +1593,7 @@ fn runNonInteractiveWithDeps(
                     } else {
                         try writeFlagFailure(alloc, deps, .acp, rest);
                     }
-                    try writeStderr(deps, "usage: fx " ++ builtin_commands.acp_usage ++ "\n");
+                    try writeStderr(deps, "usage: gm " ++ builtin_commands.acp_usage ++ "\n");
                     return usage_failure;
                 },
             };
@@ -1639,7 +1639,7 @@ fn runNonInteractiveWithDeps(
         .login => |rest| return runLoginCommand(alloc, cfg, deps, rest),
         .logout => |rest| {
             const maybe_login_provider = parseLoginProvider(rest) catch {
-                try writeStderr(deps, "usage: fx logout [vercel|codex|grok]\n");
+                try writeStderr(deps, "usage: gm logout [vercel|codex|grok]\n");
                 return usage_failure;
             };
             if (cfg.auth_mode == .host_managed) {
@@ -1650,7 +1650,7 @@ fn runNonInteractiveWithDeps(
             const login_provider = maybe_login_provider orelse .gateway;
             if (login_provider == .codex) {
                 const outcome = chatgpt_oauth.logout() catch {
-                    try writeStderr(deps, "fx logout: failed to durably remove saved Codex login\n");
+                    try writeStderr(deps, "gm logout: failed to durably remove saved Codex login\n");
                     return .handled_failure;
                 };
                 return switch (outcome) {
@@ -1663,18 +1663,18 @@ fn runNonInteractiveWithDeps(
                         break :result .handled_success;
                     },
                     .deleted_not_durable => result: {
-                        try writeStderr(deps, "fx logout: failed to durably remove saved Codex login\n");
+                        try writeStderr(deps, "gm logout: failed to durably remove saved Codex login\n");
                         break :result .handled_failure;
                     },
                 };
             }
             if (login_provider == .grok) {
                 const outcome = grok_oauth.logout(alloc, cfg.gateway_provider.oauth_transport) catch {
-                    try writeStderr(deps, "fx logout: failed to durably remove saved Grok login\n");
+                    try writeStderr(deps, "gm logout: failed to durably remove saved Grok login\n");
                     return .handled_failure;
                 };
                 if (outcome.revocation_failed) {
-                    try writeStderr(deps, "fx logout: local Grok session removed, but remote revocation could not be confirmed\n");
+                    try writeStderr(deps, "gm logout: local Grok session removed, but remote revocation could not be confirmed\n");
                 }
                 return switch (outcome.deletion) {
                     .deleted => result: {
@@ -1686,14 +1686,14 @@ fn runNonInteractiveWithDeps(
                         break :result .handled_success;
                     },
                     .deleted_not_durable => result: {
-                        try writeStderr(deps, "fx logout: failed to durably remove saved Grok login\n");
+                        try writeStderr(deps, "gm logout: failed to durably remove saved Grok login\n");
                         break :result .handled_failure;
                     },
                 };
             }
             const result = login_flow.logout(alloc, cfg.gateway_provider.oauth_transport) catch |err| switch (err) {
                 error.SessionDeleteFailed => {
-                    try writeStderr(deps, "fx logout: failed to durably remove saved fx login\n");
+                    try writeStderr(deps, "gm logout: failed to durably remove saved gm login\n");
                     return .handled_failure;
                 },
             };
@@ -1711,17 +1711,17 @@ fn runNonInteractiveWithDeps(
                             "logout credential preference clear failed err={s}",
                             .{@errorName(failure.err)},
                         );
-                        try writeStderr(deps, "fx logout: signed out, but failed to clear the saved fx login selection\n");
+                        try writeStderr(deps, "gm logout: signed out, but failed to clear the saved gm login selection\n");
                         return .handled_failure;
                     },
                 }
             }
             if (result.local_durability_failed) {
-                try writeStderr(deps, "fx logout: failed to durably remove saved fx login\n");
+                try writeStderr(deps, "gm logout: failed to durably remove saved gm login\n");
             } else {
                 try writeStdout(
                     deps,
-                    if (result.session_deleted) "Signed out of fx.\n" else "No fx login session found.\n",
+                    if (result.session_deleted) "Signed out of fx.\n" else "No gm login session found.\n",
                 );
             }
             if (result.remote_revocation_failed) {
@@ -1732,7 +1732,7 @@ fn runNonInteractiveWithDeps(
         },
         .teams => |rest| {
             if (rest.len != 0) {
-                try writeStderr(deps, "usage: fx teams\n");
+                try writeStderr(deps, "usage: gm teams\n");
                 return usage_failure;
             }
             if (cfg.auth_mode == .host_managed) {
@@ -1749,13 +1749,13 @@ fn runNonInteractiveWithDeps(
                 },
             ) catch |err| {
                 const message = switch (err) {
-                    error.NoSession => "fx teams: run fx login first\n",
-                    error.SessionChanged => "fx teams: authentication changed; try again\n",
-                    error.TeamRequestFailed => "fx teams: failed to list Vercel teams\n",
-                    error.InvalidTeamSelection => "fx teams: no team selected\n",
-                    error.AccessDenied => "fx teams: authorization denied\n",
-                    error.TeamValidationFailed => "fx teams: selected team could not access AI Gateway\n",
-                    else => "fx teams: failed to switch team\n",
+                    error.NoSession => "gm teams: run gm login first\n",
+                    error.SessionChanged => "gm teams: authentication changed; try again\n",
+                    error.TeamRequestFailed => "gm teams: failed to list Vercel teams\n",
+                    error.InvalidTeamSelection => "gm teams: no team selected\n",
+                    error.AccessDenied => "gm teams: authorization denied\n",
+                    error.TeamValidationFailed => "gm teams: selected team could not access AI Gateway\n",
+                    else => "gm teams: failed to switch team\n",
                 };
                 try writeStderr(deps, message);
                 return .handled_failure;
@@ -1772,11 +1772,11 @@ fn runNonInteractiveWithDeps(
         },
         .provider => |rest| {
             if (rest.len != 1) {
-                try writeStderr(deps, "usage: fx provider <name>\n");
+                try writeStderr(deps, "usage: gm provider <name>\n");
                 return usage_failure;
             }
             const target = model_provider.parse(rest[0]) orelse {
-                try writeStderr(deps, "fx provider: expected gateway, codex, grok, or a configured name\n");
+                try writeStderr(deps, "gm provider: expected gateway, codex, grok, or a configured name\n");
                 return usage_failure;
             };
             const activated = activateProviderSelection(alloc, cfg, deps, target, .provider_command, null) catch |err| switch (err) {
@@ -1798,7 +1798,7 @@ fn runNonInteractiveWithDeps(
                 try writeHostManagedAuthResult(deps);
                 return .handled_success;
             }
-            return if (try runPasteSetup(alloc, cfg.secret_store, deps, "fx setup")) .handled_success else .handled_failure;
+            return if (try runPasteSetup(alloc, cfg.secret_store, deps, "gm setup")) .handled_success else .handled_failure;
         },
         .status => |rest| {
             const opts = parseLocalSurfaceArgs(rest) catch |err| {
@@ -1956,10 +1956,10 @@ fn runNonInteractiveWithDeps(
             available_providers.definitions = startup.configured_providers.definitions;
             const catalog_provider = available_providers.select(startup.provider).cli_model_catalog orelse {
                 try writeStderr(deps, switch (startup.provider) {
-                    .gateway => "fx models: Gateway model catalog is unavailable\n",
-                    .codex => "fx models: Codex model catalog is unavailable\n",
-                    .grok => "fx models: Grok model catalog is unavailable\n",
-                    .configured => "fx models: Configured model catalog is unavailable\n",
+                    .gateway => "gm models: Gateway model catalog is unavailable\n",
+                    .codex => "gm models: Codex model catalog is unavailable\n",
+                    .grok => "gm models: Grok model catalog is unavailable\n",
+                    .configured => "gm models: Configured model catalog is unavailable\n",
                 });
                 return .handled_failure;
             };
@@ -1981,7 +1981,7 @@ fn runNonInteractiveWithDeps(
                             message,
                         );
                     } else {
-                        try writeStderr(deps, "fx models: ");
+                        try writeStderr(deps, "gm models: ");
                         try writeStderr(deps, message);
                         try writeStderr(deps, "\n");
                     }
@@ -2298,7 +2298,7 @@ fn runNonInteractiveWithDeps(
             var rejected_channel: ?[]const u8 = null;
             const opts = parseUpgradeArgs(rest, &rejected_channel) catch |err| {
                 if (rejected_channel) |value| if (!argsContainJson(rest)) {
-                    const line = try alloc.print("fx upgrade: invalid value for --channel: {f}\n", .{text_utils.terminalSafe(value)});
+                    const line = try alloc.print("gm upgrade: invalid value for --channel: {f}\n", .{text_utils.terminalSafe(value)});
                     defer alloc.free(line);
                     try writeStderr(deps, line);
                 };
@@ -2314,7 +2314,7 @@ fn runNonInteractiveWithDeps(
                 if (opts.format == .json) {
                     try writeJsonCommandFailure(alloc, deps, "upgrade", err, "failed to load update settings");
                 } else {
-                    try writeStderr(deps, "fx upgrade: failed to load update settings\n");
+                    try writeStderr(deps, "gm upgrade: failed to load update settings\n");
                 }
                 return .handled_failure;
             };
@@ -2327,7 +2327,7 @@ fn runNonInteractiveWithDeps(
                     if (opts.format == .json) {
                         try writeJsonCommandFailure(alloc, deps, "upgrade", err, "failed to save update channel");
                     } else {
-                        try writeStderr(deps, "fx upgrade: failed to save update channel\n");
+                        try writeStderr(deps, "gm upgrade: failed to save update channel\n");
                     }
                     return .handled_failure;
                 };
@@ -2352,7 +2352,7 @@ fn runNonInteractiveWithDeps(
                 .text => .text,
                 .json => .json,
             }) catch {
-                try writeStderr(deps, "fx upgrade: render failed\n");
+                try writeStderr(deps, "gm upgrade: render failed\n");
                 return .handled_failure;
             };
             defer alloc.free(text);
@@ -2364,7 +2364,7 @@ fn runNonInteractiveWithDeps(
             const shell = if (rest.len == 1) completion.parseShell(rest[0]) else null;
             if (shell == null) {
                 if (rest.len == 1) {
-                    try writeStderrLine(alloc, deps, "fx completion: unknown shell {s}; choose bash, zsh, or fish\n", rest[0]);
+                    try writeStderrLine(alloc, deps, "gm completion: unknown shell {s}; choose bash, zsh, or fish\n", rest[0]);
                 }
                 try writeTopLevelUsage(cfg.command_catalog, deps, .completion);
                 return usage_failure;
@@ -2384,15 +2384,15 @@ fn runNonInteractiveWithDeps(
                         try writeJsonCommandFailure(alloc, deps, "config", err, text);
                         return usage_failure;
                     }
-                    try writeStderrLine(alloc, deps, "fx config: {s}\n", text);
+                    try writeStderrLine(alloc, deps, "gm config: {s}\n", text);
                 }
                 if (!argsContainJson(rest)) {
                     if (unknown_key) |part| {
                         const message = try settings_messages.formatUnknownPath(alloc, part);
                         defer alloc.free(message);
-                        try writeStderrLine(alloc, deps, "fx config: {s}\n", message);
+                        try writeStderrLine(alloc, deps, "gm config: {s}\n", message);
                     } else if (err == error.WorkspaceConfigWrite) {
-                        try writeStderr(deps, "fx config: " ++ workspace_write_message ++ "\n");
+                        try writeStderr(deps, "gm config: " ++ workspace_write_message ++ "\n");
                     }
                 }
                 try writeUsageOrJsonError(alloc, cfg.command_catalog, deps, .config, "config", err, rest);
@@ -2409,7 +2409,7 @@ fn runNonInteractiveWithDeps(
             return if (exit_code == 0) .handled_success else .{ .handled_exit = exit_code };
         },
         .unknown => |command| {
-            try writeStderr(deps, "fx: unknown subcommand: ");
+            try writeStderr(deps, "gm: unknown subcommand: ");
             try writeStderr(deps, command);
             try writeStderr(deps, "\n\n");
             try writeTopLevelHelp(alloc, cfg.command_catalog, deps, cfg.version, .stderr);
@@ -2470,7 +2470,7 @@ fn runGithubWorkflow(
     const prompt = switch (workflow) {
         .pull_request => github_workflows.buildPrompt(alloc, workflow, workflowLanguagePlaceholder(), opts.context) catch |err| switch (err) {
             error.NotGitRepository => {
-                try writeStderr(deps, "fx pr: requires running inside a git repository\n");
+                try writeStderr(deps, "gm pr: requires running inside a git repository\n");
                 return .handled_failure;
             },
             else => return err,
@@ -2491,8 +2491,8 @@ fn runGithubWorkflow(
 
     const draft = draftFromRun(alloc, run_result) catch {
         try writeStderr(deps, switch (workflow) {
-            .pull_request => "fx pr: failed to parse drafted PR title/body\n",
-            .issue => "fx issue: failed to parse drafted issue title/body\n",
+            .pull_request => "gm pr: failed to parse drafted PR title/body\n",
+            .issue => "gm issue: failed to parse drafted issue title/body\n",
         });
         return .handled_failure;
     };
@@ -2505,8 +2505,8 @@ fn runGithubWorkflow(
     defer published.deinit(alloc);
     if (!published.ok) {
         try writeStderr(deps, switch (workflow) {
-            .pull_request => "fx pr: ",
-            .issue => "fx issue: ",
+            .pull_request => "gm pr: ",
+            .issue => "gm issue: ",
         });
         try writeStderr(deps, published.text);
         try writeStderr(deps, "\n");
@@ -2690,10 +2690,10 @@ fn writeConfigDiagnostics(
         var notice_writer: std.Io.Writer.Allocating = .init(alloc);
         defer notice_writer.deinit();
         if (note) |text| {
-            try notice_writer.writer.print("fx: note: {s}", .{text});
+            try notice_writer.writer.print("gm: note: {s}", .{text});
         } else {
             try notice_writer.writer.print(
-                "fx: config {s}: {s}",
+                "gm: config {s}: {s}",
                 .{ @tagName(diagnostic.layer), @tagName(diagnostic.cause) },
             );
             try config_runtime.writeDiagnosticMetadata(&notice_writer.writer, diagnostic);
@@ -2852,7 +2852,7 @@ fn environMapDefault(_: ?*anyopaque) ?*const std.process.Environ.Map {
 }
 
 fn writeTopLevelUsage(command_catalog: CommandCatalog, deps: RunDeps, kind: TopLevelKind) !void {
-    try writeStderr(deps, "usage: fx ");
+    try writeStderr(deps, "usage: gm ");
     try writeStderr(deps, command_specs.topLevelUsage(command_catalog, kind));
     try writeStderr(deps, "\n");
 }
@@ -2878,7 +2878,7 @@ fn runTopLevelMcp(
 
 fn runMcpVerbs(alloc: Allocator, rest: []const [:0]const u8, cfg: Config, deps: RunDeps) !RunResult {
     const home = io_mod.homeDir() orelse {
-        try writeStderr(deps, "fx mcp: " ++ io_mod.no_home_dir_reason ++ "\n");
+        try writeStderr(deps, "gm mcp: " ++ io_mod.no_home_dir_reason ++ "\n");
         return .handled_failure;
     };
     const workspace_root = try io_mod.realpathAlloc(alloc, ".");
@@ -3003,7 +3003,7 @@ fn writeMcpProfileWarning(
     var out: std.Io.Writer.Allocating = .init(alloc);
     defer out.deinit();
     try out.writer.print(
-        "fx: {s}/mcp.json warning: {s}",
+        "gm: {s}/mcp.json warning: {s}",
         .{ profile_paths.displayRoot(), @tagName(warning.cause) },
     );
     if (warning.key()) |key| {
@@ -3059,7 +3059,7 @@ fn parsedOptions(kind: TopLevelKind) ?[]const command_specs.OptionDoc {
 fn writeFlagFailure(alloc: Allocator, deps: RunDeps, kind: TopLevelKind, args: anytype) !void {
     const problem = try flagProblem(alloc, kind, args) orelse return;
     defer alloc.free(problem);
-    try writeStderrLine(alloc, deps, "fx {s}: ", @tagName(kind));
+    try writeStderrLine(alloc, deps, "gm {s}: ", @tagName(kind));
     try writeStderr(deps, problem);
     try writeStderr(deps, "\n");
 }
@@ -3101,7 +3101,7 @@ fn writeUsageCommandFailure(
             message,
         );
     }
-    try writeStderr(deps, "fx usage: ");
+    try writeStderr(deps, "gm usage: ");
     try writeStderr(deps, message);
     try writeStderr(deps, "\n");
 }
@@ -3112,7 +3112,7 @@ fn usageFailureMessage(err: anyerror) []const u8 {
         error.DurablePathUnsafe,
         error.PrivateStatePermissionsUnsupported,
         => "the ~/.fx folder is unsafe",
-        else => "couldn't load the fx profile",
+        else => "couldn't load the gm profile",
     };
 }
 
@@ -3125,7 +3125,7 @@ fn writeWorkspaceCommandError(
 ) !void {
     if (!argsContainJson(args)) {
         if (output_contracts.workspaceErrorMessage(err)) |message| {
-            try writeStderr(deps, "fx workspace: ");
+            try writeStderr(deps, "gm workspace: ");
             try writeStderr(deps, message);
             try writeStderr(deps, "\n");
             return;
@@ -3158,7 +3158,7 @@ fn writeWorkspaceIndeterminateError(
         .unconfirmed => "settings durability is uncertain; reloaded settings match neither the requested nor previous state",
     };
     if (!argsContainJson(args)) {
-        try writeStderr(deps, "fx workspace: ");
+        try writeStderr(deps, "gm workspace: ");
         try writeStderr(deps, message);
         try writeStderr(deps, "\n");
         return;
@@ -3449,7 +3449,7 @@ fn runSessionFork(alloc: Allocator, deps: RunDeps, opts: SessionForkOptions) !Ru
 
     const source_id = if (opts.id) |id| try alloc.dupe(u8, id) else latest: {
         if (!opts.yes) {
-            try writeStderr(deps, "fx sessions fork: pass -y to fork the most recent session without asking\n");
+            try writeStderr(deps, "gm sessions fork: pass -y to fork the most recent session without asking\n");
             return .handled_failure;
         }
         var page = session_adapter.listPage(&store, alloc, workspace_root, null, 1) catch |err| {
@@ -3513,7 +3513,7 @@ fn parseSessionDeleteArgs(args: []const [:0]const u8) !SessionDeleteOptions {
 
 fn runSessionDelete(alloc: Allocator, deps: RunDeps, opts: SessionDeleteOptions) !RunResult {
     if (!opts.yes) {
-        try writeStderr(deps, "fx sessions delete: pass -y to delete the session\n");
+        try writeStderr(deps, "gm sessions delete: pass -y to delete the session\n");
         return .handled_failure;
     }
     var store = session_adapter.Store.openFromEnv(alloc) catch |err| {
@@ -3575,7 +3575,7 @@ fn sessionPurgeReport(alloc: Allocator, workspace_root: []const u8, count: Sessi
     if (!confirmed) {
         return std.fmt.allocPrint(
             alloc,
-            "fx sessions purge: {d} saved sessions of {s} would be deleted; pass -y to delete them\n",
+            "gm sessions purge: {d} saved sessions of {s} would be deleted; pass -y to delete them\n",
             .{ count.selected, workspace_root },
         );
     }
@@ -3651,7 +3651,7 @@ test "sessions purge reports a dry run, a clean delete and a partial delete" {
     const alloc = std.testing.allocator;
     const dry = try sessionPurgeReport(alloc, "/w", .{ .selected = 3 }, false);
     defer alloc.free(dry);
-    try std.testing.expectEqualStrings("fx sessions purge: 3 saved sessions of /w would be deleted; pass -y to delete them\n", dry);
+    try std.testing.expectEqualStrings("gm sessions purge: 3 saved sessions of /w would be deleted; pass -y to delete them\n", dry);
 
     const clean = try sessionPurgeReport(alloc, "/w", .{ .selected = 3, .deleted = 3 }, true);
     defer alloc.free(clean);
@@ -3706,7 +3706,7 @@ fn runSessionExport(alloc: Allocator, deps: RunDeps, fx_version: []const u8, opt
 
     const session_id = if (opts.id) |id| try alloc.dupe(u8, id) else latest: {
         if (!opts.yes) {
-            try writeStderr(deps, "fx sessions export: pass -y to export the most recent session without asking\n");
+            try writeStderr(deps, "gm sessions export: pass -y to export the most recent session without asking\n");
             return .handled_failure;
         }
         var page = session_adapter.listPage(&store, alloc, workspace_root, null, 1) catch |err| {
@@ -3740,7 +3740,7 @@ fn runSessionExport(alloc: Allocator, deps: RunDeps, fx_version: []const u8, opt
         .global_log_path = debug_trace.activeLogPath(),
         .fx_version = fx_version,
     }) catch |err| {
-        const text = try std.fmt.allocPrint(alloc, "fx sessions export: could not write {s}: {s}\n", .{ output_path, @errorName(err) });
+        const text = try std.fmt.allocPrint(alloc, "gm sessions export: could not write {s}: {s}\n", .{ output_path, @errorName(err) });
         defer alloc.free(text);
         try writeStderr(deps, text);
         return .handled_failure;
@@ -3892,7 +3892,7 @@ fn runSessionImport(alloc: Allocator, deps: RunDeps, default_model: []const u8, 
         .now_ms = io_mod.milliTimestamp(),
         .days = days,
     }) catch |err| {
-        const text = try std.fmt.allocPrint(alloc, "fx sessions import: {s}\n", .{@errorName(err)});
+        const text = try std.fmt.allocPrint(alloc, "gm sessions import: {s}\n", .{@errorName(err)});
         defer alloc.free(text);
         try writeStderr(deps, text);
         return .handled_failure;
@@ -4090,58 +4090,58 @@ fn writeLookupFailure(
 
     switch (err) {
         error.NoSavedSessions => {
-            try writeStderr(deps, "fx session: no saved sessions for this workspace\n");
+            try writeStderr(deps, "gm session: no saved sessions for this workspace\n");
         },
         error.NoReadableSessions => {
-            try writeStderr(deps, "fx session: saved sessions are unreadable; run `fx doctor` for recovery guidance\n");
+            try writeStderr(deps, "gm session: saved sessions are unreadable; run `gm doctor` for recovery guidance\n");
         },
         error.SessionNotFound => {
-            try writeStderr(deps, "fx session: record not found\n");
+            try writeStderr(deps, "gm session: record not found\n");
         },
         error.InvalidSessionFormat => {
             try writeStderr(
                 deps,
-                "fx session: record is corrupt; run `fx doctor` for recovery guidance\n",
+                "gm session: record is corrupt; run `gm doctor` for recovery guidance\n",
             );
         },
         error.UnsupportedSessionSchema => {
             try writeStderr(
                 deps,
-                "fx session: record uses an unsupported session version\n",
+                "gm session: record uses an unsupported session version\n",
             );
         },
         error.InvalidSessionId => {
-            try writeStderr(deps, "fx session: invalid session id\n");
+            try writeStderr(deps, "gm session: invalid session id\n");
         },
         error.SessionRecoveryNotNeeded => {
             try writeStderr(
                 deps,
-                "fx session: recovery was refused because the session has a valid commit boundary; resume it normally\n",
+                "gm session: recovery was refused because the session has a valid commit boundary; resume it normally\n",
             );
         },
         error.SessionRecoveryBoundaryInvalid => {
             try writeStderr(
                 deps,
-                "fx session: no exact trustworthy recovery boundary was found; the source was left unchanged\n",
+                "gm session: no exact trustworthy recovery boundary was found; the source was left unchanged\n",
             );
         },
         error.SessionBusy => {
             try writeStderr(
                 deps,
-                "fx session: session is busy or the filesystem cannot provide the required lock\n",
+                "gm session: session is busy or the filesystem cannot provide the required lock\n",
             );
         },
         error.DurablePathUnsafe => {
             try writeStderr(
                 deps,
-                "fx session: durable session storage is unsafe or does not support required private permissions\n",
+                "gm session: durable session storage is unsafe or does not support required private permissions\n",
             );
         },
         error.SessionStoreUnavailable => {
-            try writeStderr(deps, "fx session: durable session store is unavailable\n");
+            try writeStderr(deps, "gm session: durable session store is unavailable\n");
         },
         error.HomeNotSet => {
-            try writeStderr(deps, "fx ");
+            try writeStderr(deps, "gm ");
             try writeStderr(deps, kind);
             try writeStderr(deps, ": " ++ io_mod.no_home_dir_reason ++ "\n");
         },
@@ -4159,10 +4159,10 @@ fn writeSessionDetailFailure(
 ) !void {
     const message = switch (err) {
         error.InvalidSessionFormat => if (reason.len > 0) try alloc.print(
-            "session {s} can't be read: {s}; run `fx doctor`",
+            "session {s} can't be read: {s}; run `gm doctor`",
             .{ session_id, reason },
         ) else try alloc.print(
-            "session {s} is corrupt; run `fx session recover {s}`",
+            "session {s} is corrupt; run `gm session recover {s}`",
             .{ session_id, session_id },
         ),
         error.UnsupportedSessionSchema => try alloc.print(
@@ -4187,7 +4187,7 @@ fn writeSessionDetailFailure(
             message,
         );
     }
-    try writeStderr(deps, "fx session: ");
+    try writeStderr(deps, "gm session: ");
     try writeStderr(deps, message);
     try writeStderr(deps, "\n");
 }
@@ -4214,9 +4214,9 @@ fn commandFailureMessage(err: anyerror) ?[]const u8 {
 fn lookupFailureMessage(err: anyerror) ?[]const u8 {
     return switch (err) {
         error.NoSavedSessions => "no saved sessions for this workspace",
-        error.NoReadableSessions => "saved sessions are unreadable; run `fx doctor` for recovery guidance",
+        error.NoReadableSessions => "saved sessions are unreadable; run `gm doctor` for recovery guidance",
         error.SessionNotFound => "record not found",
-        error.InvalidSessionFormat => "record is corrupt; run `fx doctor` for recovery guidance",
+        error.InvalidSessionFormat => "record is corrupt; run `gm doctor` for recovery guidance",
         error.UnsupportedSessionSchema => "record uses an unsupported session version",
         error.InvalidSessionId => "invalid session id",
         error.SessionRecoveryNotNeeded => "recovery was refused because the session has a valid commit boundary; resume it normally",
@@ -4232,19 +4232,19 @@ fn lookupFailureMessage(err: anyerror) ?[]const u8 {
     };
 }
 
-test "session detail failure names an older fx's damaged file and points at doctor (D78)" {
+test "session detail failure names an older gm's damaged file and points at doctor (D78)" {
     var text = CaptureOutput.init(std.testing.allocator);
     defer text.deinit();
     try writeSessionDetailFailure(std.testing.allocator, text.deps(), "old-session", error.InvalidSessionFormat, "events.jsonl can't be read (AccessDenied)", .text);
     try std.testing.expectEqualStrings(
-        "fx session: session old-session can't be read: events.jsonl can't be read (AccessDenied); run `fx doctor`\n",
+        "gm session: session old-session can't be read: events.jsonl can't be read (AccessDenied); run `gm doctor`\n",
         text.stderr.written(),
     );
     var json = CaptureOutput.init(std.testing.allocator);
     defer json.deinit();
     try writeSessionDetailFailure(std.testing.allocator, json.deps(), "old-session", error.InvalidSessionFormat, "events.jsonl can't be read (AccessDenied)", .json);
     try std.testing.expect(std.mem.find(u8, json.stdout.written(), "\"code\":\"InvalidSessionFormat\"") != null);
-    try std.testing.expect(std.mem.find(u8, json.stdout.written(), "run `fx doctor`") != null);
+    try std.testing.expect(std.mem.find(u8, json.stdout.written(), "run `gm doctor`") != null);
 }
 
 test "session detail failures separate corruption from unsupported schema" {
@@ -4260,7 +4260,7 @@ test "session detail failures separate corruption from unsupported schema" {
     );
     try std.testing.expectEqualStrings("", corrupt_text.stdout.written());
     try std.testing.expectEqualStrings(
-        "fx session: session broken-session is corrupt; run `fx session recover broken-session`\n",
+        "gm session: session broken-session is corrupt; run `gm session recover broken-session`\n",
         corrupt_text.stderr.written(),
     );
 
@@ -4279,7 +4279,7 @@ test "session detail failures separate corruption from unsupported schema" {
         std.mem.find(
             u8,
             corrupt_json.stdout.written(),
-            "\"error\":\"session broken-session is corrupt; run `fx session recover broken-session`\"",
+            "\"error\":\"session broken-session is corrupt; run `gm session recover broken-session`\"",
         ) != null,
     );
     try std.testing.expect(
@@ -4302,7 +4302,7 @@ test "session detail failures separate corruption from unsupported schema" {
     );
     try std.testing.expectEqualStrings("", unsupported_text.stdout.written());
     try std.testing.expectEqualStrings(
-        "fx session: session future-session uses an unsupported session version\n",
+        "gm session: session future-session uses an unsupported session version\n",
         unsupported_text.stderr.written(),
     );
 }
@@ -4319,7 +4319,7 @@ test "session recovery boundary failures keep stable text and json guidance" {
     );
     try std.testing.expectEqualStrings("", text_output.stdout.written());
     try std.testing.expectEqualStrings(
-        "fx session: no exact trustworthy recovery boundary was found; the source was left unchanged\n",
+        "gm session: no exact trustworthy recovery boundary was found; the source was left unchanged\n",
         text_output.stderr.written(),
     );
 
@@ -4398,7 +4398,7 @@ fn commandSupportsWorkspaceModifiers(command: Command) bool {
 fn writeWorkspaceModifierUsage(deps: RunDeps) !void {
     try writeStderr(
         deps,
-        "fx: --add-dir and --no-additional-dirs are only supported for interactive, resume, ask, ACP, PR, and issue launches\n",
+        "gm: --add-dir and --no-additional-dirs are only supported for interactive, resume, ask, ACP, PR, and issue launches\n",
     );
 }
 
@@ -4414,9 +4414,9 @@ fn writeModelModifierUsage(alloc: Allocator, deps: RunDeps, command: Command, mo
         else => null,
     };
     const message = if (target) |name|
-        try alloc.print("fx: put agent-run flags after the command, as in fx {s} {s}\n", .{ name, example })
+        try alloc.print("gm: put agent-run flags after the command, as in gm {s} {s}\n", .{ name, example })
     else
-        try alloc.print("fx: agent-run flags such as {s} apply to a session and to fx ask, fx pr, fx issue, and fx acp\n", .{example[0 .. std.mem.findScalar(u8, example, ' ') orelse example.len]});
+        try alloc.print("gm: agent-run flags such as {s} apply to a session and to gm ask, gm pr, gm issue, and gm acp\n", .{example[0 .. std.mem.findScalar(u8, example, ' ') orelse example.len]});
     defer alloc.free(message);
     try writeStderr(deps, message);
 }
@@ -4474,7 +4474,7 @@ fn parseAcpArgs(alloc: Allocator, args: []const [:0]const u8, bad: *?BadAgentVal
     return opts;
 }
 
-test "fx acp --login runs the login flow for the named provider instead of the server" {
+test "gm acp --login runs the login flow for the named provider instead of the server" {
     const alloc = std.testing.allocator;
     var bad: ?BadAgentValue = null;
     var server_only = try parseAcpArgs(alloc, &.{ "--model", "provider/astra" }, &bad);
@@ -4559,7 +4559,7 @@ fn runConfig(alloc: Allocator, cfg: Config, deps: RunDeps, opts: cli_config.Opti
         if (opts.format == .json) {
             try writeJsonCommandFailure(alloc, deps, "config", err, message);
         } else {
-            try writeStderrLine(alloc, deps, "fx config: {s}\n", message);
+            try writeStderrLine(alloc, deps, "gm config: {s}\n", message);
         }
         return .handled_failure;
     };
@@ -4592,7 +4592,7 @@ fn runConfig(alloc: Allocator, cfg: Config, deps: RunDeps, opts: cli_config.Opti
         for (snapshot.unknown) |unknown| {
             const message = try settings_messages.formatUnknownSetting(alloc, unknown.key, unknown.file);
             defer alloc.free(message);
-            try writeStderrLine(alloc, deps, "fx config: {s}\n", message);
+            try writeStderrLine(alloc, deps, "gm config: {s}\n", message);
         }
     }
 
@@ -4650,12 +4650,12 @@ const workspace_write_message = "preferences apply to every workspace, so set an
 fn runConfigWrite(alloc: Allocator, deps: RunDeps, opts: cli_config.Options) !RunResult {
     var problem: cli_config.WriteProblem = .none;
     const planned = cli_config.change(opts, &problem) catch |err| {
-        const message = try cli_config.formatWriteProblem(alloc, opts.key.?, opts.value, problem, "fx config");
+        const message = try cli_config.formatWriteProblem(alloc, opts.key.?, opts.value, problem, "gm config");
         defer alloc.free(message);
         if (opts.format == .json) {
             try writeJsonCommandFailure(alloc, deps, "config", err, message);
         } else {
-            try writeStderrLine(alloc, deps, "fx config: {s}\n", message);
+            try writeStderrLine(alloc, deps, "gm config: {s}\n", message);
         }
         return usage_failure;
     };
@@ -4666,7 +4666,7 @@ fn runConfigWrite(alloc: Allocator, deps: RunDeps, opts: cli_config.Options) !Ru
         if (opts.format == .json) {
             try writeJsonCommandFailure(alloc, deps, "config", err, message);
         } else {
-            try writeStderrLine(alloc, deps, "fx config: {s}\n", message);
+            try writeStderrLine(alloc, deps, "gm config: {s}\n", message);
         }
         return .handled_failure;
     };
@@ -4988,12 +4988,12 @@ test "--resume takes an absolute .jsonl transcript path and resumes the session 
 
 fn resumeErrorHint(err: anyerror) ?[]const u8 {
     return switch (err) {
-        error.RemovedResumeLast => "fx: --resume-last was removed; use fx --resume last\n",
-        error.RemovedResumeIdAlias => "fx: --resume-<id> was removed; use fx --resume <id>\n",
-        error.RemovedResumeCommand => "fx: fx resume was removed; use fx --resume [last|<id>] or fx session resume [last|<id>]\n",
-        error.RemovedResumeIdFlag => "fx session resume: --id was removed; use fx session resume <id>\n",
-        error.RemovedResumeLastFlag => "fx session resume: --resume --last was removed; use fx session resume last\n",
-        error.ConflictingResumeFlags => "fx: Cannot combine --continue, --session.\n",
+        error.RemovedResumeLast => "gm: --resume-last was removed; use gm --resume last\n",
+        error.RemovedResumeIdAlias => "gm: --resume-<id> was removed; use gm --resume <id>\n",
+        error.RemovedResumeCommand => "gm: gm resume was removed; use gm --resume [last|<id>] or gm session resume [last|<id>]\n",
+        error.RemovedResumeIdFlag => "gm session resume: --id was removed; use gm session resume <id>\n",
+        error.RemovedResumeLastFlag => "gm session resume: --resume --last was removed; use gm session resume last\n",
+        error.ConflictingResumeFlags => "gm: Cannot combine --continue, --session.\n",
         else => null,
     };
 }
@@ -5088,7 +5088,7 @@ test "launch flags may follow the resume word and its target" {
     try std.testing.expectError(error.InvalidResumeArgs, parseInteractiveLaunch(alloc, &.{ "session", "resume", "last", "hello" }, command_catalog));
 }
 
-test "-p and --prompt run one request like fx ask" {
+test "-p and --prompt run one request like gm ask" {
     const command_catalog = testCommandCatalog();
     inline for (.{ "-p", "--prompt" }) |flag| {
         switch (parse(command_catalog, &.{ @constCast(flag), @constCast("fix the bug") })) {
@@ -5708,7 +5708,7 @@ test "runIfRequested names an upgrade channel that does not exist" {
     try std.testing.expect(std.mem.startsWith(
         u8,
         capture.stderr.written(),
-        "fx upgrade: invalid value for --channel: nightly\nusage: fx upgrade",
+        "gm upgrade: invalid value for --channel: nightly\nusage: gm upgrade",
     ));
 }
 
@@ -6197,7 +6197,7 @@ test "workspace launch modifiers preserve supported command help" {
         deps,
     );
     try std.testing.expectEqual(RunResult.handled_success, result);
-    try std.testing.expect(std.mem.startsWith(u8, capture.stdout.written(), "fx ask\n\n"));
+    try std.testing.expect(std.mem.startsWith(u8, capture.stdout.written(), "gm ask\n\n"));
     try std.testing.expectEqualStrings("", capture.stderr.written());
 }
 
@@ -6224,15 +6224,15 @@ test "global workspace launch option errors use user-facing copy" {
     }{
         .{
             .args = &.{@constCast("--add-dir")},
-            .expected = "fx: --add-dir needs a value\n",
+            .expected = "gm: --add-dir needs a value\n",
         },
         .{
             .args = &.{@constCast("--add-dir=")},
-            .expected = "fx: --add-dir requires a directory path\n",
+            .expected = "gm: --add-dir requires a directory path\n",
         },
         .{
             .args = &.{@constCast("--fast=on")},
-            .expected = "fx: --fast doesn't take a value\n",
+            .expected = "gm: --fast doesn't take a value\n",
         },
     };
 
@@ -6279,7 +6279,7 @@ test "runIfRequested version flags reject extra args" {
         const result = try runIfRequestedWithDeps(std.testing.allocator, args, testConfig(), capture.deps());
         try std.testing.expectEqual(usage_failure, result);
         try std.testing.expectEqualStrings("", capture.stdout.written());
-        try std.testing.expectEqualStrings("usage: fx --version\n", capture.stderr.written());
+        try std.testing.expectEqualStrings("usage: gm --version\n", capture.stderr.written());
     }
 }
 
@@ -6343,8 +6343,8 @@ test "setup preserves the disabled secret-store failure" {
     try std.testing.expectEqual(@as(usize, 0), capture.setup_store_calls);
     try std.testing.expectEqual(@as(usize, 0), capture.setup_read_calls);
     try std.testing.expectEqualStrings(
-        "fx setup is deprecated and stops working in fx 0.0.18; use fx login vercel --api-key\n" ++
-            "fx setup: stored API keys are disabled by FX_DISABLE_KEYCHAIN\n",
+        "gm setup is deprecated and stops working in gm 0.0.18; use gm login vercel --api-key\n" ++
+            "gm setup: stored API keys are disabled by FX_DISABLE_KEYCHAIN\n",
         capture.stderr.written(),
     );
 }
@@ -6378,7 +6378,7 @@ test "login --api-key stores a pasted key like setup, without the deprecation wa
     cfg.secret_store = capture.secretStore();
     const result = try runIfRequestedWithDeps(std.testing.allocator, &.{ "login", "--api-key" }, cfg, capture.deps());
     try std.testing.expectEqual(RunResult.handled_failure, result);
-    try std.testing.expectEqualStrings("fx login: stored API keys are disabled by FX_DISABLE_KEYCHAIN\n", capture.stderr.written());
+    try std.testing.expectEqualStrings("gm login: stored API keys are disabled by FX_DISABLE_KEYCHAIN\n", capture.stderr.written());
 }
 
 test "login arguments take one provider and --api-key only for vercel" {
@@ -6467,7 +6467,7 @@ test "runIfRequested rejects removed record flag as unknown input" {
         capture.deps(),
     );
     try std.testing.expectEqual(usage_failure, result);
-    try std.testing.expect(std.mem.startsWith(u8, capture.stderr.written(), "fx: unknown flag --record\nusage: fx "));
+    try std.testing.expect(std.mem.startsWith(u8, capture.stderr.written(), "gm: unknown flag --record\nusage: gm "));
 }
 
 test "global ultrafast launch modifier is ACP-only" {
@@ -6561,7 +6561,7 @@ test "CLI surface uses the supplied command catalog for parsing usage and help" 
         usage_capture.deps(),
     );
     try std.testing.expectEqual(usage_failure, result);
-    try std.testing.expectEqualStrings("usage: fx start\n", usage_capture.stderr.written());
+    try std.testing.expectEqualStrings("usage: gm start\n", usage_capture.stderr.written());
 }
 
 test "workflow config does not carry placeholder gateway tools" {
@@ -6588,7 +6588,7 @@ test "runIfRequested invalid local flags write usage" {
     const result = try runIfRequestedWithDeps(std.testing.allocator, &.{ @constCast("status"), @constCast("--wat") }, testConfig(), capture.deps());
     try std.testing.expectEqual(usage_failure, result);
     try std.testing.expectEqualStrings("", capture.stdout.written());
-    try std.testing.expectEqualStrings("fx status: unknown flag --wat\nusage: fx status [--json]\n", capture.stderr.written());
+    try std.testing.expectEqualStrings("gm status: unknown flag --wat\nusage: gm status [--json]\n", capture.stderr.written());
 }
 
 test "runIfRequested names the bad flag after a session id that starts with a dash" {
@@ -6602,7 +6602,7 @@ test "runIfRequested names the bad flag after a session id that starts with a da
         capture.deps(),
     );
     try std.testing.expectEqual(usage_failure, result);
-    try std.testing.expect(std.mem.startsWith(u8, capture.stderr.written(), "fx session: unknown flag --jsno (did you mean --json?)\n"));
+    try std.testing.expect(std.mem.startsWith(u8, capture.stderr.written(), "gm session: unknown flag --jsno (did you mean --json?)\n"));
 }
 
 test "runIfRequested invalid json local flags write json error" {
@@ -6711,11 +6711,11 @@ test "runIfRequested top-level resume aliases return the existing target" {
 
 test "runIfRequested removed resume spellings exit with the replacement" {
     const cases = [_]struct { args: []const [:0]const u8, stderr: []const u8 }{
-        .{ .args = &.{"--resume-session.123"}, .stderr = "fx: --resume-<id> was removed; use fx --resume <id>\n" },
-        .{ .args = &.{"--resume-"}, .stderr = "fx: --resume-<id> was removed; use fx --resume <id>\n" },
-        .{ .args = &.{ "--resume-last", "unexpected" }, .stderr = "fx: --resume-last was removed; use fx --resume last\n" },
-        .{ .args = &.{ "resume", "--resume", "--last" }, .stderr = "fx: fx resume was removed; use fx --resume [last|<id>] or fx session resume [last|<id>]\n" },
-        .{ .args = &.{ "resume", "--resume" }, .stderr = "fx: fx resume was removed; use fx --resume [last|<id>] or fx session resume [last|<id>]\n" },
+        .{ .args = &.{"--resume-session.123"}, .stderr = "gm: --resume-<id> was removed; use gm --resume <id>\n" },
+        .{ .args = &.{"--resume-"}, .stderr = "gm: --resume-<id> was removed; use gm --resume <id>\n" },
+        .{ .args = &.{ "--resume-last", "unexpected" }, .stderr = "gm: --resume-last was removed; use gm --resume last\n" },
+        .{ .args = &.{ "resume", "--resume", "--last" }, .stderr = "gm: gm resume was removed; use gm --resume [last|<id>] or gm session resume [last|<id>]\n" },
+        .{ .args = &.{ "resume", "--resume" }, .stderr = "gm: gm resume was removed; use gm --resume [last|<id>] or gm session resume [last|<id>]\n" },
     };
     for (cases) |case| {
         var capture = CaptureOutput.init(std.testing.allocator);
@@ -6745,7 +6745,7 @@ test "runIfRequested rejects malformed resume aliases with canonical usage" {
         );
         try std.testing.expectEqual(usage_failure, result);
         try std.testing.expectEqualStrings(
-            "usage: fx session resume [last|<id>] | -S, --session [last|<id>] | -r, --resume [last|<id>] | --continue | -c\n",
+            "usage: gm session resume [last|<id>] | -S, --session [last|<id>] | -r, --resume [last|<id>] | --continue | -c\n",
             capture.stderr.written(),
         );
     }
@@ -6776,7 +6776,7 @@ test "runIfRequested invalid resume writes usage" {
     const result = try runIfRequestedWithDeps(std.testing.allocator, &.{ @constCast("--resume"), @constCast("a"), @constCast("b"), @constCast("c") }, testConfig(), capture.deps());
     try std.testing.expectEqual(usage_failure, result);
     try std.testing.expectEqualStrings(
-        "usage: fx session resume [last|<id>] | -S, --session [last|<id>] | -r, --resume [last|<id>] | --continue | -c\n",
+        "usage: gm session resume [last|<id>] | -S, --session [last|<id>] | -r, --resume [last|<id>] | --continue | -c\n",
         capture.stderr.written(),
     );
 }
@@ -6863,7 +6863,7 @@ test "runIfRequested takes a first prompt after a resume target" {
     defer empty_capture.deinit();
     const empty = try runIfRequestedWithDeps(std.testing.allocator, &.{ @constCast("-c"), @constCast(" ") }, testConfig(), empty_capture.deps());
     try std.testing.expectEqual(usage_failure, empty);
-    try std.testing.expectEqualStrings("fx: the prompt is empty\n", empty_capture.stderr.written());
+    try std.testing.expectEqualStrings("gm: the prompt is empty\n", empty_capture.stderr.written());
 }
 
 test "runIfRequested explains a first argument that is neither a command nor a prompt" {
@@ -6873,24 +6873,24 @@ test "runIfRequested explains a first argument that is neither a command nor a p
     }{
         .{
             .args = &.{ @constCast("fix"), @constCast("the"), @constCast("login"), @constCast("bug") },
-            .stderr = "fx: put the prompt in quotes: fx \"fix the login bug\"\n",
+            .stderr = "gm: put the prompt in quotes: gm \"fix the login bug\"\n",
         },
         .{
             .args = &.{ @constCast("--fast"), @constCast("fix"), @constCast("it") },
-            .stderr = "fx: put the prompt in quotes: fx \"fix it\"\n",
+            .stderr = "gm: put the prompt in quotes: gm \"fix it\"\n",
         },
-        .{ .args = &.{@constCast("stauts")}, .stderr = "fx: unknown command stauts (did you mean status?)\n" },
-        .{ .args = &.{ @constCast("sesions"), @constCast("--json") }, .stderr = "fx: unknown command sesions (did you mean sessions?)\n" },
-        .{ .args = &.{@constCast("version")}, .stderr = "fx: unknown command version (did you mean --version?)\n" },
+        .{ .args = &.{@constCast("stauts")}, .stderr = "gm: unknown command stauts (did you mean status?)\n" },
+        .{ .args = &.{ @constCast("sesions"), @constCast("--json") }, .stderr = "gm: unknown command sesions (did you mean sessions?)\n" },
+        .{ .args = &.{@constCast("version")}, .stderr = "gm: unknown command version (did you mean --version?)\n" },
         .{
             .args = &.{@constCast("--print")},
-            .stderr = "fx: --print isn't an fx flag; to run one request and exit, use fx ask \"<prompt>\"\n",
+            .stderr = "gm: --print isn't an gm flag; to run one request and exit, use gm ask \"<prompt>\"\n",
         },
         .{
             .args = &.{@constCast("--print=fix it")},
-            .stderr = "fx: --print isn't an fx flag; to run one request and exit, use fx ask \"fix it\"\n",
+            .stderr = "gm: --print isn't an gm flag; to run one request and exit, use gm ask \"fix it\"\n",
         },
-        .{ .args = &.{@constCast(" ")}, .stderr = "fx: the prompt is empty\n" },
+        .{ .args = &.{@constCast(" ")}, .stderr = "gm: the prompt is empty\n" },
     };
     for (cases) |case| {
         var capture = CaptureOutput.init(std.testing.allocator);
@@ -6908,9 +6908,9 @@ test "runIfRequested suggests the nearest flag for an unknown one, before or aft
         args: []const [:0]const u8,
         first_line: []const u8,
     }{
-        .{ .args = &.{ @constCast("--modle"), @constCast("x") }, .first_line = "fx: unknown flag --modle (did you mean --model?)\n" },
-        .{ .args = &.{@constCast("--verison")}, .first_line = "fx: unknown flag --verison (did you mean --version?)\n" },
-        .{ .args = &.{ @constCast("fix it"), @constCast("--modle=x") }, .first_line = "fx: unknown flag --modle (did you mean --model?)\n" },
+        .{ .args = &.{ @constCast("--modle"), @constCast("x") }, .first_line = "gm: unknown flag --modle (did you mean --model?)\n" },
+        .{ .args = &.{@constCast("--verison")}, .first_line = "gm: unknown flag --verison (did you mean --version?)\n" },
+        .{ .args = &.{ @constCast("fix it"), @constCast("--modle=x") }, .first_line = "gm: unknown flag --modle (did you mean --model?)\n" },
     };
     for (cases) |case| {
         var capture = CaptureOutput.init(std.testing.allocator);
@@ -6935,7 +6935,7 @@ test "runIfRequested model fetch failure is handled" {
     const result = try runIfRequestedWithDeps(std.testing.allocator, &.{@constCast("models")}, cfg, deps);
     try std.testing.expectEqual(RunResult.handled_failure, result);
     try std.testing.expectEqualStrings(
-        "fx models: could not list models: Unavailable\n",
+        "gm models: could not list models: Unavailable\n",
         capture.stderr.written(),
     );
 }
@@ -6977,7 +6977,7 @@ test "runIfRequested model provider cancellation is handled" {
     const result = try runIfRequestedWithDeps(std.testing.allocator, &.{@constCast("models")}, cfg, deps);
     try std.testing.expectEqual(RunResult.handled_failure, result);
     try std.testing.expectEqualStrings(
-        "fx models: could not list models: the request was cancelled\n",
+        "gm models: could not list models: the request was cancelled\n",
         capture.stderr.written(),
     );
 }
@@ -7132,7 +7132,7 @@ test "runIfRequested local json success appends exactly one newline" {
     const result = try runIfRequestedWithDeps(std.testing.allocator, &.{ @constCast("status"), @constCast("--json") }, testConfig(), deps);
     try std.testing.expectEqual(RunResult.handled_success, result);
     try std.testing.expectEqualStrings(
-        "{\"kind\":\"status\",\"model\":\"test-model\",\"model_origin\":\"default\",\"effort\":\"auto\",\"update_channel\":\"stable\",\"build_channel\":\"stable\",\"build_revision\":\"\",\"auth\":\"missing\",\"auth_refreshable\":false,\"auth_help\":\"fx needs access to Vercel AI Gateway. Run fx login to sign in, fx login vercel --api-key to use an API key, or set AI_GATEWAY_API_KEY.\",\"permission_mode\":\"auto\",\"workspace\":\"/tmp/fx\",\"history_turns\":0,\"session_permission_grants\":0,\"agent_step_limit\":42,\"ultrafast_requested\":false,\"mcp\":{\"connection_check\":\"not_checked\",\"servers\":[],\"configuration_issues\":[],\"inspection_error\":null}}\n",
+        "{\"kind\":\"status\",\"model\":\"test-model\",\"model_origin\":\"default\",\"effort\":\"auto\",\"update_channel\":\"stable\",\"build_channel\":\"stable\",\"build_revision\":\"\",\"auth\":\"missing\",\"auth_refreshable\":false,\"auth_help\":\"gm needs access to Vercel AI Gateway. Run gm login to sign in, gm login vercel --api-key to use an API key, or set AI_GATEWAY_API_KEY.\",\"permission_mode\":\"auto\",\"workspace\":\"/tmp/fx\",\"history_turns\":0,\"session_permission_grants\":0,\"agent_step_limit\":42,\"ultrafast_requested\":false,\"mcp\":{\"connection_check\":\"not_checked\",\"servers\":[],\"configuration_issues\":[],\"inspection_error\":null}}\n",
         capture.stdout.written(),
     );
     try std.testing.expect(!std.mem.endsWith(u8, capture.stdout.written(), "\n\n"));
@@ -7221,7 +7221,7 @@ test "writeRenderedJsonLine falls back to heap and appends exactly one newline" 
     );
 
     try std.testing.expectEqualStrings(
-        "{\"kind\":\"status\",\"model\":\"test-model\",\"model_origin\":\"default\",\"effort\":\"auto\",\"update_channel\":\"stable\",\"build_channel\":\"stable\",\"build_revision\":\"\",\"auth\":\"missing\",\"auth_refreshable\":false,\"auth_help\":\"fx needs access to Vercel AI Gateway. Run fx login to sign in, fx login vercel --api-key to use an API key, or set AI_GATEWAY_API_KEY.\",\"permission_mode\":\"manual\",\"workspace\":\"/tmp/fx\",\"history_turns\":0,\"session_permission_grants\":0,\"agent_step_limit\":42,\"ultrafast_requested\":true}\n",
+        "{\"kind\":\"status\",\"model\":\"test-model\",\"model_origin\":\"default\",\"effort\":\"auto\",\"update_channel\":\"stable\",\"build_channel\":\"stable\",\"build_revision\":\"\",\"auth\":\"missing\",\"auth_refreshable\":false,\"auth_help\":\"gm needs access to Vercel AI Gateway. Run gm login to sign in, gm login vercel --api-key to use an API key, or set AI_GATEWAY_API_KEY.\",\"permission_mode\":\"manual\",\"workspace\":\"/tmp/fx\",\"history_turns\":0,\"session_permission_grants\":0,\"agent_step_limit\":42,\"ultrafast_requested\":true}\n",
         capture.stdout.written(),
     );
 }
