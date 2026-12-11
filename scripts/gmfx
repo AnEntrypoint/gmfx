@@ -125,6 +125,12 @@ PY
       housekeeping
       echo "batch in run $RID: $ok complete, $bad quarantined of $n"
       ;;
+    output)
+      run_current; file="${1:-}"
+      [ -n "$file" ] && [ -f "$file" ] || { echo "gmfx: run output needs a JSON file" >&2; exit 2; }
+      python3 -c "import json,sys;json.load(open(sys.argv[1]))" "$file" 2>/dev/null || { echo "gmfx: run output refused: not valid JSON" >&2; log refused "output not valid JSON"; exit 3; }
+      cp "$file" "$RUNS/$RID/output.json"; log output "wrote output.json ($(wc -c < "$RUNS/$RID/output.json") bytes)"
+      echo "output recorded beside the log in run $RID" ;;
     tdd)
       run_current; sub="${1:-}"; [ $# -gt 0 ] && shift
       AREA="$ROOT/work/ephemeral/$RID"
@@ -191,6 +197,9 @@ PY
         echo "gmfx: finish refused: the rules notice was not delivered for run $RID" >&2; exit 3
       fi
       AREA="$ROOT/work/ephemeral/$RID"
+      if [ -f "$RUNS/$RID/schema.json" ] && [ ! -f "$RUNS/$RID/output.json" ]; then
+        echo "gmfx: finish refused: a schema run needs its JSON output first (run output <file>)" >&2; log refused "no output"; exit 3
+      fi
       if [ -d "$AREA" ]; then
         unmarked="$(for t in "$AREA"/*; do [ -e "$t" ] || continue; case "$t" in *.keep) continue ;; esac; [ -f "$t.keep" ] || basename "$t"; done | tr '\n' ' ')"
         if [ -n "$unmarked" ]; then
@@ -207,7 +216,7 @@ PY
       housekeeping
       printf 'finished\n' > "$RUNS/$RID/state"; rm -f "$RUNS/current"
       printf 'run %s finished. witness: %s\n' "$RID" "$witness" ;;
-    *) echo "gmfx run: start [--schema f --input f] | step | batch <op> <items.json> | row add|done | tdd begin|add|run|clean | finish" >&2; exit 2 ;;
+    *) echo "gmfx run: start [--schema f --input f] | step | batch <op> <items.json> | row add|done | tdd begin|add|run|clean | output <json> | finish" >&2; exit 2 ;;
   esac
 }
 
