@@ -19,6 +19,10 @@ pub fn routesThroughCurl(url: []const u8) bool {
 }
 
 pub fn post(alloc: std.mem.Allocator, url: []const u8, headers: []const std.http.Header, payload: []const u8) !Response {
+    return request(alloc, "POST", url, headers, payload);
+}
+
+pub fn request(alloc: std.mem.Allocator, method: []const u8, url: []const u8, headers: []const std.http.Header, payload: []const u8) !Response {
     const io = io_mod.getIo();
     var tmp_name_buf: [64]u8 = undefined;
     const tmp_name = std.fmt.bufPrint(&tmp_name_buf, "fx-curl-{x}.json", .{io_mod.milliTimestamp()}) catch unreachable;
@@ -41,10 +45,12 @@ pub fn post(alloc: std.mem.Allocator, url: []const u8, headers: []const std.http
     }
     try env.put("FX_CURL_URL", url);
     try env.put("FX_CURL_PAYLOAD", payload_path);
+    try env.put("FX_CURL_METHOD", method);
 
     var script: std.ArrayList(u8) = .empty;
     defer script.deinit(alloc);
-    try script.appendSlice(alloc, "curl -sS -X POST --data-binary @\"$FX_CURL_PAYLOAD\" -w '\\n%{http_code}'");
+    try script.appendSlice(alloc, "curl -sS -X \"$FX_CURL_METHOD\" -w '\\n%{http_code}'");
+    if (std.mem.eql(u8, method, "POST")) try script.appendSlice(alloc, " --data-binary @\"$FX_CURL_PAYLOAD\"");
     for (headers, 0..) |header, index| {
         const env_name = try std.fmt.allocPrint(alloc, "FX_CURL_H{d}", .{index});
         defer alloc.free(env_name);

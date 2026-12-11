@@ -12,6 +12,7 @@ const io_mod = @import("../shared/io.zig");
 const signal_policy = @import("../shared/signal_policy.zig");
 const model_tool_schema = @import("../tooling/model_tool_schema.zig");
 const tool_args = @import("../tooling/tool_args.zig");
+const curl_route = @import("../../gateway/curl_route.zig");
 const js_host_workspace = @import("../hosts/js_host_workspace.zig");
 
 const Allocator = std.mem.Allocator;
@@ -1036,6 +1037,27 @@ fn netAuthorize(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     return encode(alloc, .{ .ok = true });
 }
 
+fn netFetchThroughCurl(alloc: Allocator, method: []const u8, url_text: []const u8, headers_parsed: ?std.json.Parsed(std.json.Value), post_body: ?[]u8) anyerror![]u8 {
+    var headers: std.ArrayList(std.http.Header) = .empty;
+    defer headers.deinit(alloc);
+    if (headers_parsed) |parsed| {
+        var iterator = parsed.value.object.iterator();
+        while (iterator.next()) |entry| {
+            const name = entry.key_ptr.*;
+            if (std.ascii.eqlIgnoreCase(name, "host") or std.ascii.eqlIgnoreCase(name, "content-length") or std.ascii.eqlIgnoreCase(name, "connection")) continue;
+            try headers.append(alloc, .{ .name = name, .value = entry.value_ptr.string });
+        }
+    }
+    const response = curl_route.request(alloc, method, url_text, headers.items, post_body orelse "") catch |err| {
+        return encode(alloc, .{ .ok = false, .@"error" = @errorName(err) });
+    };
+    defer alloc.free(response.body);
+    const encoded = try alloc.alloc(u8, std.base64.standard.Encoder.calcSize(response.body.len));
+    defer alloc.free(encoded);
+    _ = std.base64.standard.Encoder.encode(encoded, response.body);
+    return encode(alloc, .{ .ok = true, .status = @backingInt(response.status), .url = url_text, .body = @as([]const u8, encoded) });
+}
+
 fn netFetch(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
     const url_text = stringArg(args, "url") orelse return invalidField(alloc, "url", "a string");
     const method = stringArg(args, "method") orelse "GET";
@@ -1074,6 +1096,7 @@ fn netFetch(alloc: Allocator, args: std.json.ObjectMap) anyerror![]u8 {
             try header_text.writer.print("{s}: {s}\r\n", .{ name, value });
         }
     }
+    if (!loopback and curl_route.routesThroughCurl(url_text)) return netFetchThroughCurl(alloc, method, url_text, headers_parsed, post_body);
     var validated = url_policy.normalizeWith(alloc, url_text, loopback) catch |err| {
         const message = switch (err) {
             error.NonPublicAddress, error.SingleLabelHost => "web_fetch only fetches known public HTTP(S) URLs",
