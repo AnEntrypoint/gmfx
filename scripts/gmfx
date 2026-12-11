@@ -2,69 +2,161 @@
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 RUNS="$ROOT/runs/gmfx"
-RULES="rules: verify before finish (run what you built and read its output); finish needs a witness that quotes the evidence; finish is refused while a row is open; never print or store secrets; stop only the processes this run started, by PID."
+RULES="rules: verify before finish (run what you built and read its output); finish needs a witness that quotes the evidence; finish is refused while a row is open; never print or store secrets; stop only the processes this run started, by PID; a schema change stops the run until it is re-validated."
 
+now() { date +%Y-%m-%dT%H:%M:%S; }
+log() { printf '%s\t%s\t%s\n' "$(now)" "$1" "$2" >> "$RUNS/$RID/log"; }
 run_current() {
-  if [ -n "${GMFX_RUN:-}" ]; then printf '%s\n' "$GMFX_RUN"; return; fi
+  if [ -n "${GMFX_RUN:-}" ]; then RID="$GMFX_RUN"; return; fi
   [ -f "$RUNS/current" ] || { echo "gmfx: no run is open; run: gmfx run start <task>" >&2; exit 2; }
-  cat "$RUNS/current"
+  RID="$(cat "$RUNS/current")"
+}
+housekeeping() {
+  find "$RUNS/$RID" -name '*.tmp' -type f -exec rm -f {} + 2>/dev/null || true
+  if [ -f "$RUNS/$RID/tmp" ]; then rm -rf "$RUNS/$RID/tmp"; fi
+  if [ -f "$RUNS/$RID/steps" ]; then awk '!seen[$0]++' "$RUNS/$RID/steps" > "$RUNS/$RID/steps.dedup" && mv "$RUNS/$RID/steps.dedup" "$RUNS/$RID/steps"; fi
+  log housekeeping "tmp removed, steps deduplicated"
+}
+drift_check() {
+  [ -f "$RUNS/$RID/schema.sha256" ] || return 0
+  now_sha="$(sha256sum "$RUNS/$RID/schema.json" | cut -d' ' -f1)"
+  if [ "$now_sha" != "$(cat "$RUNS/$RID/schema.sha256")" ]; then
+    log drift "schema changed: stored $(cat "$RUNS/$RID/schema.sha256") now $now_sha"
+    echo "gmfx: schema drift in run $RID: the schema changed since validation; re-validate with gmfx run start" >&2
+    exit 4
+  fi
+}
+
+validate() {
+  python3 - "$1" "$2" "$RUNS/$RID" <<'PY'
+import json,sys,os
+schema_path,input_path,out=sys.argv[1],sys.argv[2],sys.argv[3]
+schema=json.load(open(schema_path))
+data=json.load(open(input_path))
+types={'string':str,'number':(int,float),'bool':bool,'array':list,'object':dict}
+valid={}; quarantine=[]
+for name,spec in schema['fields'].items():
+    t=spec.get('type','string'); req=spec.get('required',False)
+    if name not in data:
+        if req: quarantine.append({'field':name,'status':'UNPROVEN','reason':'missing required field'})
+        continue
+    v=data[name]
+    ok=isinstance(v,types[t]) and not (t=='number' and isinstance(v,bool))
+    if ok: valid[name]=v
+    else: quarantine.append({'field':name,'status':'UNPROVEN','reason':'expected %s, got %s'%(t,type(v).__name__)})
+with open(os.path.join(out,'validated.json'),'w') as f: json.dump(valid,f,sort_keys=True)
+with open(os.path.join(out,'quarantine.jsonl'),'a') as f:
+    for q in quarantine: f.write(json.dumps(q,sort_keys=True)+'\n')
+req_fields=[n for n,s in schema['fields'].items() if s.get('required')]
+missing_required=[n for n in req_fields if n not in valid]
+print('valid=%d quarantined=%d required_missing=%d'%(len(valid),len(quarantine),len(missing_required)))
+sys.exit(3 if not valid and quarantine else 0)
+PY
 }
 
 run_cmd() {
   action="${1:-}"; [ $# -gt 0 ] && shift
   case "$action" in
     start)
+      schema=""; input=""
+      while [ $# -gt 0 ]; do
+        case "$1" in
+          --schema) schema="$2"; shift 2 ;;
+          --input) input="$2"; shift 2 ;;
+          *) break ;;
+        esac
+      done
       task="$*"; [ -n "$task" ] || { echo "gmfx: run start needs a task" >&2; exit 2; }
-      id="$(date +%Y%m%d-%H%M%S)-$$"
-      mkdir -p "$RUNS/$id"
-      printf '%s\n' "$task" > "$RUNS/$id/task"
-      : > "$RUNS/$id/steps"
-      : > "$RUNS/$id/rows"
-      printf 'shown\n' > "$RUNS/$id/rules"
+      id="$(date +%Y%m%d-%H%M%S)-$$"; RID="$id"
+      mkdir -p "$RUNS/$id"; : > "$RUNS/$id/steps"; : > "$RUNS/$id/rows"; : > "$RUNS/$id/log"
+      printf '%s\n' "$task" > "$RUNS/$id/task"; printf 'shown\n' > "$RUNS/$id/rules"
+      log start "task: $task"
+      if [ -n "$schema" ]; then
+        cp "$schema" "$RUNS/$id/schema.json"
+        sha256sum "$RUNS/$id/schema.json" | cut -d' ' -f1 > "$RUNS/$id/schema.sha256"
+        log schema "validated $(sha256sum "$RUNS/$id/schema.json" | cut -c1-12)"
+        if [ -n "$input" ]; then
+          log input "read $input"
+          if ! validate "$RUNS/$id/schema.json" "$input"; then
+            log refused "required fields missing; run not started"
+            rm -rf "$RUNS/$id"; echo "gmfx: run start refused: required fields missing (see the quarantine record)" >&2; exit 3
+          fi
+          log validated "fields extracted, invalid fields quarantined"
+        fi
+      fi
       printf '%s\n' "$id" > "$RUNS/current"
       printf 'run %s started: %s\n%s\n' "$id" "$task" "$RULES"
       ;;
     step)
-      id="$(run_current)"; note="$*"
+      run_current; note="$*"
       [ -n "$note" ] || { echo "gmfx: run step needs a note" >&2; exit 2; }
-      printf '%s\t%s\n' "$(date +%H:%M:%S)" "$note" >> "$RUNS/$id/steps"
-      echo "step recorded in run $id"
+      drift_check
+      printf '%s\t%s\n' "$(date +%H:%M:%S)" "$note" >> "$RUNS/$RID/steps"
+      log step "$note"
+      housekeeping
+      echo "step recorded in run $RID"
+      ;;
+    batch)
+      run_current; op="${1:-}"; items="${2:-}"
+      [ -n "$op" ] && [ -f "$items" ] || { echo "gmfx: run batch needs an operation and an items JSON array file" >&2; exit 2; }
+      drift_check
+      python3 - "$items" "$RUNS/$RID" <<'PY'
+import json,sys
+items=json.load(open(sys.argv[1]))
+assert isinstance(items,list), 'items must be a JSON array'
+open(sys.argv[2]+'/items.json','w').write(json.dumps(items))
+PY
+      n=$(python3 -c "import json;print(len(json.load(open('$items'))))")
+      ok=0; bad=0; i=0
+      : > "$RUNS/$RID/results.jsonl"
+      while [ "$i" -lt "$n" ]; do
+        item="$(python3 -c "import json,sys;print(json.dumps(json.load(open('$items'))[$i]))")"
+        if out="$(GMFX_ITEM="$item" sh -c "$op" 2>&1)"; then
+          ok=$((ok+1)); printf '{"index":%d,"status":"complete"}\n' "$i" >> "$RUNS/$RID/results.jsonl"
+          log batch "item $i complete"
+        else
+          bad=$((bad+1))
+          printf '%s' "$out" | python3 -c "import json,sys;print(json.dumps({'index':$i,'status':'UNPROVEN','reason':sys.stdin.read()[:400]}))" >> "$RUNS/$RID/quarantine.jsonl"
+          printf '{"index":%d,"status":"quarantined"}\n' "$i" >> "$RUNS/$RID/results.jsonl"
+          log batch "item $i quarantined"
+        fi
+        i=$((i+1))
+      done
+      housekeeping
+      echo "batch in run $RID: $ok complete, $bad quarantined of $n"
       ;;
     row)
-      id="$(run_current)"; sub="${1:-}"; [ $# -gt 0 ] && shift
+      run_current; sub="${1:-}"; [ $# -gt 0 ] && shift
       case "$sub" in
         add)
           text="$*"; [ -n "$text" ] || { echo "gmfx: row add needs text" >&2; exit 2; }
-          n=$(( $(wc -l < "$RUNS/$id/rows") + 1 ))
-          printf '%s\topen\t%s\n' "$n" "$text" >> "$RUNS/$id/rows"
-          echo "row $n opened in run $id"
-          ;;
+          n=$(( $(wc -l < "$RUNS/$RID/rows") + 1 ))
+          printf '%s\topen\t%s\n' "$n" "$text" >> "$RUNS/$RID/rows"; log row "opened $n"
+          echo "row $n opened in run $RID" ;;
         done)
           n="${1:-}"; [ -n "$n" ] || { echo "gmfx: row done needs a row number" >&2; exit 2; }
-          awk -F'\t' -v n="$n" 'BEGIN{OFS="\t"} $1==n{$2="done"} {print}' "$RUNS/$id/rows" > "$RUNS/$id/rows.tmp"
-          mv "$RUNS/$id/rows.tmp" "$RUNS/$id/rows"
-          echo "row $n done in run $id"
-          ;;
+          awk -F'\t' -v n="$n" 'BEGIN{OFS="\t"} $1==n{$2="done"} {print}' "$RUNS/$RID/rows" > "$RUNS/$RID/rows.tmp"
+          mv "$RUNS/$RID/rows.tmp" "$RUNS/$RID/rows"; log row "done $n"
+          echo "row $n done in run $RID" ;;
         *) echo "gmfx: row add|done" >&2; exit 2 ;;
-      esac
-      ;;
+      esac ;;
     finish)
-      id="$(run_current)"; witness="$*"
-      if [ "$(cat "$RUNS/$id/rules" 2>/dev/null)" != "shown" ]; then
-        echo "gmfx: finish refused: the rules notice was not delivered for run $id" >&2; exit 3
+      run_current; witness="$*"
+      drift_check
+      if [ "$(cat "$RUNS/$RID/rules" 2>/dev/null)" != "shown" ]; then
+        echo "gmfx: finish refused: the rules notice was not delivered for run $RID" >&2; exit 3
       fi
-      open="$(awk -F'\t' '$2=="open"{print $1": "$3}' "$RUNS/$id/rows")"
+      open="$(awk -F'\t' '$2=="open"{print $1": "$3}' "$RUNS/$RID/rows")"
       if [ -n "$open" ]; then
-        echo "gmfx: finish refused: open row in run $id: $(printf '%s' "$open" | head -1)" >&2
-        exit 3
+        echo "gmfx: finish refused: open row in run $RID: $(printf '%s' "$open" | head -1)" >&2; log refused "open row"; exit 3
       fi
       [ -n "$witness" ] || { echo "gmfx: finish refused: a witness is required" >&2; exit 3; }
-      printf '%s\n' "$witness" > "$RUNS/$id/witness"
-      printf 'finished\n' > "$RUNS/$id/state"
-      rm -f "$RUNS/current"
-      printf 'run %s finished. witness: %s\n' "$id" "$witness"
-      ;;
-    *) echo "gmfx run: start | step | row add|done | finish" >&2; exit 2 ;;
+      printf '%s\n' "$witness" > "$RUNS/$RID/witness"
+      log finish "witness recorded"
+      housekeeping
+      printf 'finished\n' > "$RUNS/$RID/state"; rm -f "$RUNS/current"
+      printf 'run %s finished. witness: %s\n' "$RID" "$witness" ;;
+    *) echo "gmfx run: start [--schema f --input f] | step | batch <op> <items.json> | row add|done | finish" >&2; exit 2 ;;
   esac
 }
 
