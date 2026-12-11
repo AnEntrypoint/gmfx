@@ -1,0 +1,2 @@
+#!/bin/sh
+OPENROUTER_API_KEY="$(grep ^OPENROUTER_KEY= /data/workspace/fx/.env | cut -d= -f2-)" exec /data/workspace/fx/fx/zig-out/bin/fx "$@" --model meta/muse-ember-1.1:free
