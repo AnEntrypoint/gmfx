@@ -1,2 +1,72 @@
 #!/bin/sh
-OPENROUTER_API_KEY="$(grep ^OPENROUTER_KEY= /data/workspace/fx/.env | cut -d= -f2-)" exec /data/workspace/fx/fx/zig-out/bin/fx "$@" --model meta/muse-ember-1.1:free
+set -eu
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+RUNS="$ROOT/runs/gmfx"
+RULES="rules: verify before finish (run what you built and read its output); finish needs a witness that quotes the evidence; finish is refused while a row is open; never print or store secrets; stop only the processes this run started, by PID."
+
+run_current() {
+  if [ -n "${GMFX_RUN:-}" ]; then printf '%s\n' "$GMFX_RUN"; return; fi
+  [ -f "$RUNS/current" ] || { echo "gmfx: no run is open; run: gmfx run start <task>" >&2; exit 2; }
+  cat "$RUNS/current"
+}
+
+run_cmd() {
+  action="${1:-}"; [ $# -gt 0 ] && shift
+  case "$action" in
+    start)
+      task="$*"; [ -n "$task" ] || { echo "gmfx: run start needs a task" >&2; exit 2; }
+      id="$(date +%Y%m%d-%H%M%S)-$$"
+      mkdir -p "$RUNS/$id"
+      printf '%s\n' "$task" > "$RUNS/$id/task"
+      : > "$RUNS/$id/steps"
+      : > "$RUNS/$id/rows"
+      printf 'shown\n' > "$RUNS/$id/rules"
+      printf '%s\n' "$id" > "$RUNS/current"
+      printf 'run %s started: %s\n%s\n' "$id" "$task" "$RULES"
+      ;;
+    step)
+      id="$(run_current)"; note="$*"
+      [ -n "$note" ] || { echo "gmfx: run step needs a note" >&2; exit 2; }
+      printf '%s\t%s\n' "$(date +%H:%M:%S)" "$note" >> "$RUNS/$id/steps"
+      echo "step recorded in run $id"
+      ;;
+    row)
+      id="$(run_current)"; sub="${1:-}"; [ $# -gt 0 ] && shift
+      case "$sub" in
+        add)
+          text="$*"; [ -n "$text" ] || { echo "gmfx: row add needs text" >&2; exit 2; }
+          n=$(( $(wc -l < "$RUNS/$id/rows") + 1 ))
+          printf '%s\topen\t%s\n' "$n" "$text" >> "$RUNS/$id/rows"
+          echo "row $n opened in run $id"
+          ;;
+        done)
+          n="${1:-}"; [ -n "$n" ] || { echo "gmfx: row done needs a row number" >&2; exit 2; }
+          awk -F'\t' -v n="$n" 'BEGIN{OFS="\t"} $1==n{$2="done"} {print}' "$RUNS/$id/rows" > "$RUNS/$id/rows.tmp"
+          mv "$RUNS/$id/rows.tmp" "$RUNS/$id/rows"
+          echo "row $n done in run $id"
+          ;;
+        *) echo "gmfx: row add|done" >&2; exit 2 ;;
+      esac
+      ;;
+    finish)
+      id="$(run_current)"; witness="$*"
+      if [ "$(cat "$RUNS/$id/rules" 2>/dev/null)" != "shown" ]; then
+        echo "gmfx: finish refused: the rules notice was not delivered for run $id" >&2; exit 3
+      fi
+      open="$(awk -F'\t' '$2=="open"{print $1": "$3}' "$RUNS/$id/rows")"
+      if [ -n "$open" ]; then
+        echo "gmfx: finish refused: open row in run $id: $(printf '%s' "$open" | head -1)" >&2
+        exit 3
+      fi
+      [ -n "$witness" ] || { echo "gmfx: finish refused: a witness is required" >&2; exit 3; }
+      printf '%s\n' "$witness" > "$RUNS/$id/witness"
+      printf 'finished\n' > "$RUNS/$id/state"
+      rm -f "$RUNS/current"
+      printf 'run %s finished. witness: %s\n' "$id" "$witness"
+      ;;
+    *) echo "gmfx run: start | step | row add|done | finish" >&2; exit 2 ;;
+  esac
+}
+
+if [ "${1:-}" = "run" ]; then shift; run_cmd "$@"; exit $?; fi
+OPENROUTER_API_KEY="$(grep ^OPENROUTER_KEY= "$ROOT/../.env" | cut -d= -f2-)" exec "$ROOT/zig-out/bin/fx" "$@" --model meta/muse-ember-1.1:free
