@@ -61,3 +61,6 @@ __pycache__/
 
 # The pinned edge.js build (scripts/edgejs-build.sh)
 .edgejs/
+
+# Ephemeral TDD areas (gmfx run tdd)
+/work/ephemeral/

@@ -125,6 +125,50 @@ PY
       housekeeping
       echo "batch in run $RID: $ok complete, $bad quarantined of $n"
       ;;
+    tdd)
+      run_current; sub="${1:-}"; [ $# -gt 0 ] && shift
+      AREA="$ROOT/work/ephemeral/$RID"
+      case "$sub" in
+        begin)
+          mkdir -p "$AREA"; log tdd "begin area work/ephemeral/$RID"
+          echo "test area work/ephemeral/$RID ready" ;;
+        add)
+          name="${1:-}"; body="${2:-}"; keep="${3:-}"
+          [ -n "$name" ] && [ -f "$body" ] || { echo "gmfx: tdd add needs a name and a body file" >&2; exit 2; }
+          mkdir -p "$AREA"; cp "$body" "$AREA/$name"; chmod +x "$AREA/$name"
+          [ "$keep" = keep ] && : > "$AREA/$name.keep"
+          log tdd "added $name${keep:+ (keep)}"
+          echo "added $name" ;;
+        run)
+          [ -d "$AREA" ] || { echo "gmfx: no test area; run tdd begin" >&2; exit 2; }
+          pass=0; fail=0
+          for t in "$AREA"/*; do
+            case "$t" in *.keep) continue ;; esac
+            if sh "$t" > /dev/null 2>&1; then pass=$((pass+1)); r=pass; else fail=$((fail+1)); r=fail; fi
+            log tdd "run $(basename "$t") $r"
+            echo "$r $(basename "$t")"
+          done
+          echo "tdd: $pass pass, $fail fail" ;;
+        clean)
+          [ -d "$AREA" ] || { echo "gmfx: no test area" >&2; exit 2; }
+          removed=""
+          for t in "$AREA"/*; do
+            [ -e "$t" ] || continue
+            case "$t" in *.keep) continue ;; esac
+            name="$(basename "$t")"
+            if [ -f "$AREA/$name.keep" ]; then
+              mkdir -p "$ROOT/tests/ephemeral"; mv "$t" "$ROOT/tests/ephemeral/$RID-$name"; mv "$AREA/$name.keep" "$ROOT/tests/ephemeral/$RID-$name.keep"
+              log tdd "kept $name in tests/ephemeral as $RID-$name"
+            else
+              rm -f "$t"; removed="$removed $name"
+            fi
+          done
+          rm -f "$AREA"/*.keep 2>/dev/null || true
+          rmdir "$AREA" 2>/dev/null || true
+          log tdd "removed:${removed:- none}"
+          echo "cleaned area, removed:${removed:- none}" ;;
+        *) echo "gmfx run tdd: begin | add <name> <body> [keep] | run | clean" >&2; exit 2 ;;
+      esac ;;
     row)
       run_current; sub="${1:-}"; [ $# -gt 0 ] && shift
       case "$sub" in
@@ -146,6 +190,13 @@ PY
       if [ "$(cat "$RUNS/$RID/rules" 2>/dev/null)" != "shown" ]; then
         echo "gmfx: finish refused: the rules notice was not delivered for run $RID" >&2; exit 3
       fi
+      AREA="$ROOT/work/ephemeral/$RID"
+      if [ -d "$AREA" ]; then
+        unmarked="$(for t in "$AREA"/*; do [ -e "$t" ] || continue; case "$t" in *.keep) continue ;; esac; [ -f "$t.keep" ] || basename "$t"; done | tr '\n' ' ')"
+        if [ -n "$unmarked" ]; then
+          echo "gmfx: finish refused: unmarked asset in work/ephemeral/$RID: $unmarked(run tdd clean first)" >&2; log refused "unmarked asset: $unmarked"; exit 3
+        fi
+      fi
       open="$(awk -F'\t' '$2=="open"{print $1": "$3}' "$RUNS/$RID/rows")"
       if [ -n "$open" ]; then
         echo "gmfx: finish refused: open row in run $RID: $(printf '%s' "$open" | head -1)" >&2; log refused "open row"; exit 3
@@ -156,7 +207,7 @@ PY
       housekeeping
       printf 'finished\n' > "$RUNS/$RID/state"; rm -f "$RUNS/current"
       printf 'run %s finished. witness: %s\n' "$RID" "$witness" ;;
-    *) echo "gmfx run: start [--schema f --input f] | step | batch <op> <items.json> | row add|done | finish" >&2; exit 2 ;;
+    *) echo "gmfx run: start [--schema f --input f] | step | batch <op> <items.json> | row add|done | tdd begin|add|run|clean | finish" >&2; exit 2 ;;
   esac
 }
 
