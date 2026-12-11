@@ -249,9 +249,9 @@ test "run_code tool_call carries its body as JavaScript and its update lists eac
     try acp_types.writeToolCallWithContent(&out.writer, call.id, acpToolName(call.name), presentation.title, mapToolKind(call.name), .pending, null, presentation.meta, try pendingContentText(arena, call));
     const pending = try std.json.parseFromSliceLeaky(std.json.Value, arena, out.writer.buffered(), .{});
     try std.testing.expectEqualStrings("execute", pending.object.get("kind").?.string);
-    try std.testing.expectEqualStrings("run_code const a = await gm.read_file({path:'a.txt'});", pending.object.get("title").?.string);
+    try std.testing.expectEqualStrings("run_code const a = await fx.read_file({path:'a.txt'});", pending.object.get("title").?.string);
     const content = pending.object.get("content").?.array.items[0].object.get("content").?.object;
-    try std.testing.expectEqualStrings("```js\n  const a = await gm.read_file({path:'a.txt'});\nreturn 3;\n```", content.get("text").?.string);
+    try std.testing.expectEqualStrings("```js\n  const a = await fx.read_file({path:'a.txt'});\nreturn 3;\n```", content.get("text").?.string);
     const update_text = try resultContentText(arena, builtin_tools.registry, call, run_code_presentation.test_output);
     try std.testing.expectEqualStrings(run_code_presentation.test_detail, update_text orelse return error.TestExpectedRunCodeContent);
     try std.testing.expect(try pendingContentText(arena, .{ .id = "r", .name = "read_file", .arguments_json = "{}" }) == null);

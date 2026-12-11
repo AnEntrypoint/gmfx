@@ -7,12 +7,12 @@
   delete globalThis.prompt;
   const catalog = JSON.parse(verbsText);
   const rawCall = (name, args) => JSON.parse(callHost(name, JSON.stringify(args ?? {})));
-  const gm = {};
+  const fx = {};
   for (const verb of catalog) {
     if (verb.kind === 'host') {
-      gm[verb.name] = (args) => rawCall(verb.name, args);
+      fx[verb.name] = (args) => rawCall(verb.name, args);
     } else {
-      gm[verb.name] = (args) => {
+      fx[verb.name] = (args) => {
         const reply = rawCall(verb.name, args);
         if (reply.ok === false) throw new Error(reply.error ?? verb.name + ' failed');
         return reply.text;
@@ -20,8 +20,8 @@
     }
   }
   const aliases = { run_shell: 'Bash', grep: 'grep_files', find: 'glob_files', fetch: 'FetchURL' };
-  for (const [alias, name] of Object.entries(aliases)) if (gm[name]) gm[alias] = gm[name];
-  gm.verbs = (args) => {
+  for (const [alias, name] of Object.entries(aliases)) if (fx[name]) fx[alias] = fx[name];
+  fx.verbs = (args) => {
     if (args && args.names) return catalog.map((verb) => verb.name);
     if (args && args.name !== undefined) {
       const found = catalog.find((verb) => verb.name === args.name);
@@ -30,7 +30,7 @@
     }
     return catalog;
   };
-  globalThis.gm = gm;
+  globalThis.fx = fx;
   let host = null;
   let hostFailure = null;
   const hostReady = import('fx:host').then((loaded) => { host = loaded.default; }, (error) => { hostFailure = error; });
@@ -96,15 +96,15 @@
     return module.exports;
   };
   const makeRequire = (dir) => (spec) => {
-    if (spec === 'gm') return gm;
-    if (spec.startsWith('gm/')) {
-      const verb = gm[spec.slice(3)];
+    if (spec === 'fx') return fx;
+    if (spec.startsWith('fx/')) {
+      const verb = fx[spec.slice(3)];
       if (verb === undefined) throw new Error("Cannot find verb '" + spec.slice(3) + "'");
       return verb;
     }
     if (spec === 'fx:host') return loadedHost();
     if (spec.startsWith('tjs:')) {
-      throw new Error("'" + spec + "' is not available in run_code; use gm.read_file, gm.write_file, gm.fs_read or gm.run_shell");
+      throw new Error("'" + spec + "' is not available in run_code; use fx.read_file, fx.write_file, fx.fs_read or fx.run_shell");
     }
     if (spec.startsWith('./') || spec.startsWith('../') || spec.startsWith('/')) {
       const target = spec.startsWith('/') ? spec : dir + '/' + spec;
@@ -140,5 +140,5 @@
     }
     return lines.join('\n') + '\n';
   };
-  return [gm, require, hostReady];
+  return [fx, require, hostReady];
 })

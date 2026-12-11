@@ -86,9 +86,9 @@ const root_source = blk: {
         if (row.target != null) entries = entries ++ "  '" ++ row.name ++ "': fxRuntime." ++ row.member ++ ",\n";
     }
     break :blk "import { fxRuntime } from '" ++ runtime_module ++ "'\n" ++
-        "const gm = globalThis.gm\n" ++
-        "const catalog = gm.verbs()\n" ++
-        "const pick = (kind) => Object.freeze(Object.fromEntries(catalog.filter((verb) => verb.kind === kind).map((verb) => [verb.name, gm[verb.name]])))\n" ++
+        "const fx = globalThis.fx\n" ++
+        "const catalog = fx.verbs()\n" ++
+        "const pick = (kind) => Object.freeze(Object.fromEntries(catalog.filter((verb) => verb.kind === kind).map((verb) => [verb.name, fx[verb.name]])))\n" ++
         "export const version = Object.freeze({ interface: 1, minor: 0, host: 'fx' })\n" ++
         "export const tools = pick('tool')\n" ++
         "export const verbs = pick('host')\n" ++

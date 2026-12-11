@@ -25,7 +25,7 @@ pub const tool_name = "run_code";
 
 pub const not_admitted_code = "EFX_TOOL_NOT_ADMITTED";
 
-const description_head = "Run a JavaScript function body and return its value. gm.<verb>(args) calls a verb, gm.verbs({names:true}) lists names, gm.verbs({name}) gives a description and input schema. MCP tools are verbs named mcp__<server>__<tool>. Verbs: ";
+const description_head = "Run a JavaScript function body and return its value. fx.<verb>(args) calls a verb, fx.verbs({names:true}) lists names, fx.verbs({name}) gives a description and input schema. MCP tools are verbs named mcp__<server>__<tool>. Verbs: ";
 
 pub fn describedHostVerb(name: []const u8) bool {
     const hidden_prefixes = [_][]const u8{ "proc_", "zstd_", "brotli_", "dns_", "watch_", "serve_", "ws_", "conn_", "pty_", "sqlite_", "signal_" };
@@ -744,7 +744,7 @@ test "inner call ids carry the parent call id, so two bodies never repeat one" {
         const result = try tool_dispatch.dispatchToolCall(ctx, builtin_tools.registry_with_tower, .{
             .id = parent,
             .name = "run_code",
-            .arguments_json = "{\"body\":\"gm.glob_files({ pattern: 'a' }); gm.glob_files({ pattern: 'b' }); return 1;\"}",
+            .arguments_json = "{\"body\":\"fx.glob_files({ pattern: 'a' }); fx.glob_files({ pattern: 'b' }); return 1;\"}",
         });
         if (result.status != .success) return error.RunCodeDidNotSucceed;
     }
@@ -774,7 +774,7 @@ test "an image an inner verb returns reaches the run_code result's attachments" 
     const result = try tool_dispatch.dispatchToolCall(ctx, builtin_tools.registry_with_tower, .{
         .id = "call-image",
         .name = "run_code",
-        .arguments_json = "{\"body\":\"gm.glob_files({ pattern: 'a' }); gm.glob_files({ pattern: 'b' }); return 1;\"}",
+        .arguments_json = "{\"body\":\"fx.glob_files({ pattern: 'a' }); fx.glob_files({ pattern: 'b' }); return 1;\"}",
     });
     try std.testing.expectEqual(tool_dispatch.DispatchResult.Status.success, result.status);
     try std.testing.expectEqual(@as(usize, 2), result.images.len);
@@ -803,7 +803,7 @@ test "a failed inner command's result json reaches the run_code result and fails
     const result = try tool_dispatch.dispatchToolCall(ctx, builtin_tools.registry_with_tower, .{
         .id = "call-command",
         .name = "run_code",
-        .arguments_json = "{\"body\":\"return gm.glob_files({ pattern: 'a' });\"}",
+        .arguments_json = "{\"body\":\"return fx.glob_files({ pattern: 'a' });\"}",
     });
     try std.testing.expectEqual(tool_dispatch.DispatchResult.Status.failure, result.status);
     try std.testing.expectEqualStrings(json, result.command_result_json.?);
@@ -830,7 +830,7 @@ test "a denied inner call reports the permission denial and fails the run_code r
     const result = try tool_dispatch.dispatchToolCall(ctx, builtin_tools.registry_with_tower, .{
         .id = "call-denied",
         .name = "run_code",
-        .arguments_json = "{\"body\":\"try { gm.glob_files({ pattern: 'a' }); } catch (error) {} return 1;\"}",
+        .arguments_json = "{\"body\":\"try { fx.glob_files({ pattern: 'a' }); } catch (error) {} return 1;\"}",
     });
     try std.testing.expectEqual(tool_dispatch.DispatchResult.Status.failure, result.status);
     try std.testing.expect(denied);
@@ -854,7 +854,7 @@ test "an inner call that succeeds leaves the run_code result without command jso
     const result = try tool_dispatch.dispatchToolCall(ctx, builtin_tools.registry_with_tower, .{
         .id = "call-ok",
         .name = "run_code",
-        .arguments_json = "{\"body\":\"return gm.glob_files({ pattern: 'a' });\"}",
+        .arguments_json = "{\"body\":\"return fx.glob_files({ pattern: 'a' });\"}",
     });
     try std.testing.expectEqual(tool_dispatch.DispatchResult.Status.success, result.status);
     try std.testing.expect(result.command_result_json == null);
@@ -877,7 +877,7 @@ test "the batching notice follows the third consecutive single-verb body and not
         const result = try tool_dispatch.dispatchToolCall(ctx, builtin_tools.registry_with_tower, .{
             .id = "single-verb",
             .name = "run_code",
-            .arguments_json = "{\"body\":\"gm.process_info({}); return 1;\"}",
+            .arguments_json = "{\"body\":\"fx.process_info({}); return 1;\"}",
         });
         if (result.status != .success) return error.RunCodeDidNotSucceed;
         try std.testing.expectEqual(index == 2, std.mem.indexOf(u8, result.body, batching_notice) != null);
@@ -946,13 +946,13 @@ test "verbs gives names alone, one verb's description and input schema, and refu
         .permission_mode = .yolo,
     };
     const body =
-        \\const names = gm.verbs({ names: true });
+        \\const names = fx.verbs({ names: true });
         \\let unknown = '';
-        \\try { gm.verbs({ name: 'no_such_verb' }); } catch (error) { unknown = error.message; }
+        \\try { fx.verbs({ name: 'no_such_verb' }); } catch (error) { unknown = error.message; }
         \\return [
-        \\  gm.verbs({ name: 'read_file' }).input_schema.required.join('|'),
-        \\  gm.verbs({ name: 'fs_read' }).description,
-        \\  gm.verbs({ name: 'fs_read' }).input_schema.required.join('|'),
+        \\  fx.verbs({ name: 'read_file' }).input_schema.required.join('|'),
+        \\  fx.verbs({ name: 'fs_read' }).description,
+        \\  fx.verbs({ name: 'fs_read' }).input_schema.required.join('|'),
         \\  names.every((name) => typeof name === 'string') && names.includes('read_file') && names.includes('fs_read') && !names.includes('run_code'),
         \\  unknown,
         \\].join(';');

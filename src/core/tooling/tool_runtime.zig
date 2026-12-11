@@ -3417,7 +3417,7 @@ test "admission input represents prompt capability directly" {
 const inner_write_call = ToolCall{
     .id = "carrier",
     .name = "run_code",
-    .arguments_json = "{\"body\":\"try { gm.write_file({ path: 'out.txt', content: 'x' }); return 'wrote'; } catch (error) { return 'refused: ' + error.message; }\"}",
+    .arguments_json = "{\"body\":\"try { fx.write_file({ path: 'out.txt', content: 'x' }); return 'wrote'; } catch (error) { return 'refused: ' + error.message; }\"}",
 };
 
 const InnerVerbPrompts = struct {
@@ -3644,7 +3644,7 @@ test "file mutation verbs inside run_code write and edit the file on disk" {
     const call = ToolCall{
         .id = "carrier",
         .name = "run_code",
-        .arguments_json = "{\"body\":\"try { gm.write_file({ path: 'out.txt', content: 'first' }); gm.read_file({ path: 'out.txt' }); gm.edit_file({ path: 'out.txt', old_string: 'first', new_string: 'second' }); return 'done'; } catch (error) { return 'failed: ' + error.message; }\"}",
+        .arguments_json = "{\"body\":\"try { fx.write_file({ path: 'out.txt', content: 'first' }); fx.read_file({ path: 'out.txt' }); fx.edit_file({ path: 'out.txt', old_string: 'first', new_string: 'second' }); return 'done'; } catch (error) { return 'failed: ' + error.message; }\"}",
     };
     const result = try executeToolCall(rt.context(), arena.allocator(), call);
     try expectNotContains(result.model_output, "failed:");
@@ -3685,7 +3685,7 @@ test "a context notice produced by a verb inside run_code reaches the run_code r
     const call = ToolCall{
         .id = "carrier",
         .name = "run_code",
-        .arguments_json = "{\"body\":\"return gm.Skill({ skill: 'workflow' });\"}",
+        .arguments_json = "{\"body\":\"return fx.Skill({ skill: 'workflow' });\"}",
     };
     const result = try executeToolCall(ctx, arena.allocator(), call);
     try std.testing.expect(result.context_notices.len >= 1);

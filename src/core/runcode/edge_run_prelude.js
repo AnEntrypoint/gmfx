@@ -7,7 +7,7 @@ const realExit = process.exit.bind(process)
 const nodeIo = ['child_process', 'cluster', 'dgram', 'dns', 'fs', 'fs/promises', 'http', 'http2', 'https', 'inspector', 'net', 'tls', 'worker_threads']
 const refusedIo = new Set(fx.denyNodeIo ? nodeIo : [])
 const isRefusedIo = (specifier) => refusedIo.has(String(specifier).replace(/^node:/, ''))
-const refusal = (specifier) => new Error("'" + specifier + "' is refused by the fx permission gate; use the gm verbs")
+const refusal = (specifier) => new Error("'" + specifier + "' is refused by the fx permission gate; use the fx verbs")
 if (fx.denyNodeIo) {
   const getBuiltinModule = process.getBuiltinModule
   process.getBuiltinModule = function (specifier) {
@@ -68,7 +68,7 @@ nodeModule.registerHooks({
   },
 })
 const bootstrap = (0, eval)(fx.bootstrap)
-const [gm, requireFx, hostReady] = bootstrap(callHost, fx.verbs, (text) => fx.sink(text), fx.root, fx.mainEntry)
+const [ns, requireFx, hostReady] = bootstrap(callHost, fx.verbs, (text) => fx.sink(text), fx.root, fx.mainEntry)
 if (!fx.mainEntry) process.on('exit', (code) => {
   if (finished) return
   finish(undefined, code === 0 ? undefined : 'process.exit(' + code + ')', code & 255)
@@ -77,7 +77,7 @@ const run = async () => {
   await hostReady
   const fn = fx.isModule ? (await import(bodyUrl)).default : (0, eval)(fx.source)
   if (typeof fn !== 'function') throw new Error('the body does not load')
-  const result = await fn(gm, requireFx, undefined)
+  const result = await fn(ns, requireFx, undefined)
   const text = JSON.stringify(result)
   completion = { text: text === undefined ? 'null' : text, code: process.exitCode === undefined ? -1 : Number(process.exitCode) & 255 }
 }

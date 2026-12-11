@@ -583,7 +583,7 @@ test "a failed run_code body counts as a shell failure because it carries the sh
     const carrier: ToolCall = .{
         .id = "carrier",
         .name = "run_code",
-        .arguments_json = "{\"body\":\"return gm.Bash({ command: \\\"sh check.sh\\\" });\"}",
+        .arguments_json = "{\"body\":\"return fx.Bash({ command: \\\"sh check.sh\\\" });\"}",
     };
     const failed = ToolExecutionResult{ .status = .failure, .model_output = "exit 1" };
     var state: ShellExecutionFailureRetryState = .{};

@@ -2340,7 +2340,7 @@ fn appendClipped(alloc: Allocator, list: *std.ArrayList(u8), text: []const u8) A
 }
 
 test "a failed run_code with plain text output keeps the text in its summary line" {
-    const arguments = "{\"body\":\"gm.wait({})\"}";
+    const arguments = "{\"body\":\"fx.wait({})\"}";
     const turns = [_]Turn{.{ .user = "Wait.", .items = &.{
         .{ .tool_call = .{ .id = "call-1", .name = "run_code", .arguments = arguments } },
         .{ .tool_result = .{ .call_id = "call-1", .name = "run_code", .output = "aborted by user", .failed = true } },
@@ -2358,7 +2358,7 @@ test "a failed run_code with plain text output keeps the text in its summary lin
 }
 
 test "a run_code summary keeps a failed inner call's output such as a cancellation notice, and no successful body" {
-    const arguments = "{\"body\":\"gm.wait({})\"}";
+    const arguments = "{\"body\":\"fx.wait({})\"}";
     const output = "{\"ok\":true,\"calls\":[{\"verb\":\"wait\",\"args\":\"{}\",\"ok\":false,\"output\":\"aborted by user\\nretry\"}]}";
     const turns = [_]Turn{.{ .user = "Wait.", .items = &.{
         .{ .tool_call = .{ .id = "call-1", .name = "run_code", .arguments = arguments } },
@@ -2380,7 +2380,7 @@ test "a run_code summary keeps a failed inner call's output such as a cancellati
 }
 
 test "a run_code call is summarized as the inner verbs it ran with their outcomes, and saved whole" {
-    const arguments = "{\"body\":\"const out = gm.read_file({ path: 'a.zig' }); gm.write_file({ path: 'b.zig' }); TAILMARK\"}";
+    const arguments = "{\"body\":\"const out = fx.read_file({ path: 'a.zig' }); fx.write_file({ path: 'b.zig' }); TAILMARK\"}";
     const output = "{\"ok\":true,\"value\":null,\"console\":\"\",\"console_dropped\":0,\"calls\":[{\"verb\":\"read_file\",\"args\":\"{}\",\"ok\":true},{\"verb\":\"write_file\",\"args\":\"{}\",\"ok\":false}],\"calls_dropped\":0}";
     const turns = [_]Turn{.{ .user = "Fix the build.\nIt fails on main.", .items = &.{
         .{ .assistant = "I'll run the build first." },

@@ -150,8 +150,8 @@ pub fn changedFiles(call: ToolCall, output: []const u8, registry: tool_dispatch.
 pub fn leadingCall(arena: Allocator, registry: tool_dispatch.Registry, call: ToolCall) Allocator.Error!?ToolCall {
     if (!isRunCode(call.name)) return null;
     var rest = try body(arena, call);
-    while (std.mem.find(u8, rest, "gm.")) |at| {
-        rest = rest[at + "gm.".len ..];
+    while (std.mem.find(u8, rest, "fx.")) |at| {
+        rest = rest[at + "fx.".len ..];
         var end: usize = 0;
         while (end < rest.len and (std.ascii.isAlphanumeric(rest[end]) or rest[end] == '_')) end += 1;
         if (registry.lookup(rest[0..end]) != null) return .{ .id = call.id, .name = rest[0..end], .arguments_json = "{}" };
@@ -162,8 +162,8 @@ pub fn leadingCall(arena: Allocator, registry: tool_dispatch.Registry, call: Too
 pub fn leadingInvocation(arena: Allocator, registry: tool_dispatch.Registry, call: ToolCall) Allocator.Error!?ToolCall {
     if (!isRunCode(call.name)) return null;
     var rest = try body(arena, call);
-    while (std.mem.find(u8, rest, "gm.")) |at| {
-        rest = rest[at + "gm.".len ..];
+    while (std.mem.find(u8, rest, "fx.")) |at| {
+        rest = rest[at + "fx.".len ..];
         var end: usize = 0;
         while (end < rest.len and (std.ascii.isAlphanumeric(rest[end]) or rest[end] == '_')) end += 1;
         if (registry.lookup(rest[0..end]) == null) continue;
@@ -220,7 +220,7 @@ pub fn detail(alloc: Allocator, registry: tool_dispatch.Registry, call: ToolCall
 pub const test_call: ToolCall = .{
     .id = "rc",
     .name = tool_name,
-    .arguments_json = "{\"body\":\"  const a = await gm.read_file({path:'a.txt'});\\nreturn 3;\"}",
+    .arguments_json = "{\"body\":\"  const a = await fx.read_file({path:'a.txt'});\\nreturn 3;\"}",
 };
 
 pub const test_output =
@@ -233,20 +233,20 @@ pub const test_detail =
     "  read_file(a.txt) -> ok\n" ++
     "  fs_stat({\"path\":\"b\"}) -> error\n" ++
     "  read_file(c.txt) -> ok\n" ++
-    "```js\n  const a = await gm.read_file({path:'a.txt'});\nreturn 3;\n```";
+    "```js\n  const a = await fx.read_file({path:'a.txt'});\nreturn 3;\n```";
 
 test "run_code presents its body line before results and the verbs it called after" {
     var arena_state = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena_state.deinit();
     const arena = arena_state.allocator();
-    try std.testing.expectEqualStrings("run_code const a = await gm.read_file({path:'a.txt'});", try title(arena, test_call));
+    try std.testing.expectEqualStrings("run_code const a = await fx.read_file({path:'a.txt'});", try title(arena, test_call));
 }
 
 test "run_code rows keep a context-deferred inner verb deferred rather than failed" {
     var arena_state = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena_state.deinit();
     const arena = arena_state.allocator();
-    const call = ToolCall{ .id = "run", .name = "run_code", .arguments_json = "{\"body\":\"gm.Bash({})\"}" };
+    const call = ToolCall{ .id = "run", .name = "run_code", .arguments_json = "{\"body\":\"fx.Bash({})\"}" };
     const output = "{\"ok\":false,\"calls\":[{\"verb\":\"Bash\",\"args\":\"{}\",\"ok\":false,\"deferred\":true}],\"calls_dropped\":0}";
     const found = try rows(arena, call, output);
     try std.testing.expectEqual(@as(usize, 1), found.len);
@@ -281,7 +281,7 @@ test "run_code leading call names the first registered verb the body calls" {
     defer arena_state.deinit();
     const arena = arena_state.allocator();
     try std.testing.expectEqualStrings("read_file", (try leadingCall(arena, test_builtin_tools.registry, test_call)).?.name);
-    const writing: ToolCall = .{ .id = "w", .name = tool_name, .arguments_json = "{\"body\":\"const v = await gm.verbs({names:true});\\nawait gm.write_file({path:'x'});\"}" };
+    const writing: ToolCall = .{ .id = "w", .name = tool_name, .arguments_json = "{\"body\":\"const v = await fx.verbs({names:true});\\nawait fx.write_file({path:'x'});\"}" };
     const leading = (try leadingCall(arena, test_builtin_tools.registry, writing)).?;
     try std.testing.expectEqualStrings("write_file", leading.name);
     try std.testing.expectEqualStrings("w", leading.id);
@@ -332,7 +332,7 @@ test "run_code detail lists each inner call with its own presenter's summary and
     try std.testing.expectEqualStrings(test_detail, text);
     const failed = (try detail(std.testing.allocator, test_builtin_tools.registry, test_call, "{\"ok\":false,\"error\":\"boom\",\"calls\":[],\"calls_dropped\":2}")).?;
     defer std.testing.allocator.free(failed);
-    try std.testing.expectEqualStrings("  ... 2 more calls\nerror: boom\n```js\n  const a = await gm.read_file({path:'a.txt'});\nreturn 3;\n```", failed);
+    try std.testing.expectEqualStrings("  ... 2 more calls\nerror: boom\n```js\n  const a = await fx.read_file({path:'a.txt'});\nreturn 3;\n```", failed);
     try std.testing.expect(try detail(std.testing.allocator, test_builtin_tools.registry, .{ .id = "r", .name = "read_file", .arguments_json = "{}" }, test_output) == null);
 }
 test "run_code detail gives each inner call its one-line result or its error line" {

@@ -74,14 +74,14 @@ function sse(events) {
 
 function toolCall(id, command) {
   return sse([
-    { type: "tool-call", toolCallId: id, toolName: "run_code", input: { body: `return await gm.shell(${JSON.stringify({ action: "run", command })});` } },
+    { type: "tool-call", toolCallId: id, toolName: "run_code", input: { body: `return await fx.shell(${JSON.stringify({ action: "run", command })});` } },
     { type: "finish", finishReason: { unified: "tool-calls", raw: "tool-calls" } },
   ]);
 }
 
 function shellToolCalls(calls) {
   const events = calls.flatMap(({ id, input }) => {
-    const serialized = JSON.stringify({ body: `return await gm.shell(${JSON.stringify(input)});` });
+    const serialized = JSON.stringify({ body: `return await fx.shell(${JSON.stringify(input)});` });
     const deltas = [];
     for (let offset = 0; offset < serialized.length; offset += 4096) {
       deltas.push({ type: "tool-input-delta", id, delta: serialized.slice(offset, offset + 4096) });

@@ -35,7 +35,7 @@ const host = (name, args) => {
   } else if (probeCache.size > 0) {
     probeCache.clear()
   }
-  const reply = globalThis.gm[name](args ?? {})
+  const reply = globalThis.fx[name](args ?? {})
   if (reply === null || typeof reply !== 'object') throw coded('EFXHOST', 'fx host verb ' + name + ' returned no reply')
   if (reply.ok === false) throw hostFailure(name, args, reply)
   if (probe) probeCache.set(key, { reply, at: Date.now() })
@@ -2741,7 +2741,7 @@ const spawnStreams = (file, args = [], options = {}) => {
   request.stderr_mode = stdioMode(stdioModes[2])
   if (options.cwd) request.cwd = String(options.cwd)
   if (options.env !== undefined) request.env_json = JSON.stringify(envRecord(options.env))
-  const reply = globalThis.gm.proc_spawn(request)
+  const reply = globalThis.fx.proc_spawn(request)
   const child = new ChildProcess(file, args, options)
   if (reply.ok === false) {
     if (reply.error === 'NotDir') throw Object.assign(spawnFailure(file, args, 'ENOTDIR'), { message: 'spawn ENOTDIR' })
@@ -4093,9 +4093,9 @@ async function* modelStream(route, key, model, system, messages, tools, options,
 }
 
 const builtInTools = (names) => {
-  const catalog = globalThis.gm.verbs().filter((verb) => verb.kind === 'tool')
+  const catalog = globalThis.fx.verbs().filter((verb) => verb.kind === 'tool')
   const chosen = names === true ? catalog : catalog.filter((verb) => names.includes(verb.name))
-  return chosen.map((verb) => ({ name: verb.name, description: verb.description, inputSchema: verb.input_schema, execute: (input) => ({ content: globalThis.gm[verb.name](input), isError: false }) }))
+  return chosen.map((verb) => ({ name: verb.name, description: verb.description, inputSchema: verb.input_schema, execute: (input) => ({ content: globalThis.fx[verb.name](input), isError: false }) }))
 }
 
 const toolResultOf = (value) => {

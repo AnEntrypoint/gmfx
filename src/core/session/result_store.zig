@@ -451,7 +451,7 @@ pub fn formatStoredResultOutput(alloc: Allocator, handle: []const u8, preview: [
     return alloc.print(
         "<tool_result_preview handle=\"{s}\" stored_bytes=\"{d}\">\n{s}\n</tool_result_preview>\n" ++
             "<tool_result_handle>{s}</tool_result_handle>\n" ++
-            "Full result is stored outside session JSON. Page it in a run_code body with gm.read_tool_result({{handle,start_byte,byte_count}}), or pass query for a literal search.",
+            "Full result is stored outside session JSON. Page it in a run_code body with fx.read_tool_result({{handle,start_byte,byte_count}}), or pass query for a literal search.",
         .{ handle, stored_bytes, preview, handle },
     );
 }

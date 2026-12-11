@@ -1918,7 +1918,7 @@ test "an inner verb result of a run_code call is no record, and the crashed call
     var progress = try testProgress(alloc, "build it");
     defer progress.deinit(alloc);
     const calls = [_]types.ToolCall{
-        .{ .id = "call-1", .name = "run_code", .arguments_json = "{\"body\":\"gm.read_file({ path: 'a' }); gm.write_file({ path: 'b', content: 'c' });\"}" },
+        .{ .id = "call-1", .name = "run_code", .arguments_json = "{\"body\":\"fx.read_file({ path: 'a' }); fx.write_file({ path: 'b', content: 'c' });\"}" },
     };
 
     const bytes = try testJournal(alloc, &.{

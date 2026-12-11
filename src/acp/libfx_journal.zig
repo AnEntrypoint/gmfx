@@ -1188,7 +1188,7 @@ test "an open needs only the named images its window keeps, and every image of t
 test "an interrupted run_code call is answered as unfinished, listed as ambiguous, and run again only when the host asks" {
     const alloc = std.testing.allocator;
     var calls = [_]types.ToolCall{
-        .{ .id = "call-1", .name = "run_code", .arguments_json = "{\"body\":\"gm.write_file({ path: 'b', content: 'c' });\"}" },
+        .{ .id = "call-1", .name = "run_code", .arguments_json = "{\"body\":\"fx.write_file({ path: 'b', content: 'c' });\"}" },
     };
     var answered = try testAnswered(alloc, &calls);
     defer answered.deinit(alloc);

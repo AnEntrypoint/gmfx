@@ -962,7 +962,7 @@ test "run_code plain action names the first inner verb's action or else the body
     const writing = try formatPlainAction(alloc, .{ .tool_registry = registry, .call = .{
         .id = "rc",
         .name = "run_code",
-        .arguments_json = "{\"body\":\"await gm.write_file({path:'a'});\"}",
+        .arguments_json = "{\"body\":\"await fx.write_file({path:'a'});\"}",
     } });
     defer alloc.free(writing);
     try std.testing.expectEqualStrings(direct, writing);
