@@ -9,7 +9,7 @@ const terminal_env = @import("core/shared/terminal_env.zig");
 const env_settings = @import("core/config/env_settings.zig");
 const signal_policy = @import("core/shared/signal_policy.zig");
 
-pub const version = "0.2";
+pub const version = "0.2.0";
 
 pub const panic = std.debug.FullPanic(fxPanic);
 
