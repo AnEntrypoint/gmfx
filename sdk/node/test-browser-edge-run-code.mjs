@@ -163,7 +163,7 @@ const waitFor = async (predicate, label, ms) => {
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
 };
-await waitFor(() => grid().includes("𝒇x"), "terminal startup", 30000);
+await waitFor(() => grid().includes("gm"), "terminal startup", 30000);
 runtime.write("compute with run_code\r");
 await waitFor(() => termGateway.state.chatBodies.length === 2, "the second provider request", 60000);
 assertRunCodeValue(termGateway.state.chatBodies[1], "terminal");

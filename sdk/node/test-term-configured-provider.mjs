@@ -77,7 +77,7 @@ const waitForGrid = async (text, what) => {
   }
 };
 
-await waitForGrid("𝒇x", "fx-term startup with a provider from the environment");
+await waitForGrid("gm", "fx-term startup with a provider from the environment");
 runtime.write("hi\r");
 await waitForGrid(REPLY, "the env provider's reply to a typed hi");
 const grid = readGrid();

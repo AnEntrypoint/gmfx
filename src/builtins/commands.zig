@@ -487,7 +487,7 @@ pub const top_level_specs = [_]TopLevelSpec{
         .token = "upgrade",
         .aliases = &.{"update"},
         .usage = "upgrade [--channel <stable|dev>] [--json]",
-        .summary = "Upgrade 𝒇x on the selected release channel",
+        .summary = "Upgrade gm on the selected release channel",
         .options = &upgrade_options,
     },
     .{
