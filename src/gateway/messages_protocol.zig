@@ -618,6 +618,7 @@ const Collector = struct {
             .content_delta => |text| self.text.appendSlice(std.testing.allocator, text) catch unreachable,
             .tool_input_delta => |text| self.input.appendSlice(std.testing.allocator, text) catch unreachable,
             .tool_started => self.tool_started += 1,
+            .tool_argument_delta => {},
             .reasoning_delta => {},
         }
     }
