@@ -220,9 +220,7 @@ fn post(alloc: Allocator, definition: *const definitions.Definition, request: st
 fn streamThroughCurl(alloc: Allocator, raw: ?*anyopaque, request: streams.ModelRequest, token: ?[]const u8) !streams.Result {
     const definition = definition_at(raw);
     try request.admission.admit();
-    var plain = request;
-    plain.streaming = false;
-    const payload = try build(raw, alloc, plain.data());
+    const payload = try build(raw, alloc, request.data());
     defer alloc.free(payload);
     const url = try definition.endpoint_url(alloc);
     defer alloc.free(url);
@@ -237,24 +235,29 @@ fn streamThroughCurl(alloc: Allocator, raw: ?*anyopaque, request: streams.ModelR
         curl_headers[count] = .{ .name = "authorization", .value = value };
         count += 1;
     }
-    for (request_headers(&headers_buffer, definition.protocol, token, false)) |header| {
+    for (request_headers(&headers_buffer, definition.protocol, token, request.streaming)) |header| {
         curl_headers[count] = header;
         count += 1;
     }
-    const response = try curl_route.post(alloc, url, curl_headers[0..count], payload);
-    defer alloc.free(response.body);
-    if (response.status != .ok) {
-        var detail = try alloc.dupe(u8, response.body);
+    var curl_stream = try curl_route.open(alloc, "POST", url, curl_headers[0..count], payload);
+    defer curl_stream.close();
+    if (curl_stream.status != .ok) {
+        var detail = curl_stream.body().allocRemaining(alloc, .limited(64 * 1024)) catch |err| switch (err) {
+            error.StreamTooLong => try alloc.dupe(u8, "Provider error response exceeded the local limit"),
+            else => return err,
+        };
         errdefer alloc.free(detail);
         if (token) |value| {
             const redacted = try codec.redact_error_detail(alloc, detail, value);
             alloc.free(detail);
             detail = redacted;
         }
-        return .{ .failed = .{ .kind = client_mod.httpFailureKind(alloc, .fromHttpStatus(response.status), detail), .http_status = response.status, .detail = detail, .retry_after_seconds = null, .ownership = .owned } };
+        return .{ .failed = .{ .kind = client_mod.httpFailureKind(alloc, .fromHttpStatus(curl_stream.status), detail), .http_status = curl_stream.status, .detail = detail, .retry_after_seconds = null, .ownership = .owned } };
     }
-    var reader: std.Io.Reader = .fixed(response.body);
-    return consume(alloc, &reader, definition.protocol, plain, null) catch |err| return err;
+    var result = try consume(alloc, curl_stream.body(), definition.protocol, request, null);
+    errdefer result.deinit(alloc);
+    try curl_stream.finish();
+    return result;
 }
 
 fn bearer(alloc: Allocator, token: ?[]const u8) !?[]u8 {
