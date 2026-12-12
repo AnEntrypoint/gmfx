@@ -59,7 +59,7 @@ class LinuxPlatformTests(unittest.TestCase):
             item.write_bytes(item.name.encode())
         argv = [
             "ld.lld", "--entry", "_start", "-z", "stack-size=16777216", "--gc-sections", "-s", "-static",
-            str(inputs[0]), "/cache/fx_zcu.o", *map(str, inputs[1:]), "-o", "/cache/fx",
+            str(inputs[0]), "/cache/gm_zcu.o", *map(str, inputs[1:]), "-o", "/cache/gm",
         ]
         result = CommandResult(
             argv=("zig", "build"),
@@ -149,14 +149,14 @@ class LinuxPlatformTests(unittest.TestCase):
 
         record = json.loads((self.paths.logs / "control-link.json").read_text())
         self.assertEqual(argv, record["argv"])
-        self.assertEqual("/cache/fx_zcu.o", record["zig_object"])
+        self.assertEqual("/cache/gm_zcu.o", record["zig_object"])
         self.assertEqual({str(crt1): sha256_file(crt1), str(libc): sha256_file(libc)}, record["inputs"])
 
         for stderr, message in (
-            ("ld.lld -r /cache/partial.o -o /cache/partial\n", "one final ld.lld link to fx, found 0"),
-            ("ld.lld /cache/fx_zcu.o -o /cache/fx\nld.lld /cache/fx_zcu.o -o /cache/fx\n", "found 2"),
-            ("ld.lld /cache/fx_zcu.o -o /cache/test\n", "to fx, found 0"),
-            ("ld.lld /cache/x.o -o /cache/fx\n", "one Zig object"),
+            ("ld.lld -r /cache/partial.o -o /cache/partial\n", "one final ld.lld link to gm, found 0"),
+            ("ld.lld /cache/gm_zcu.o -o /cache/gm\nld.lld /cache/gm_zcu.o -o /cache/gm\n", "found 2"),
+            ("ld.lld /cache/gm_zcu.o -o /cache/test\n", "to gm, found 0"),
+            ("ld.lld /cache/x.o -o /cache/gm\n", "one Zig object"),
         ):
             with self.subTest(message=message), self.assertRaisesRegex(PgsoError, message):
                 linux.record_control_build(
@@ -173,7 +173,7 @@ class LinuxPlatformTests(unittest.TestCase):
         lib.mkdir(parents=True)
         for name in ("libz.a", "fx_edge.o"):
             (lib / name).write_bytes(name.encode())
-        stderr = "ld.lld /cache/fx_zcu.o .edgejs/lib/fx_edge.o .edgejs/lib/libz.a -o /cache/fx\n"
+        stderr = "ld.lld /cache/gm_zcu.o .edgejs/lib/fx_edge.o .edgejs/lib/libz.a -o /cache/gm\n"
         linux.record_control_build(self.toolchain(), CommandResult(("zig",), 0, "", stderr, 1.0), self.paths, cwd=build)
 
         record = json.loads((self.paths.logs / "control-link.json").read_text())
@@ -194,14 +194,14 @@ class LinuxPlatformTests(unittest.TestCase):
         self.assertTrue(all(pathlib.Path(item).is_file() for item in argv if item.endswith((".a", ".o"))))
 
     def test_control_build_fails_when_a_relative_input_is_missing(self) -> None:
-        stderr = "ld.lld /cache/fx_zcu.o .edgejs/lib/libnope.a -o /cache/fx\n"
+        stderr = "ld.lld /cache/gm_zcu.o .edgejs/lib/libnope.a -o /cache/gm\n"
         with self.assertRaisesRegex(PgsoError, "control link input is missing: .edgejs/lib/libnope.a"):
             linux.record_control_build(self.toolchain(), CommandResult(("zig",), 0, "", stderr, 1.0), self.paths, cwd=self.root)
 
     def test_unit_tests_control_records_the_test_link_among_the_product_link(self) -> None:
         paths = PipelinePaths.create(self.root / "unit", selector="unit_tests")
         stderr = (
-            "ld.lld /cache/fx_zcu.o -o /cache/fx\n"
+            "ld.lld /cache/gm_zcu.o -o /cache/gm\n"
             "ld.lld /cache/test_zcu.o -pie -o /cache/test\n"
         )
         linux.record_control_build(self.toolchain(), CommandResult(("zig",), 0, "", stderr, 1.0), paths)

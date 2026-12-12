@@ -100,7 +100,7 @@ FX_CODEGEN_FLAGS = (
 
 
 ARTIFACT_LAYOUTS = {
-    "fx": (None, "fx", "fx.bc"),
+    "fx": (None, "gm", "fx.bc"),
     "file_index": ("bench-file-index", "file-index-bench", "file-index.bc"),
     "ui_activity": (
         "bench-ui-activity",

@@ -88,6 +88,6 @@ jobs:
             ${{ runner.temp }}/fx-pgso/manifest.json
             ${{ runner.temp }}/fx-pgso/logs
             ${{ runner.temp }}/fx-pgso/measurements
-            ${{ runner.temp }}/fx-pgso/candidate/fx
+            ${{ runner.temp }}/fx-pgso/candidate/gm
           if-no-files-found: warn
           retention-days: ${{ inputs.evidence-retention-days || 14 }}
