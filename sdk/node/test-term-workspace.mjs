@@ -155,10 +155,10 @@ const fetch = async (_url, init = {}) => {
   if (!checkedBrowserCapabilityContext) {
     const serializedPrompt = JSON.stringify(body.prompt || []);
     for (const guidance of [
-      "embedded browser version of fx",
+      "embedded browser version of gm",
       "Public web fetch, web search, and general outbound network access are unavailable",
       "Do not attempt curl, wget",
-      "locally installed fx provides the full tool suite",
+      "locally installed gm provides the full tool suite",
     ]) {
       if (!serializedPrompt.includes(guidance)) {
         throw new Error(`browser capability context omitted ${guidance}: ${serializedPrompt}`);
@@ -173,11 +173,11 @@ const fetch = async (_url, init = {}) => {
     checkedToolProjection = true;
   }
   if (toolResult(body, "workspace-success")) {
-    requireResult(body, "workspace-success", ["adapter-success", "exit_code=0"]);
+    requireResult(body, "workspace-success", ["adapter-success", String.raw`exit_code\":0`]);
     return textResponse("success record checked");
   }
   if (toolResult(body, "workspace-truncated")) {
-    const serialized = requireResult(body, "workspace-truncated", ["start", "exit_code=0"]);
+    const serialized = requireResult(body, "workspace-truncated", ["start", String.raw`exit_code\":0`]);
     if (serialized.includes("\\nend\\n")) throw new Error("workspace output was not truncated");
     if (serialized.includes("�")) throw new Error("truncated workspace output split a UTF-8 sequence");
     if (truncatedBytes <= 65_536) throw new Error("truncation fixture did not exceed the ABI output cap");
