@@ -19,14 +19,14 @@ export function createNodeEdge() {
     },
     async run(requestJson) {
       const request = JSON.parse(requestJson);
-      const gm = verbs(request);
+      const fx = verbs(request);
       const logs = [];
       const console = { log: (...items) => logs.push(items.map(String).join(" ")) };
       try {
         const make = new AsyncFunction("return (" + request.source + ");");
         const body = await make();
         const unavailable = () => { throw new Error("module loading is not available in the node edge"); };
-        const value = await (typeof body === "function" ? body(gm, unavailable, undefined) : body);
+        const value = await (typeof body === "function" ? body(fx, unavailable, undefined) : body);
         return JSON.stringify({
           value: value === undefined ? null : JSON.stringify(value),
           error: null,
