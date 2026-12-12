@@ -1048,7 +1048,12 @@ pub fn consume_stream(alloc: Allocator, source: *std.Io.Reader, request: stream_
                 if (cancel_flag.load(.seq_cst)) return error.Cancelled;
                 switch (event) {
                     .started => |index| sink.emit(.{ .tool_started = .{ .id = reducer.tools.items[index].id.?, .name = reducer.tools.items[index].name.items } }),
-                    .input => |range| sink.emit(.{ .tool_input_delta = reducer.tools.items[range.index].arguments.items[range.from..range.to] }),
+                    .input => |range| {
+                        const tool = &reducer.tools.items[range.index];
+                        const piece = tool.arguments.items[range.from..range.to];
+                        sink.emit(.{ .tool_input_delta = piece });
+                        if (tool.id) |id| sink.emit(.{ .tool_argument_delta = .{ .id = id, .text = piece } });
+                    },
                 }
             }
         }
@@ -2862,6 +2867,40 @@ test "chat completions stream reports each tool start and its input to the sink"
     try std.testing.expectEqualStrings("read_file", collector.names.items);
     try std.testing.expectEqualStrings("{\"path\":\"a.txt\"}", collector.input.items);
     try std.testing.expectEqualStrings("call_7", result.completed.completion.tool_calls[0].id);
+}
+
+test "chat completions stream sends each tool argument piece with its tool id" {
+    const alloc = std.testing.allocator;
+    const Collector = struct {
+        pieces: usize = 0,
+        ids_match: bool = true,
+        text: std.ArrayList(u8) = .empty,
+        fn on_event(raw: *anyopaque, event: stream_provider.Event) void {
+            const self: *@This() = @ptrCast(@alignCast(raw));
+            switch (event) {
+                .tool_argument_delta => |delta| {
+                    self.pieces += 1;
+                    if (!std.mem.eql(u8, delta.id, "call_7")) self.ids_match = false;
+                    self.text.appendSlice(std.testing.allocator, delta.text) catch @panic("collector");
+                },
+                else => {},
+            }
+        }
+    };
+    var collector: Collector = .{};
+    defer collector.text.deinit(alloc);
+    const wire = "data: {\"id\":\"chat-7\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_7\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\"}}]},\"finish_reason\":null}]}\n\n" ++
+        "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"a.txt\\\"}\"}}]},\"finish_reason\":null}]}\n\n" ++
+        "data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\n" ++
+        "data: [DONE]\n\n";
+    var source = std.Io.Reader.fixed(wire);
+    const sink: stream_provider.EventSink = .{ .context = &collector, .emit_fn = Collector.on_event };
+    var cancelled = std.atomic.Value(bool).init(false);
+    var result = try consume_stream(alloc, &source, test_request(), .{}, sink, &cancelled, null);
+    defer result.deinit(alloc);
+    try std.testing.expect(collector.pieces >= 2);
+    try std.testing.expect(collector.ids_match);
+    try std.testing.expectEqualStrings("{\"path\":\"a.txt\"}", collector.text.items);
 }
 
 test "chat completions accept a finish_reason repeated or changed, and a final delta with a role, empty content or content" {

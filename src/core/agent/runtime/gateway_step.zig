@@ -102,7 +102,7 @@ const ObservedEvents = struct {
                 call.output();
             },
             .tool_started => call.output(),
-            .tool_input_delta => {},
+            .tool_input_delta, .tool_argument_delta => {},
         };
         self.upstream.emit(event);
     }

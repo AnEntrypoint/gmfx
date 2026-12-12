@@ -32,6 +32,10 @@ pub const Event = union(enum) {
         arguments_json: ?[]const u8 = null,
     },
     tool_input_delta: []const u8,
+    tool_argument_delta: struct {
+        id: []const u8,
+        text: []const u8,
+    },
 };
 
 pub const EventSink = struct {

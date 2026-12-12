@@ -1861,6 +1861,7 @@ fn agentRuntimeDeps(ctx: *AcpContext) agent_runtime.AgentRuntimeDeps {
         .push_event = pushEvent,
         .push_text = pushText,
         .push_reasoning_delta = pushReasoningDelta,
+        .push_tool_input_delta = pushToolInputDelta,
         .push_route_recovery_status = pushRouteRecoveryStatus,
         .push_tool_lifecycle = pushToolLifecycle,
         .push_diff_block = pushDiffBlock,
@@ -3107,6 +3108,14 @@ fn pushText(raw_ctx: *anyopaque, emission: agent_runtime.TextEmission) !void {
     };
     if (text.len == 0) return;
     ctx.sendAgentText(message_id, text) catch {};
+}
+
+fn pushToolInputDelta(raw_ctx: *anyopaque, tool_id: []const u8, delta: []const u8) !void {
+    const ctx: *AcpContext = @ptrCast(@alignCast(raw_ctx));
+    var update: std.Io.Writer.Allocating = .init(ctx.alloc);
+    defer update.deinit();
+    try acp_types.writeToolCallInputDelta(&update.writer, tool_id, delta);
+    try ctx.sendUpdate(update.written());
 }
 
 fn pushReasoningDelta(raw_ctx: *anyopaque, delta: []const u8) !void {
