@@ -2903,6 +2903,47 @@ test "chat completions stream sends each tool argument piece with its tool id" {
     try std.testing.expectEqualStrings("{\"path\":\"a.txt\"}", collector.text.items);
 }
 
+test "chat completions stream sends one argument delta per SSE event even when one read carries them all" {
+    const alloc = std.testing.allocator;
+    const Collector = struct {
+        pieces: usize = 0,
+        text: std.ArrayList(u8) = .empty,
+        fn on_event(raw: *anyopaque, event: stream_provider.Event) void {
+            const self: *@This() = @ptrCast(@alignCast(raw));
+            switch (event) {
+                .tool_argument_delta => |delta| {
+                    self.pieces += 1;
+                    self.text.appendSlice(std.testing.allocator, delta.text) catch @panic("collector");
+                },
+                else => {},
+            }
+        }
+    };
+    var collector: Collector = .{};
+    defer collector.text.deinit(alloc);
+    var wire: std.ArrayList(u8) = .empty;
+    defer wire.deinit(alloc);
+    try wire.appendSlice(alloc, "data: {\"id\":\"chat-8\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_8\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"\"}}]},\"finish_reason\":null}]}\n\n");
+    var expected: std.ArrayList(u8) = .empty;
+    defer expected.deinit(alloc);
+    for (0..50) |i| {
+        const piece = if (i == 0) "{\\\"k0\\\": 0" else try std.fmt.allocPrint(alloc, ", \\\"k{d}\\\": {d}", .{ i, i });
+        defer if (i != 0) alloc.free(piece);
+        try expected.appendSlice(alloc, piece);
+        try wire.print(alloc, "data: {{\"choices\":[{{\"index\":0,\"delta\":{{\"tool_calls\":[{{\"index\":0,\"function\":{{\"arguments\":\"{s}\"}}}}]}},\"finish_reason\":null}}]}}\n\n", .{piece});
+    }
+    try expected.appendSlice(alloc, "}");
+    try wire.appendSlice(alloc, "data: {\"id\":\"chat-8\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"}\"}}]},\"finish_reason\":null}]}\n\n");
+    try wire.appendSlice(alloc, "data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\ndata: [DONE]\n\n");
+    var source = std.Io.Reader.fixed(wire.items);
+    const sink: stream_provider.EventSink = .{ .context = &collector, .emit_fn = Collector.on_event };
+    var cancelled = std.atomic.Value(bool).init(false);
+    var result = try consume_stream(alloc, &source, test_request(), .{}, sink, &cancelled, null);
+    defer result.deinit(alloc);
+    try std.testing.expectEqual(@as(usize, 51), collector.pieces);
+    try std.testing.expectEqualStrings(expected.items, collector.text.items);
+}
+
 test "chat completions accept a finish_reason repeated or changed, and a final delta with a role, empty content or content" {
     const alloc = std.testing.allocator;
     const cancelled = std.atomic.Value(bool).init(false);
