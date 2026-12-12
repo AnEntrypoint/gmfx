@@ -203,8 +203,10 @@ class WorkflowContractTests(unittest.TestCase):
                 calls = root / "calls.txt"
 
 
+                machine = {"ARM64": "aarch64", "X64": "x86_64", "X86": "i686", "ARM": "armv7l"}[arch]
                 for name, body in (
                     ("sudo", "exit 0"),
+                    ("uname", f'echo {machine}'),
                     ("curl", f'echo "curl $*" >> {calls}'),
                     ("sha256sum", f'echo "sha256sum $(cat)" >> {calls}; exit 1'),
                 ):
@@ -221,7 +223,7 @@ class WorkflowContractTests(unittest.TestCase):
                 self.assertNotEqual(0, result.returncode)
                 if url is None:
                     self.assertIn(f"::error::no pinned", result.stdout)
-                    self.assertIn(arch, result.stdout)
+                    self.assertIn(machine, result.stdout)
                     self.assertEqual("", recorded)
                 else:
                     self.assertIn(f"/releases/download/{url} ", recorded)
