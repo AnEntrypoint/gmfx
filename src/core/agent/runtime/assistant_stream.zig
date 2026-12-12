@@ -273,10 +273,10 @@ pub fn publishTurnPhase(stream_ctx: *StreamChunkContext, phase: types.TurnPhase)
     stream_ctx.published_phase = phase;
 }
 
-pub fn onStreamToolArgumentDelta(ctx: *anyopaque, tool_id: []const u8, text: []const u8) void {
+pub fn onStreamToolArgumentDelta(ctx: *anyopaque, tool_id: []const u8, tool_name: []const u8, text: []const u8) void {
     const stream_ctx: *StreamChunkContext = @ptrCast(@alignCast(ctx));
     if (stream_ctx.hooks.push_tool_input_delta) |push| {
-        push(stream_ctx.hooks.ctx, tool_id, text) catch |err| {
+        push(stream_ctx.hooks.ctx, tool_id, tool_name, text) catch |err| {
             debug_trace.logf("agent", "tool argument publication failed err={s}", .{@errorName(err)});
         };
     }

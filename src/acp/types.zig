@@ -145,10 +145,12 @@ test "writeNotice writes an ACP v1 notice update" {
     try std.testing.expectEqualStrings("{\"sessionUpdate\":\"notice\",\"severity\":\"info\",\"title\":\"A \\\"quoted\\\" title\"}", out.written());
 }
 
-pub fn writeToolCallInputDelta(w: *std.Io.Writer, tool_call_id: []const u8, delta: []const u8) !void {
+pub fn writeToolCallInputDelta(w: *std.Io.Writer, tool_call_id: []const u8, tool_name: []const u8, delta: []const u8) !void {
     try w.writeAll("{\"sessionUpdate\":\"tool_call_update\",\"toolCallId\":");
     try writeJsonStr(tool_call_id, w);
-    try w.writeAll(",\"_meta\":{\"fx\":{\"argumentsDelta\":");
+    try w.writeAll(",\"_meta\":{\"fx\":{\"toolName\":");
+    try writeJsonStr(tool_name, w);
+    try w.writeAll(",\"argumentsDelta\":");
     try writeJsonStr(delta, w);
     try w.writeAll("}}}");
 }
@@ -156,12 +158,13 @@ pub fn writeToolCallInputDelta(w: *std.Io.Writer, tool_call_id: []const u8, delt
 test "tool call input delta is a tool_call_update carrying the piece under _meta.fx" {
     var out: std.Io.Writer.Allocating = .init(std.testing.allocator);
     defer out.deinit();
-    try writeToolCallInputDelta(&out.writer, "call_7", "{\"path\":");
+    try writeToolCallInputDelta(&out.writer, "call_7", "read_file", "{\"path\":");
     const parsed = try std.json.parseFromSlice(std.json.Value, std.testing.allocator, out.written(), .{});
     defer parsed.deinit();
     const root = parsed.value.object;
     try std.testing.expectEqualStrings("tool_call_update", root.get("sessionUpdate").?.string);
     try std.testing.expectEqualStrings("call_7", root.get("toolCallId").?.string);
+    try std.testing.expectEqualStrings("read_file", root.get("_meta").?.object.get("fx").?.object.get("toolName").?.string);
     try std.testing.expectEqualStrings("{\"path\":", root.get("_meta").?.object.get("fx").?.object.get("argumentsDelta").?.string);
 }
 

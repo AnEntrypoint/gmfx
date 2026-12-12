@@ -1052,7 +1052,7 @@ pub fn consume_stream(alloc: Allocator, source: *std.Io.Reader, request: stream_
                         const tool = &reducer.tools.items[range.index];
                         const piece = tool.arguments.items[range.from..range.to];
                         sink.emit(.{ .tool_input_delta = piece });
-                        if (tool.id) |id| sink.emit(.{ .tool_argument_delta = .{ .id = id, .text = piece } });
+                        if (tool.id) |id| sink.emit(.{ .tool_argument_delta = .{ .id = id, .name = tool.name.items, .text = piece } });
                     },
                 }
             }

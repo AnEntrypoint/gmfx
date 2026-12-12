@@ -34,6 +34,7 @@ pub const Event = union(enum) {
     tool_input_delta: []const u8,
     tool_argument_delta: struct {
         id: []const u8,
+        name: []const u8,
         text: []const u8,
     },
 };

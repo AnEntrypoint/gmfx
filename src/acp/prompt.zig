@@ -3110,11 +3110,11 @@ fn pushText(raw_ctx: *anyopaque, emission: agent_runtime.TextEmission) !void {
     ctx.sendAgentText(message_id, text) catch {};
 }
 
-fn pushToolInputDelta(raw_ctx: *anyopaque, tool_id: []const u8, delta: []const u8) !void {
+fn pushToolInputDelta(raw_ctx: *anyopaque, tool_id: []const u8, tool_name: []const u8, delta: []const u8) !void {
     const ctx: *AcpContext = @ptrCast(@alignCast(raw_ctx));
     var update: std.Io.Writer.Allocating = .init(ctx.alloc);
     defer update.deinit();
-    try acp_types.writeToolCallInputDelta(&update.writer, tool_id, delta);
+    try acp_types.writeToolCallInputDelta(&update.writer, tool_id, tool_name, delta);
     try ctx.sendUpdate(update.written());
 }
 

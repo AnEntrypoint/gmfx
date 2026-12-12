@@ -248,7 +248,7 @@ export type FxTurnEvent =
   /** Steering entering the turn as its model request carries it; `id` is the steer's id. */
   | { type: "user_message"; text: string; id?: string }
   | { type: "tool_start"; id: string; name: string; input?: JsonValue; inputTruncated?: undefined; inputPreview?: undefined }
-  | { type: "tool_input_delta"; id: string; delta: string }
+  | { type: "tool_input_delta"; id: string; name: string; delta: string }
   /** A tool input over 64 KiB of JSON arrives as a prefix. The tool still receives complete arguments. */
   | { type: "tool_start"; id: string; name: string; input?: undefined; inputTruncated: true; inputPreview: string }
   | { type: "tool_end"; id: string; name: string; content?: string; isError: boolean };
