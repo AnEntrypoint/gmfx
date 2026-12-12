@@ -26,7 +26,7 @@ try {
   const nativeName = `libfx.${process.platform}-${process.arch}.fixture.node`;
   await cp(new URL("../../zig-out/lib/libfx.node", import.meta.url), join(media, nativeName));
   for (const surface of ["core", "term"]) {
-    await cp(new URL(`../../zig-out/bin/gm-${surface}.wasm`, import.meta.url), join(media, `fx-${surface}.fixture.wasm`));
+    await cp(new URL(`../../zig-out/bin/fx-${surface}.wasm`, import.meta.url), join(media, `fx-${surface}.fixture.wasm`));
   }
   globalThis.__webpack_base_uri__ = pathToFileURL(`${root}/`).href;
   for (const publicPath of ["/_next/", "https://cdn.example.test/assets/"]) {
