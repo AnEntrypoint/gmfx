@@ -447,7 +447,7 @@ test "stdio, HTTP, and SSE servers become engine configs; the rest are held back
     try testing.expectEqualStrings("NOT_SET", r.servers[7].missing.?);
 }
 
-test "Slack signs in as fx's Slack app on port 3118 with the app's scopes, unless the config names its own app or port; no other server does" {
+test "Slack signs in as gm's Slack app on port 3118 with the app's scopes, unless the config names its own app or port; no other server does" {
     var arena_state: std.heap.ArenaAllocator = .init(testing.allocator);
     defer arena_state.deinit();
     var inherited: std.process.Environ.Map = .init(testing.allocator);
@@ -483,7 +483,7 @@ test "Slack signs in as fx's Slack app on port 3118 with the app's scopes, unles
     try testing.expectEqual(@as(?u16, 4242), r.servers[4].callback_port);
 }
 
-test "a stdio server gets only the MCP SDKs' few variables of fx's, then its own env" {
+test "a stdio server gets only the MCP SDKs' few variables of gm's, then its own env" {
     var arena_state: std.heap.ArenaAllocator = .init(testing.allocator);
     defer arena_state.deinit();
     var inherited: std.process.Environ.Map = .init(testing.allocator);

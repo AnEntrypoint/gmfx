@@ -11,7 +11,7 @@ const guidance =
     "Configured MCP servers visible to this model turn are listed below.\n" ++
     "A listed server is not a reason to use MCP. Use capability_search only when the task clearly needs a capability not already available locally. Pass the task and an optional exact server name. Call tools advertised after search directly. Use select_tools when a relevant result is not yet callable. Use returned identities and refine the query when needed.\n";
 const file_guidance = if (mcp_call_capability.supported)
-    "When a tool's result would be large or needs filtering, run it from a shell command instead: fx mcp call TOOL_NAME '<JSON arguments>' > FILE. Only what the command prints returns to you.\n"
+    "When a tool's result would be large or needs filtering, run it from a shell command instead: gm mcp call TOOL_NAME '<JSON arguments>' > FILE. Only what the command prints returns to you.\n"
 else
     "";
 const header = guidance ++ file_guidance ++ "<mcp_servers>\n";

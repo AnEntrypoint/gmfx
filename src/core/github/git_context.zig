@@ -90,7 +90,7 @@ const short_status_query: Query = .{ .subcommand = .status, .args = &.{"--short"
 const head_stat_query: Query = .{ .subcommand = .diff, .args = &.{ "--stat", "HEAD" } };
 const head_patch_query: Query = .{ .subcommand = .diff, .args = &.{"HEAD"} };
 const working_tree_patch_limit: usize = 48 * 1024;
-const working_tree_unavailable = "git is unavailable here, so fx cannot show the working tree changes.";
+const working_tree_unavailable = "git is unavailable here, so gm cannot show the working tree changes.";
 const working_tree_not_a_repo = "This directory is not inside a git repository.";
 const working_tree_clean = "No uncommitted changes in the working tree.";
 const working_tree_patch_omitted = "The full patch is too large to show here; run `git diff HEAD` to read it.";

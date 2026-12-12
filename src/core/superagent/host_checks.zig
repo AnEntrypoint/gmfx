@@ -143,7 +143,7 @@ test "child process ids are read from a children line" {
     try std.testing.expectEqualSlices(i32, &.{ 4242, 77, 9001 }, pids.items);
 }
 
-test "a job is waited on only when it names a live process that is not fx itself" {
+test "a job is waited on only when it names a live process that is not gm itself" {
     try std.testing.expectEqual(JobProcess.wait_on_it, jobProcess(4242, 100, true));
     try std.testing.expectEqual(JobProcess.not_a_process, jobProcess(4242, 100, false));
     try std.testing.expectEqual(JobProcess.own_process, jobProcess(100, 100, true));

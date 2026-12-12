@@ -14,9 +14,9 @@ pub const Tool = struct {
 };
 
 pub const tools = [_]Tool{
-    .{ .name = "fx_status", .description = "fx live status: the TUI bottom line, the newest run without a final answer, and the browser state." },
+    .{ .name = "fx_status", .description = "gm live status: the TUI bottom line, the newest run without a final answer, and the browser state." },
     .{ .name = "fx_run_active", .description = "The newest run without a final answer, as { id, witness }, or null." },
-    .{ .name = "fx_browser_state", .description = "The browser state the fx TUI last reported, or null." },
+    .{ .name = "fx_browser_state", .description = "The browser state the gm TUI last reported, or null." },
 };
 
 pub fn isTool(name: []const u8) bool {
@@ -104,13 +104,13 @@ test "fx_status reports the open run and the snapshot the TUI wrote" {
     try tmp.dir.writeFile(io, .{ .sub_path = "open/log.jsonl", .data = "{\"seq\":1,\"kind\":\"turn_started\",\"turn\":1}\n" });
     try tmp.dir.writeFile(io, .{
         .sub_path = snapshot_file_name,
-        .data = "{\"bottomLine\":\"fx 4 main idle\",\"browser\":{\"state\":\"idle\",\"tabs\":2},\"updatedAt\":\"2026-11-15T18:00:00Z\"}",
+        .data = "{\"bottomLine\":\"gm 4 main idle\",\"browser\":{\"state\":\"idle\",\"tabs\":2},\"updatedAt\":\"2026-11-15T18:00:00Z\"}",
     });
 
     var out: std.Io.Writer.Allocating = .init(arena);
     try write(arena, tmp.dir, "fx_status", &out.writer);
     try std.testing.expectEqualStrings(
-        "{\"bottomLine\":\"fx 4 main idle\",\"activeRun\":{\"id\":\"open\",\"witness\":null},\"browser\":{\"state\":\"idle\",\"tabs\":2},\"updatedAt\":\"2026-11-15T18:00:00Z\"}",
+        "{\"bottomLine\":\"gm 4 main idle\",\"activeRun\":{\"id\":\"open\",\"witness\":null},\"browser\":{\"state\":\"idle\",\"tabs\":2},\"updatedAt\":\"2026-11-15T18:00:00Z\"}",
         out.written(),
     );
 
@@ -119,7 +119,7 @@ test "fx_status reports the open run and the snapshot the TUI wrote" {
     try std.testing.expectEqualStrings("{\"state\":\"idle\",\"tabs\":2}", browser.written());
 }
 
-test "fx status tools answer null when there is no run root or snapshot" {
+test "gm status tools answer null when there is no run root or snapshot" {
     var arena_state = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena_state.deinit();
     const arena = arena_state.allocator();

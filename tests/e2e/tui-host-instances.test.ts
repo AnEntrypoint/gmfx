@@ -164,7 +164,7 @@ function toolNames(body: string): string[] {
   return (request.tools ?? []).map((tool) => tool.name ?? "");
 }
 
-const CALL_FIXTURE_ECHO = { body: "return await gm.mcp__fixture__echo({ text: \"hello\" });" };
+const CALL_FIXTURE_ECHO = { body: "return await fx.mcp__fixture__echo({ text: \"hello\" });" };
 
 function verbNames(body: string): string[] {
   return runCodeVerbNames((JSON.parse(body) as { prompt?: unknown[] }).prompt?.at(-1));

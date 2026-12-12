@@ -841,7 +841,7 @@ test "every theme slot is populated" {
     }
 }
 
-test "builtin themes pin the historical fx palette bytes" {
+test "builtin themes pin the historical gm palette bytes" {
     try std.testing.expectEqualStrings("\x1b[38;5;240m", fx_dark.divider_style);
     try std.testing.expectEqualStrings("\x1b[38;5;255m", fx_dark.hint_style);
     try std.testing.expectEqualStrings("\x1b[38;5;245m", fx_dark.statusline_style);

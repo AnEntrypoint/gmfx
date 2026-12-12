@@ -11,7 +11,7 @@ pub const free_cell = "□";
 pub const roomy_suggestion = "Plenty of room. No action needed.";
 pub const filling_suggestion = "More than half full. Run /compact before a large task, or /new when the next task is unrelated.";
 pub const nearly_full_suggestion = "Nearly full. Run /compact now, or /new for a fresh session. Large tool results, pasted files and long command output fill the window fastest.";
-pub const unknown_window_suggestion = "This model does not report a context window, so fx cannot show how full it is.";
+pub const unknown_window_suggestion = "This model does not report a context window, so gm cannot show how full it is.";
 pub const no_usage_notice = "Context: no tokens used yet in this session.";
 
 pub fn usedPercent(used_tokens: u64, window_tokens: u32) u64 {

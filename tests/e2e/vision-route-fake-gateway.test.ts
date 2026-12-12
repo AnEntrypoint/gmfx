@@ -40,7 +40,7 @@ const GLM_MODEL = "zai/glm-5.2-fast";
 const GEMINI_MODEL = "google/gemini-2.5-flash";
 const KIMI_MODEL = "moonshotai/kimi-k3";
 const IMAGE_PATH = join(REPO_ROOT, "tests/e2e/fixtures/placeholder-logo.png");
-const RUN_CODE_VISION_HINT = "Look at them with gm.vision({image_ids, focus}) inside run_code.";
+const RUN_CODE_VISION_HINT = "Look at them with fx.vision({image_ids, focus}) inside run_code.";
 
 type CapturedRequest = {
   body: string;

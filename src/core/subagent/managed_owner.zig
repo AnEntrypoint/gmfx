@@ -533,7 +533,7 @@ fn destroySlot(owner: *Owner, slot: *Slot) void {
     owner.alloc.destroy(slot);
 }
 
-test "a cancelled work's cause is the user's stop, else fx's quit, else unknown" {
+test "a cancelled work's cause is the user's stop, else gm's quit, else unknown" {
     var owner = Owner{ .alloc = std.testing.allocator, .children = undefined, .state_store = undefined, .services = undefined, .authority_resolver = undefined, .approvals = undefined };
     const none: ?child_state.Cause = null;
     try std.testing.expectEqual(none, owner.cancelCause(.cancelled, false));

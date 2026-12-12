@@ -785,9 +785,9 @@ test "a server whose name a terminal can't show is skipped with a note that esca
     try std.testing.expectEqualStrings("caf\u{e9} two", loaded.configs.items[0].name);
     try std.testing.expectEqual(@as(usize, 3), loaded.diagnostics.items.len);
     const expected = [_][]const u8{
-        "~/.fx/mcp.json server 'bad\\xff' was skipped: its name has a character fx won't print.",
-        "~/.fx/mcp.json server 'evil\\x1b]0;x\\x07' was skipped: its name has a character fx won't print.",
-        "~/.fx/mcp.json server 'rtl\\u{202e}txt' was skipped: its name has a character fx won't print.",
+        "~/.fx/mcp.json server 'bad\\xff' was skipped: its name has a character gm won't print.",
+        "~/.fx/mcp.json server 'evil\\x1b]0;x\\x07' was skipped: its name has a character gm won't print.",
+        "~/.fx/mcp.json server 'rtl\\u{202e}txt' was skipped: its name has a character gm won't print.",
     };
     for (loaded.diagnostics.items, expected) |diagnostic, want| {
         const note = try project_config.renderWorkspaceDiagnostic(alloc, diagnostic);
@@ -965,7 +965,7 @@ test "workspace MCP loading expands command args environment and HTTP headers" {
     try std.testing.expectEqualStrings("Bearer secret-value", remote.headers[0].value);
 }
 
-test "fx mcp approve saves the approval of a project server" {
+test "gm mcp approve saves the approval of a project server" {
     const alloc = std.testing.allocator;
     const mcp_verbs = @import("../core/mcp_host/verbs.zig");
     var tmp = std.testing.tmpDir(.{});
@@ -1046,7 +1046,7 @@ test "saving MCP config refuses a symlinked target" {
     try std.testing.expectEqualStrings(external, untouched);
 }
 
-test "a profile config fx can't read fails with an error named for the file" {
+test "a profile config gm can't read fails with an error named for the file" {
     const alloc = std.testing.allocator;
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();

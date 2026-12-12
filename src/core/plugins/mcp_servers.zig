@@ -313,7 +313,7 @@ test "plugin MCP servers are named plugin-id:server and keep the plugin root for
     try testing.expect(found_local);
 }
 
-test "a plugin stdio MCP server runs in the plugin root with the plugin root and fx home in its environment" {
+test "a plugin stdio MCP server runs in the plugin root with the plugin root and gm home in its environment" {
     const testing = std.testing;
     var arena_state: std.heap.ArenaAllocator = .init(testing.allocator);
     defer arena_state.deinit();

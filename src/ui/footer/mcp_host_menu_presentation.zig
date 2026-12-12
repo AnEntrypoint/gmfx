@@ -402,7 +402,7 @@ fn confirmLines(p: Projection, r: menu.Row, width: u16, out: *Confirm) []const C
     const q = switch (c) {
         .remove => std.mem.print(&out.question, "Remove {s} from {s}?", .{ name, p.fileOf(r) }),
         .approve => std.mem.print(&out.question, "Approve {s} for this project? It {s}:", .{ name, if (r.status.transport == .stdio) "runs" else "connects to" }),
-        .reject => std.mem.print(&out.question, "Reject {s}? fx won't start it in this project.", .{name}),
+        .reject => std.mem.print(&out.question, "Reject {s}? gm won't start it in this project.", .{name}),
         .login, .logout => std.mem.print(&out.question, "{s} {s}?", .{ c.label(), name }),
     } catch "Are you sure?";
     out.lines[n] = .{ .text = q, .style = .question };
@@ -477,7 +477,7 @@ fn question(arena: Allocator, p: Projection, r: menu.Row, c: menu.Choice) ![]con
             arena.print("Remove {s} and its login from {s}?", .{ name, p.fileOf(r) })
         else
             arena.print("Remove {s} from {s}?", .{ name, p.fileOf(r) }),
-        else => arena.print("Reject {s}? fx won't start it in this project.", .{name}),
+        else => arena.print("Reject {s}? gm won't start it in this project.", .{name}),
     };
 }
 
@@ -525,7 +525,7 @@ fn stripped(styled: []const u8) ![]const u8 {
     return std.mem.trimEnd(u8, strip_buf[0..n], " ");
 }
 
-test "the list is fx's picker: a title, rows with status and source, and a filter" {
+test "the list is gm's picker: a title, rows with status and source, and a filter" {
     var linear = testStatus("linear", .failed);
     linear.needs_login = true;
     var ctx = testStatus("context7", .ready);

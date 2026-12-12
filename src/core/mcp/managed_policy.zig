@@ -419,7 +419,7 @@ test "managedMcpServers adds https remote servers above the user's own, and refu
     try testing.expectEqualStrings("intranet", diagnostics.items[4].server_name.?);
 }
 
-test "a managed policy fx can't read loads no server and says so, and no managed files change nothing" {
+test "a managed policy gm can't read loads no server and says so, and no managed files change nothing" {
     const alloc = testing.allocator;
     var configs = try parseUserServers(alloc, user_servers);
     var diagnostics: std.ArrayList(Diagnostic) = .empty;
@@ -437,7 +437,7 @@ test "a managed policy fx can't read loads no server and says so, and no managed
     try testing.expectEqual(@as(usize, 1), diagnostics.items.len);
     const text = try project_config.renderWorkspaceDiagnostic(alloc, diagnostics.items[0]);
     defer alloc.free(text);
-    try testing.expectEqualStrings("fx can't read this machine's managed MCP policy, so no MCP server is loaded; ask your administrator to fix it.", text);
+    try testing.expectEqualStrings("gm can't read this machine's managed MCP policy, so no MCP server is loaded; ask your administrator to fix it.", text);
 
     const denied = try project_config.renderWorkspaceDiagnostic(alloc, .{ .profile = true, .server_name = @constCast("rogue"), .cause = .managed_denied });
     defer alloc.free(denied);

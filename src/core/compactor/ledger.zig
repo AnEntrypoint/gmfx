@@ -25,7 +25,7 @@ pub const Asked = struct {
     fold: usize = 0,
 };
 
-const from_fx = " This request comes from fx, not from the user, so leave it and the writing of these notes out of every note and entry.";
+const from_fx = " This request comes from gm, not from the user, so leave it and the writing of these notes out of every note and entry.";
 
 pub fn writeRequest(alloc: Allocator, text: *std.ArrayList(u8), asked: Asked) Allocator.Error!void {
     try text.appendSlice(alloc, if (asked.after_conversation)

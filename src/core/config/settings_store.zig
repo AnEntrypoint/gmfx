@@ -1869,7 +1869,7 @@ fn ensureGroup(arena: Allocator, root: *std.json.ObjectMap, name: []const u8, ch
     const existing = root.get(name);
     if (existing == null or existing.? != .object) {
         if (existing != null) {
-            debug_trace.logf("config", "replacing {s}={s} that fx ignored, to save the {s} settings", .{ name, @tagName(existing.?), name });
+            debug_trace.logf("config", "replacing {s}={s} that gm ignored, to save the {s} settings", .{ name, @tagName(existing.?), name });
             changed.* = true;
         }
         try root.put(arena, name, .{ .object = .empty });
@@ -2700,7 +2700,7 @@ test "saving moves a renamed group, and remove clears either spelling" {
     try std.testing.expect(std.mem.find(u8, bytes, "\"max\"") == null);
 }
 
-test "saving a renamed group replaces a stray value fx ignored under its current name" {
+test "saving a renamed group replaces a stray value gm ignored under its current name" {
     const alloc = std.testing.allocator;
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();
@@ -2850,7 +2850,7 @@ test "user patch snapshots and removes legacy workspace copies" {
     try std.testing.expectEqualStrings(original, recovered);
 }
 
-test "fx config set and unset remove the workspace copy they would lose to" {
+test "gm config set and unset remove the workspace copy they would lose to" {
     const alloc = std.testing.allocator;
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();

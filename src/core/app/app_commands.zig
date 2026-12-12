@@ -1618,7 +1618,7 @@ pub fn Handlers(comptime App: type) type {
                     try app.writeDomainNotice(.{ .topic = "experiments", .tone = .@"error", .body = body }, true);
                 },
                 .outcome => {
-                    const body = try std.fmt.allocPrint(app.alloc, "{s} set to {s}; it applies the next time fx starts", .{ name, if (enabled) "on" else "off" });
+                    const body = try std.fmt.allocPrint(app.alloc, "{s} set to {s}; it applies the next time gm starts", .{ name, if (enabled) "on" else "off" });
                     defer app.alloc.free(body);
                     try app.writeDomainNotice(.{ .topic = "experiments", .tone = .neutral, .body = body }, true);
                 },
@@ -1793,7 +1793,7 @@ pub fn Handlers(comptime App: type) type {
                 };
                 const body = try std.fmt.allocPrint(
                     app.alloc,
-                    "External editor set to {s} for this fx process; /editor opens it. Set VISUAL in your shell to keep it.",
+                    "External editor set to {s} for this gm process; /editor opens it. Set VISUAL in your shell to keep it.",
                     .{named},
                 );
                 defer app.alloc.free(body);
@@ -2041,7 +2041,7 @@ pub fn Handlers(comptime App: type) type {
                 return app.writeDomainNotice(.{
                     .topic = "credits",
                     .tone = .@"error",
-                    .body = "fx could not start a background task to check credits. Try again.",
+                    .body = "gm could not start a background task to check credits. Try again.",
                 }, true);
             };
             try app.writeDomainNotice(.{
@@ -2478,7 +2478,7 @@ fn buildTraceReport(app: anytype) ![]u8 {
     var out: std.Io.Writer.Allocating = .init(app.alloc);
     defer out.deinit();
 
-    try out.writer.writeAll("# fx trace\n\n");
+    try out.writer.writeAll("# gm trace\n\n");
     try out.writer.writeAll("Private diagnostic report. It may include prompts, file paths, command output, and file snippets.\n\n");
 
     try out.writer.writeAll("## Summary\n");
@@ -5422,7 +5422,7 @@ test "trace auth summary preserves missing and loaded status text" {
     defer loaded.deinit();
     try writeAuthStateSummary(&loaded.writer, &app);
     try std.testing.expectEqualStrings(
-        "auth: source=fx login refreshable=true gateway_team=unset\n",
+        "auth: source=gm login refreshable=true gateway_team=unset\n",
         loaded.written(),
     );
 }
@@ -5538,7 +5538,7 @@ test "trace successful tool calls use compact result previews" {
     var call: diagnostics.ToolCallMetric = .{ .started_at_ms = 3000, .duration_ms = 1, .outcome = .succeeded };
     call.setName("read_file");
     call.setArgs("{\"path\":\"README.md\"}");
-    call.setResult("<path>README.md</path>\n<content>\n# fx\n\nlong body line\n</content>");
+    call.setResult("<path>README.md</path>\n<content>\n# gm\n\nlong body line\n</content>");
     diagnostics.recordToolCall(call);
 
     var out: std.Io.Writer.Allocating = .init(alloc);

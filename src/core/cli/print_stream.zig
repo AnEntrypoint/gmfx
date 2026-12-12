@@ -4,7 +4,7 @@ const Allocator = std.mem.Allocator;
 
 pub const session_occupied_exit_code: u8 = 4;
 pub const session_occupied_code = "session.occupied";
-pub const session_occupied_message = "This session is in use by another fx process. Stop the session in that process or exit it, then try again.";
+pub const session_occupied_message = "This session is in use by another gm process. Stop the session in that process or exit it, then try again.";
 
 pub const OutputFormat = enum {
     text,
@@ -87,7 +87,7 @@ pub fn writeVersion(w: *std.Io.Writer, version: []const u8) !void {
 }
 
 pub fn writeResumeHint(alloc: Allocator, w: *std.Io.Writer, session_id: []const u8) !void {
-    const content = try std.fmt.allocPrint(alloc, "To resume this session: fx -r {s}", .{session_id});
+    const content = try std.fmt.allocPrint(alloc, "To resume this session: gm -r {s}", .{session_id});
     defer alloc.free(content);
     const command = content["To resume this session: ".len..];
     try w.writeAll("{\"role\":\"meta\",\"type\":\"session.resume_hint\",\"session_id\":");
@@ -340,8 +340,8 @@ test "stream-json meta lines carry the version, the retry and the resume hint" {
     try std.testing.expectEqualStrings(
         "{\"role\":\"meta\",\"type\":\"system.version\",\"version\":\"1.2.3\"}\n" ++
             "{\"role\":\"meta\",\"type\":\"turn.step.retrying\",\"failed_attempt\":1,\"next_attempt\":2,\"error_message\":\"Offline\"}\n" ++
-            "{\"role\":\"meta\",\"type\":\"session.resume_hint\",\"session_id\":\"abc\",\"command\":\"fx -r abc\",\"content\":\"To resume this session: fx -r abc\"}\n" ++
-            "{\"type\":\"error\",\"code\":\"session.occupied\",\"message\":\"This session is in use by another fx process. Stop the session in that process or exit it, then try again.\"}\n",
+            "{\"role\":\"meta\",\"type\":\"session.resume_hint\",\"session_id\":\"abc\",\"command\":\"gm -r abc\",\"content\":\"To resume this session: gm -r abc\"}\n" ++
+            "{\"type\":\"error\",\"code\":\"session.occupied\",\"message\":\"This session is in use by another gm process. Stop the session in that process or exit it, then try again.\"}\n",
         out.written(),
     );
 }

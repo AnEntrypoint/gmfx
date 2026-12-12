@@ -426,7 +426,7 @@ fn environmentForProfile(
     }
 }
 
-test "direct commands receive fx agent environment" {
+test "direct commands receive gm agent environment" {
     if (builtin.target.os.tag != .macos and builtin.target.os.tag != .linux) return;
 
     const stages = [_]command_effect.DirectStage{.{

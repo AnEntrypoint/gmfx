@@ -589,7 +589,7 @@ pub fn Runtime(comptime App: type) type {
                 },
                 .completed => {
                     if (input.invocation.scope.kind != .interactive) return;
-                    notifyWaiting(app, input.invocation, idle_prompt_notification, "fx is waiting for your input");
+                    notifyWaiting(app, input.invocation, idle_prompt_notification, "gm is waiting for your input");
                 },
                 .paused => {},
             }
@@ -598,9 +598,9 @@ pub fn Runtime(comptime App: type) type {
         fn attentionRequired(ctx: *anyopaque, input: hooks.AttentionRequiredInput) hooks.HandlerError!void {
             const app: *App = @ptrCast(@alignCast(ctx));
             switch (input.kind) {
-                .permission => notifyWaiting(app, input.invocation, permission_prompt_notification, "fx needs your permission to use a tool"),
-                .question => notifyWaiting(app, input.invocation, elicitation_dialog_notification, "fx is waiting for your answer"),
-                .route_recovery, .limit => notifyWaiting(app, input.invocation, @tagName(input.kind), "fx needs your attention"),
+                .permission => notifyWaiting(app, input.invocation, permission_prompt_notification, "gm needs your permission to use a tool"),
+                .question => notifyWaiting(app, input.invocation, elicitation_dialog_notification, "gm is waiting for your answer"),
+                .route_recovery, .limit => notifyWaiting(app, input.invocation, @tagName(input.kind), "gm needs your attention"),
             }
         }
 
@@ -1578,7 +1578,7 @@ test "hook payload carries the noted transcript path and permission mode with to
     try std.testing.expectEqual(@as(usize, 0), app.command_hooks.last_resolution.?.failed_count);
 }
 
-test "Claude Code event names run beside the fx events they describe" {
+test "Claude Code event names run beside the gm events they describe" {
     var app = try commandTestApp(
         \\{"TaskCreated":[{"hooks":[{"type":"command","command":"exit 11"}]}],
         \\ "PermissionDenied":[{"matcher":"bash","hooks":[{"type":"command","command":"exit 12"}]}],
@@ -1664,7 +1664,7 @@ test "a flat SessionStart hook matched on startup runs for a cleared session and
     try std.testing.expect(app.command_hooks.notedSessionIs("s3"));
 }
 
-test "a Notification hook with an empty matcher runs when fx waits for permission and when it waits for input" {
+test "a Notification hook with an empty matcher runs when gm waits for permission and when it waits for input" {
     var app = try commandTestApp(
         \\{"Notification":[{"matcher":"","hooks":[{"type":"command","command":"cat | grep -q '\"notification_type\":\"permission_prompt\"' && exit 21; exit 22"}]},
         \\ {"matcher":"idle_prompt","hooks":[{"type":"command","command":"exit 23"}]}]}

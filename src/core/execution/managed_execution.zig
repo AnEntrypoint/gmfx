@@ -694,7 +694,7 @@ const Entry = struct {
         const cause: ?[]const u8 = switch (event) {
             .killed => if (timed_out) "the task ran past its timeout" else "the task was stopped",
             .stuck => "the task has printed nothing for longer than the stall threshold",
-            .lost => "fx lost track of the task before it reported an exit status",
+            .lost => "gm lost track of the task before it reported an exit status",
             .completed, .failed, .resumed => null,
         };
         const remedy: ?[]const u8 = switch (event) {

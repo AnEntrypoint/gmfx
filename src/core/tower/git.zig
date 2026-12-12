@@ -456,7 +456,7 @@ test "Tower merges with the fallback identity when git has none configured" {
     defer alloc.free(merged);
     const author = try run(alloc, cwd, &.{ "log", "-1", "--format=%an <%ae>" });
     defer alloc.free(author);
-    try std.testing.expectEqualStrings("fx <fx@localhost>", author);
+    try std.testing.expectEqualStrings("gm <fx@localhost>", author);
 }
 
 test "Tower fallback identity names no person" {

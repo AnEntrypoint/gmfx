@@ -119,7 +119,7 @@ test "foreground text parses back to the agent, profile, stop reason and output 
         .{ .outcome = .completed, .output = "{\"path\":\"a.zig\"}\n\nsecond paragraph", .stop_reason = .completed },
         .{ .outcome = .failed, .output = "Subagent failed: provider_http_error: 503. Earlier tool calls may have completed; their effects are not rolled back.", .stop_reason = .failed },
         .{ .outcome = .cancelled, .output = "Its turn was cancelled before it finished.", .stop_reason = .cancelled },
-        .{ .outcome = .interrupted, .output = "fx stopped before it finished.", .stop_reason = .stopped },
+        .{ .outcome = .interrupted, .output = "gm stopped before it finished.", .stop_reason = .stopped },
         .{ .outcome = .lost, .output = "never ran", .stop_reason = .stopped },
     };
     for (cases) |case| {

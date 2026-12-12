@@ -382,11 +382,11 @@ fn installFailure(arena: Allocator, source: []const u8, err: anyerror) !Outcome 
         error.PluginIdMismatch => "the plugin's manifest name does not match the catalog id",
         error.PluginDownloadFailed => "the download failed",
         error.PluginChecksumMismatch => "the archive does not match the catalog's sha256",
-        error.PluginArchiveInvalid => "the download is not a zip archive fx can read",
+        error.PluginArchiveInvalid => "the download is not a zip archive gm can read",
         error.PluginArchivePathTraversal => "the archive has an entry that points outside the plugin",
-        error.PluginArchiveTooLarge => "the archive unpacks to more than fx allows for one plugin",
+        error.PluginArchiveTooLarge => "the archive unpacks to more than gm allows for one plugin",
         error.MarketplaceInstallNeedsZipUrl => "a catalog zip install needs an https zip URL",
-        error.MarketplaceEntryNeedsSha256 => "the catalog entry has no sha256sum, and fx installs catalog zips only when the catalog gives one",
+        error.MarketplaceEntryNeedsSha256 => "the catalog entry has no sha256sum, and gm installs catalog zips only when the catalog gives one",
         error.MarketplaceEntryUnsupportedHost => "the catalog does not offer that plugin for this client and platform",
         error.MarketplacePluginNotFound => "the catalog has no plugin with that id",
         error.PluginTrustRequired => "the source was not confirmed as trusted",
@@ -732,7 +732,7 @@ fn failure(arena: Allocator, action: []const u8, id: []const u8, err: anyerror) 
         error.McpServerNotDeclared => "that plugin does not declare that MCP server",
         error.InvalidPluginId => "that plugin id is not valid",
         error.PluginOptionNotDeclared => "that plugin does not declare that option in userConfig",
-        error.PluginOptionSensitive => "that option is marked sensitive, and fx does not store sensitive plugin options yet",
+        error.PluginOptionSensitive => "that option is marked sensitive, and gm does not store sensitive plugin options yet",
         else => return err,
     };
     return .{

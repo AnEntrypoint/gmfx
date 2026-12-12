@@ -138,7 +138,7 @@ pub fn wasCut(ledger: Ledger, host: HostState) bool {
 pub fn resumePrompt(alloc: Allocator, root: Root) ![]u8 {
     return std.fmt.allocPrint(
         alloc,
-        "fx restarted while this turn was running: a reboot, crash or exit cut it without warning. " ++
+        "gm restarted while this turn was running: a reboot, crash or exit cut it without warning. " ++
             "Continue the work below from the saved session. First read the tree state (git status, " ++
             "unpushed commits and the task's ledger), and treat every build, test or job that was " ++
             "running as not run.\n\n{s}",
@@ -149,7 +149,7 @@ pub fn resumePrompt(alloc: Allocator, root: Root) ![]u8 {
 pub fn resumedEvent(alloc: Allocator, ledger: Ledger, host: HostState) ![]u8 {
     var out: std.Io.Writer.Allocating = .init(alloc);
     errdefer out.deinit();
-    try out.writer.writeAll("superagent event: fx restarted after its last run was cut. Roots brought back from saved state:\n");
+    try out.writer.writeAll("superagent event: gm restarted after its last run was cut. Roots brought back from saved state:\n");
     for (ledger.roots) |root| {
         const cut = root.in_flight and host == .gone;
         try out.writer.print("- {s} {s} session={s} {s}\n", .{
@@ -257,7 +257,7 @@ test "the restart event lists every root and says which were cut" {
     };
     const text = try resumedEvent(alloc, .{ .host_pid = 9, .roots = &roots }, .gone);
     defer alloc.free(text);
-    try std.testing.expect(std.mem.startsWith(u8, text, "superagent event: fx restarted"));
+    try std.testing.expect(std.mem.startsWith(u8, text, "superagent event: gm restarted"));
     try std.testing.expect(std.mem.find(u8, text, "- a /a session=1 was cut mid-turn") != null);
     try std.testing.expect(std.mem.find(u8, text, "- b /b session=2 was idle and is ready") != null);
 }

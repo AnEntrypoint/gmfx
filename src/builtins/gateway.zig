@@ -2564,7 +2564,7 @@ pub fn modelCatalogHeaderTeam(access: credentials.CatalogAccess) ?[]const u8 {
     return access.teamContext();
 }
 
-test "model catalog names an fx login team in the query and other teams in the header" {
+test "model catalog names an gm login team in the query and other teams in the header" {
     const alloc = std.testing.allocator;
     const cases = [_]struct {
         access: credentials.CatalogAccess,
@@ -2825,7 +2825,7 @@ test "model catalog GET omits team header for null and empty team" {
     try expectModelCatalogTeamHeaderOmitted("");
 }
 
-test "model catalog GET sends fx user agent without attribution headers" {
+test "model catalog GET sends gm user agent without attribution headers" {
     var fixture = try gateway_client.TestModelCatalogFixture.init();
     defer fixture.deinit();
     try fixture.start();

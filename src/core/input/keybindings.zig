@@ -204,9 +204,9 @@ pub const DiagnosticKind = enum {
             .unknown_action => "unknown action",
             .reserved_key => "reserved shortcut cannot be rebound",
             .duplicate_binding => "key is bound more than once in this context; the last binding wins",
-            .fixed_action => "fx does not let this action move off its default key",
-            .unavailable_action => "fx has no such action yet",
-            .unsupported_key => "fx rebinds only single ctrl+key shortcuts; this binding is not applied",
+            .fixed_action => "gm does not let this action move off its default key",
+            .unavailable_action => "gm has no such action yet",
+            .unsupported_key => "gm rebinds only single ctrl+key shortcuts; this binding is not applied",
         };
     }
 };
@@ -399,7 +399,7 @@ pub fn traceDiagnostics(diagnostics: []const Diagnostic) void {
 
 pub const template =
     \\{
-    \\  "$docs": "Each block names a context and maps a keystroke to an action, or to null to unbind it. fx applies single ctrl+key bindings.",
+    \\  "$docs": "Each block names a context and maps a keystroke to an action, or to null to unbind it. gm applies single ctrl+key bindings.",
     \\  "bindings": [
     \\    {
     \\      "context": "Chat",
@@ -577,7 +577,7 @@ test "every documented context is known and an unknown one is not" {
     try std.testing.expect(!knownContext("Nowhere"));
 }
 
-test "the chat actions keep their documented names and fx default keys" {
+test "the chat actions keep their documented names and gm default keys" {
     try std.testing.expectEqualStrings("enter", findAction("chat:submit").?.default_keys);
     try std.testing.expectEqualStrings("shift+tab", findAction("chat:cycleMode").?.default_keys);
     try std.testing.expectEqualStrings("ctrl+j", findAction("chat:newline").?.default_keys);

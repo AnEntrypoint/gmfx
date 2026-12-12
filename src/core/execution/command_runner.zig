@@ -879,7 +879,7 @@ fn approvalResetResult(
         cwd,
         .{ .exit_code = 126 },
         "",
-        "fx did not run this command: the shell startup files changed after it was approved. Request it again to ask for approval.\n",
+        "gm did not run this command: the shell startup files changed after it was approved. Request it again to ask for approval.\n",
         null,
         false,
     );
@@ -2740,7 +2740,7 @@ test "zsh commands keep words that start with = literal in every captured profil
     try std.testing.expectEqualStrings("loaded\nloaded\n", try readAbsoluteFile(arena, loads_path, 4096));
 }
 
-test "a startup file's builtin function never runs in place of fx's shell setup" {
+test "a startup file's builtin function never runs in place of gm's shell setup" {
     if (comptime !shell_snapshot.isSupported() or !supports_foreground_session) return;
     defer shell_snapshot.resetProcessOwnerForTest(shell_snapshot.real_capture_fn);
 
@@ -4032,7 +4032,7 @@ test "raw process execution returns foreground output" {
     try std.testing.expect(!command_result.truncated);
 }
 
-test "commands receive fx agent environment" {
+test "commands receive gm agent environment" {
     const result = try executeCommand(
         .{ .max_command_output_bytes = 4096 },
         std.testing.allocator,
@@ -4094,7 +4094,7 @@ test "agent environment preserves the supplied environment without mutating it" 
     try std.testing.expectEqualStrings("other-agent", environment.get("AI_AGENT").?);
 }
 
-test "child environment drops fx provider credentials and keeps other variables" {
+test "child environment drops gm provider credentials and keeps other variables" {
     if (builtin.target.os.tag != .macos and builtin.target.os.tag != .linux) return error.SkipZigTest;
 
     var environment = std.process.Environ.Map.init(std.testing.allocator);

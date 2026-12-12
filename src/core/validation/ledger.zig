@@ -323,7 +323,7 @@ test "the pending selection lists only rows that never ran and the failed select
     try std.testing.expectEqualStrings(
         "Recorded checks that have not run (1). Run each once with Bash, exactly as written; send independent commands in one response:\n" ++
             "- t3: `make e2e`\n" ++
-            "fx records the exit code and wall time of each against its row when the command finishes.\n" ++
+            "gm records the exit code and wall time of each against its row when the command finishes.\n" ++
             "Recorded checks: 1 passed, 1 failed, 1 not run.",
         pending,
     );
@@ -333,7 +333,7 @@ test "the pending selection lists only rows that never ran and the failed select
     try std.testing.expectEqualStrings(
         "Recorded checks that failed (1). Run each once with Bash, exactly as written; send independent commands in one response:\n" ++
             "- t2: `make lint` (failed, exit 2, 1m 1s) files: lint.cfg\n" ++
-            "fx records the exit code and wall time of each against its row when the command finishes.\n" ++
+            "gm records the exit code and wall time of each against its row when the command finishes.\n" ++
             "Recorded checks: 1 passed, 1 failed, 1 not run.",
         failed,
     );

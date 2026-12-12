@@ -997,7 +997,7 @@ pub const Runtime = struct {
                 }
                 try r.engine.signOut(s.name);
                 if (saved) |c| if (!r.holds(i, c) and try r.engine.adoptCredential(s.name, c)) {
-                    debug_trace.logf("mcp", "MCP logout also revokes server={s} reason=another fx saved a newer login", .{s.name});
+                    debug_trace.logf("mcp", "MCP logout also revokes server={s} reason=another gm saved a newer login", .{s.name});
                     try r.engine.signOut(s.name);
                 };
                 r.flags[i] = .{};
@@ -1214,9 +1214,9 @@ pub const Runtime = struct {
                     const s = r.resolved.servers[i];
                     debug_trace.logf("mcp", "MCP call reply dropped server={s} transport={s} reason=too_large", .{ s.name, @tagName(s.transport) });
                     result.ended.why = if (s.transport == .stdio)
-                        "its reply was larger than fx reads in one message, so fx restarted the server"
+                        "its reply was larger than gm reads in one message, so gm restarted the server"
                     else
-                        "its reply was larger than fx reads in one message, so fx dropped it";
+                        "its reply was larger than gm reads in one message, so gm dropped it";
                 }
                 if (result == .ended and result.ended.outcome == .transport_failed) {
                     const down = if (r.enginePhase(i)) |p| p == .backoff or p == .failed else false;
@@ -1666,7 +1666,7 @@ pub const Runtime = struct {
             const removed = r.options.credentials.store.removeIfSame(r.gpa, s.credentialKey(), own) catch |err| {
                 return debug_trace.logf("mcp", "MCP credential not removed server={s} err={s}", .{ s.name, @errorName(err) });
             };
-            debug_trace.logf("mcp", "MCP login dropped server={s} saved={s}", .{ s.name, if (removed) "removed" else "kept, another fx saved a newer one" });
+            debug_trace.logf("mcp", "MCP login dropped server={s} saved={s}", .{ s.name, if (removed) "removed" else "kept, another gm saved a newer one" });
         }
     }
 
@@ -1801,7 +1801,7 @@ pub const Runtime = struct {
                 .outcome = .cancelled,
                 .maybe_ran = r.engine.callSent(waiting.handle),
                 .timed_out = false,
-                .why = "the MCP config changed, and fx stopped the server",
+                .why = "the MCP config changed, and gm stopped the server",
             } } });
         }
         var k: usize = 0;
@@ -1827,7 +1827,7 @@ pub const Runtime = struct {
             r.endSignInWaiters(i, reason);
             r.endLogin(i);
         }
-        r.endSignInWaiters(i, "the MCP config changed, and fx stopped the server");
+        r.endSignInWaiters(i, "the MCP config changed, and gm stopped the server");
         k = 0;
         while (k < r.logouts.items.len) {
             const l = r.logouts.items[k];
@@ -1846,7 +1846,7 @@ pub const Runtime = struct {
                 k += 1;
                 continue;
             }
-            r.endHeld(req, .{ .call = .{ .ended = .{ .outcome = .cancelled, .maybe_ran = false, .timed_out = false, .why = "the MCP config changed, and fx stopped the server" } } });
+            r.endHeld(req, .{ .call = .{ .ended = .{ .outcome = .cancelled, .maybe_ran = false, .timed_out = false, .why = "the MCP config changed, and gm stopped the server" } } });
         }
         k = 0;
         while (k < r.required.items.len) {
@@ -2147,7 +2147,7 @@ pub const Runtime = struct {
             .missing_env => alloc.print("{s} is not set", .{s.missing orelse "a variable"}),
             .invalid_env => alloc.print("{s} holds a line break or another character a header can't carry", .{s.missing orelse "a variable"}),
             .removed => alloc.dupe(u8, "the server was removed from the MCP config"),
-            .nested => alloc.print("this fx was itself started as an MCP server {d} levels deep ({s}), so it starts no MCP servers of its own", .{ config.max_depth, config.depth_variable }),
+            .nested => alloc.print("this gm was itself started as an MCP server {d} levels deep ({s}), so it starts no MCP servers of its own", .{ config.max_depth, config.depth_variable }),
         };
     }
 
@@ -2169,7 +2169,7 @@ pub const Runtime = struct {
         if (!try r.takeSaved(i)) return false;
         r.flags[i].needs_login = false;
         r.flags[i].signed_in = true;
-        debug_trace.logf("mcp", "MCP login saved by another fx taken server={s}", .{s.name});
+        debug_trace.logf("mcp", "MCP login saved by another gm taken server={s}", .{s.name});
         r.notify(.{ .signed_in = s.name });
         return true;
     }
@@ -2187,7 +2187,7 @@ pub const Runtime = struct {
                 f.lock = lock;
             } else if (!r.options.credentials.store.refreshHolderStopped(s.credentialKey(), f.awake_started_ms, refresh_answer_ms)) {
                 return;
-            } else debug_trace.logf("mcp", "MCP refresh went ahead server={s} reason=another fx stopped refreshing started={d} at={d}", .{ s.name, f.awake_started_ms, r.nowMs() });
+            } else debug_trace.logf("mcp", "MCP refresh went ahead server={s} reason=another gm stopped refreshing started={d} at={d}", .{ s.name, f.awake_started_ms, r.nowMs() });
         } else |err| debug_trace.logf("mcp", "MCP refresh went ahead server={s} reason=no refresh lock err={s}", .{ s.name, @errorName(err) });
         f.sent = true;
         const saved = r.options.credentials.store.lookup(r.gpa, s.credentialKey()) catch |err| switch (err) {
@@ -2200,7 +2200,7 @@ pub const Runtime = struct {
         };
         if (saved) |c| {
             defer secret.zeroAndFree(r.gpa, c);
-            if (try r.take(f.server, c)) debug_trace.logf("mcp", "MCP refresh replaced server={s} reason=another fx refreshed", .{s.name});
+            if (try r.take(f.server, c)) debug_trace.logf("mcp", "MCP refresh replaced server={s} reason=another gm refreshed", .{s.name});
         } else if (r.flags[f.server].last_saved_digest != null) {
             debug_trace.logf("mcp", "MCP login ended server={s} reason=signed out in another fx", .{s.name});
             if (f.lock) |*l| l.release();
@@ -2300,15 +2300,15 @@ pub const Runtime = struct {
 
 fn signInFailure(buffer: []u8, why: mcp.auth.client.Failure, message: ?[]const u8) []const u8 {
     const what = switch (why) {
-        .discovery => "fx couldn't find how to sign in to it",
-        .registration => "it didn't register fx as a client; set oauth.client_id for it in mcp.json",
+        .discovery => "gm couldn't find how to sign in to it",
+        .registration => "it didn't register gm as a client; set oauth.client_id for it in mcp.json",
         .response => "the sign-in page returned an error",
         .mismatch => "the answer that came back wasn't for this sign-in",
         .redemption => "it didn't accept the sign-in",
         .cancelled => "the sign-in was cancelled",
-        .refused => "fx has tried to sign in to it too many times; restart fx to try again",
+        .refused => "gm has tried to sign in to it too many times; restart gm to try again",
         .insecure_endpoint => "its sign-in server uses plain HTTP, not HTTPS",
-        .internal_endpoint => "its sign-in server points at an internal address fx won't contact",
+        .internal_endpoint => "its sign-in server points at an internal address gm won't contact",
         .metadata_not_json => "its sign-in metadata isn't JSON",
     };
     var said = std.mem.trimEnd(u8, message orelse return what, ". \t\r\n");
@@ -2326,7 +2326,7 @@ test "a failed sign-in says why in words, with the server's own" {
     var buffer: [512]u8 = undefined;
     try std.testing.expectEqualStrings("it didn't accept the sign-in (invalid_grant: The code expired)", signInFailure(&buffer, .redemption, "invalid_grant: The code expired."));
     try std.testing.expectEqualStrings("the sign-in was cancelled", signInFailure(&buffer, .cancelled, null));
-    try std.testing.expectEqualStrings("it didn't register fx as a client; set oauth.client_id for it in mcp.json", signInFailure(&buffer, .registration, null));
+    try std.testing.expectEqualStrings("it didn't register gm as a client; set oauth.client_id for it in mcp.json", signInFailure(&buffer, .registration, null));
     try std.testing.expectEqualStrings("the sign-in page returned an error", signInFailure(&buffer, .response, " . "));
     try std.testing.expectEqualStrings("the answer that came back wasn't for this sign-in", signInFailure(&buffer, .mismatch, null));
     const long = text_utils.repeat("\xc3\xa9", 200);
@@ -2349,16 +2349,16 @@ fn writeFailure(w: *std.Io.Writer, why: []const u8, exit: ?mcp.stdio.Exit, stray
 
 fn describeFailure(why: []const u8) []const u8 {
     const known = [_]struct { []const u8, []const u8 }{
-        .{ "no_shared_version", "it supports no MCP version fx speaks" },
-        .{ "rejected", "it refused fx's MCP version" },
+        .{ "no_shared_version", "it supports no MCP version gm speaks" },
+        .{ "rejected", "it refused gm's MCP version" },
         .{ "went_quiet", "it stopped answering while starting" },
-        .{ "unsupported_version", "it answered with an MCP version fx doesn't support (fx speaks 2025-03-26 and newer)" },
-        .{ "initialize_failed", "it refused or never answered fx's initialize request" },
-        .{ "refused", "it refused the request fx sent to its endpoint" },
+        .{ "unsupported_version", "it answered with an MCP version gm doesn't support (gm speaks 2025-03-26 and newer)" },
+        .{ "initialize_failed", "it refused or never answered gm's initialize request" },
+        .{ "refused", "it refused the request gm sent to its endpoint" },
         .{ "session", "its session ended" },
-        .{ "initialized_timed_out", "it never answered fx's initialized notification" },
+        .{ "initialized_timed_out", "it never answered gm's initialized notification" },
         .{ "needs_auth", "it needs a login" },
-        .{ "auth_unavailable", "its login couldn't be renewed: the sign-in server didn't answer; fx tries again" },
+        .{ "auth_unavailable", "its login couldn't be renewed: the sign-in server didn't answer; gm tries again" },
         .{ "process", "its process exited" },
         .{ "FileNotFound", "its command was not found" },
         .{ "AccessDenied", "its command could not be run (permission denied)" },
@@ -2852,7 +2852,7 @@ test "a reload ends a call on a server it drops, and a call on a server it keeps
     try testing.expectEqual(engine.Outcome.cancelled, gone.ended.?.outcome);
 
     try testing.expect(gone.ended.?.maybe_ran);
-    try testing.expectEqualStrings("the MCP config changed, and fx stopped the server", gone.why[0..gone.why_len]);
+    try testing.expectEqualStrings("the MCP config changed, and gm stopped the server", gone.why[0..gone.why_len]);
 
     std.Io.sleep(testing.io, .fromMilliseconds(200), .awake) catch {};
     try testing.expect(!kept.done.load(.acquire));
@@ -2918,7 +2918,7 @@ test "a failure says how the process ended, what it wrote instead of MCP, and it
     try testing.expectEqualStrings("its process exited with code 7; its last stderr lines: \"npm error code E401 / npm error Incorrect or missing password.\"", w.buffered());
     w = .fixed(&buf);
     try writeFailure(&w, "initialize_failed", .{ .signal = 15 }, "not json", null);
-    try testing.expectEqualStrings("it refused or never answered fx's initialize request; its process exited on signal 15; it wrote \"not json\" instead of MCP", w.buffered());
+    try testing.expectEqualStrings("it refused or never answered gm's initialize request; its process exited on signal 15; it wrote \"not json\" instead of MCP", w.buffered());
     w = .fixed(&buf);
     try writeFailure(&w, "FileNotFound", null, null, null);
     try testing.expectEqualStrings("its command was not found", w.buffered());

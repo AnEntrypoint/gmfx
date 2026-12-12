@@ -713,7 +713,7 @@ test "route recovery terminal label names the cause, diagnostic, and attempts" {
     );
 }
 
-test "recovery reports write the shape fx ask and ACP share" {
+test "recovery reports write the shape gm ask and ACP share" {
     var out: std.Io.Writer.Allocating = .init(std.testing.allocator);
     defer out.deinit();
     var label_buf: [RouteRecoveryStatus.label_max_bytes]u8 = undefined;
@@ -1146,7 +1146,7 @@ pub const TerminalFailurePresentation = enum {
             .session_not_found => "terminal session not found",
             .invalid_lifecycle => "terminal session is in an invalid lifecycle state",
             .authority_denied => "terminal authority denied",
-            .authority_retired => "saved terminal authority is from an older fx version; start a new terminal",
+            .authority_retired => "saved terminal authority is from an older gm version; start a new terminal",
             .lease_conflict => "terminal control lease conflict",
             .cursor_gap => "terminal output cursor gap",
             .screen_unavailable => "terminal screen is unavailable",
@@ -3349,7 +3349,7 @@ pub fn freeToolCall(alloc: std.mem.Allocator, call: ToolCall) void {
     if (call.provider_result) |provider_result| alloc.free(provider_result);
 }
 
-test "dupeHistoryTurn keeps a turn fx stopped as stopped" {
+test "dupeHistoryTurn keeps a turn gm stopped as stopped" {
     const alloc = std.testing.allocator;
     const source: HistoryTurn = .{ .interrupted = .{
         .user = .{ .text = @constCast("go") },

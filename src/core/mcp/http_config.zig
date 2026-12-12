@@ -130,7 +130,7 @@ test "MCP endpoint policy accepts HTTPS and explicit loopback HTTP" {
     try std.testing.expectError(error.InvalidEndpoint, validateEndpoint("https://example.com/mcp#fragment"));
 }
 
-test "an OAuth resource and client metadata URL follow fx's URL rules" {
+test "an OAuth resource and client metadata URL follow gm's URL rules" {
     try validateOAuthResource("https://api.example.com/mcp?tenant=one");
     try validateOAuthResource("http://localhost:9876/mcp");
     try std.testing.expectError(error.InvalidOAuthResource, validateOAuthResource("http://api.example.com/mcp"));

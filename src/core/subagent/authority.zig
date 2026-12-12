@@ -851,7 +851,7 @@ test "authority capture permits registry access and rejects changed work" {
     }
 }
 
-test "a subagent's own children are never given subagent, so fx nests two levels" {
+test "a subagent's own children are never given subagent, so gm nests two levels" {
     const Fixture = struct {
         fn resolve(_: ?*anyopaque, alloc: Allocator, _: []const u8) HostResolveError!HostAuthority {
             return HostAuthority.capture(alloc, &.{ "read_file", "Agent" }, &.{}, .{}, &.{}) catch
@@ -978,7 +978,7 @@ test "a subagent's profile narrows its tools, integrations, MCP view, and mode, 
     try std.testing.expectError(error.HostAuthorityUnavailable, resolver.resolve(alloc, "profiled-child"));
 }
 
-test "a profile that sets tools or MCP servers decides them from fx's own, and one that sets neither copies its parent" {
+test "a profile that sets tools or MCP servers decides them from gm's own, and one that sets neither copies its parent" {
     const Views = struct {
         fn capture(alloc: Allocator, root_id: []const u8, tools: []const []const u8, server_names: []const []const u8) HostResolveError!HostAuthority {
             var servers: [2]mcp_access.ServerIdentity = undefined;

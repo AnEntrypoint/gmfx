@@ -55,9 +55,9 @@ test.skipIf(!tmuxAvailable())("probe: current tool-call rows", async () => {
   const gateway = startDynamicFakeGateway(async (body) => {
     if (body.includes('"toolCallId":"row_read"')) return answer("rows fixture complete");
     if (body.includes('"toolCallId":"row_fail"')) return verbCall("read_file", { path: "README.md" }, "row_read");
-    if (body.includes('"toolCallId":"row_ok"')) return runCodeBody('return await gm.run_shell({ command: "ls no-such-entry-here" });', "row_fail");
+    if (body.includes('"toolCallId":"row_ok"')) return runCodeBody('return await fx.run_shell({ command: "ls no-such-entry-here" });', "row_fail");
     if (!body.includes(PROMPT)) return answer("unexpected request");
-    return runCodeBody('return await gm.run_shell({ command: "ls -1" });', "row_ok");
+    return runCodeBody('return await fx.run_shell({ command: "ls -1" });', "row_ok");
   });
   gateways.push(gateway);
   session = await TmuxSession.create({

@@ -11212,7 +11212,7 @@ test "app_input_runtime active Ctrl-C cancels stream and arms exit window" {
     var rendered = try app.shell.prepareTranscriptSource(alloc, null);
     defer rendered.deinit(alloc);
     try std.testing.expect(std.mem.find(u8, rendered.bytes, "Cancelled") != null);
-    try std.testing.expect(std.mem.find(u8, rendered.bytes, "What can fx do differently?") != null);
+    try std.testing.expect(std.mem.find(u8, rendered.bytes, "What can gm do differently?") != null);
     try std.testing.expect(std.mem.find(u8, rendered.bytes, "System:") == null);
     try std.testing.expect(std.mem.find(u8, rendered.bytes, "Cancelling") == null);
     try std.testing.expectEqual(@as(usize, 0), app.notice_write_count);
@@ -11237,7 +11237,7 @@ test "automatic compaction cancellation is silent only while compaction is activ
         try std.testing.expect(app.agent().worker.cancel_requested);
         var rendered = try app.shell.prepareTranscriptSource(alloc, null);
         defer rendered.deinit(alloc);
-        try std.testing.expectEqual(settled, std.mem.find(u8, rendered.bytes, "What can fx do differently?") != null);
+        try std.testing.expectEqual(settled, std.mem.find(u8, rendered.bytes, "What can gm do differently?") != null);
         try std.testing.expectEqualStrings("", app.notice_body.items);
     }
 }
@@ -11269,7 +11269,7 @@ test "app_input_runtime active tool Escape presents final cancellation immediate
     var rendered = try app.shell.prepareTranscriptSource(alloc, null);
     defer rendered.deinit(alloc);
     try std.testing.expect(std.mem.find(u8, rendered.bytes, "Cancelled") != null);
-    try std.testing.expect(std.mem.find(u8, rendered.bytes, "What can fx do differently?") != null);
+    try std.testing.expect(std.mem.find(u8, rendered.bytes, "What can gm do differently?") != null);
     try std.testing.expect(std.mem.find(u8, rendered.bytes, "System:") == null);
     try std.testing.expect(std.mem.find(u8, rendered.bytes, "Cancelling") == null);
     try std.testing.expectEqual(@as(usize, 1), app.shell.activeToolActivityCount());
@@ -11292,7 +11292,7 @@ test "app_input_runtime second Ctrl-C after active cancellation exits without du
     defer rendered.deinit(alloc);
     try std.testing.expectEqual(
         @as(usize, 1),
-        std.mem.count(u8, rendered.bytes, "What can fx do differently?"),
+        std.mem.count(u8, rendered.bytes, "What can gm do differently?"),
     );
     try std.testing.expect(std.mem.find(u8, rendered.bytes, "System:") == null);
 }
@@ -12238,7 +12238,7 @@ test "a question submission the worker refuses keeps the question open" {
         .{ .label = "Continue", .description = null },
     };
     const entries = [_]types.QuestionBatchEntry{
-        .{ .question = "How should fx continue?", .options = &opts },
+        .{ .question = "How should gm continue?", .options = &opts },
     };
     for (std.enums.values(worker_runtime.QuestionPromptSource)) |source| {
         var app = try RoutingFakeApp.init(alloc);
@@ -12271,7 +12271,7 @@ test "route recovery question submit does not write agent question transcript" {
         .{ .label = "Try again later", .description = null },
     };
     const entries = [_]types.QuestionBatchEntry{
-        .{ .question = "Route failed after 3 attempts. What should fx do?", .options = &opts },
+        .{ .question = "Route failed after 3 attempts. What should gm do?", .options = &opts },
     };
     try app.agent().question_prompt.syncFrom(alloc, &entries);
     try std.testing.expectEqual(
@@ -12287,7 +12287,7 @@ test "route recovery question submit does not write agent question transcript" {
         app.agent().worker.submitted_question_answers[0][0..app.agent().worker.submitted_question_answer_lens[0]],
     );
     try std.testing.expect(!app.agent().question_prompt.isActive());
-    try std.testing.expectEqual(@as(usize, 0), countOccurrences(app.transcript.items, "Route failed after 3 attempts. What should fx do?"));
+    try std.testing.expectEqual(@as(usize, 0), countOccurrences(app.transcript.items, "Route failed after 3 attempts. What should gm do?"));
 }
 
 test "route recovery question cancel stays local" {
@@ -12301,7 +12301,7 @@ test "route recovery question cancel stays local" {
         .{ .label = "Try again later", .description = null },
     };
     const entries = [_]types.QuestionBatchEntry{
-        .{ .question = "Route failed. What should fx do?", .options = &opts },
+        .{ .question = "Route failed. What should gm do?", .options = &opts },
     };
     try app.agent().question_prompt.syncFrom(alloc, &entries);
 
@@ -12312,7 +12312,7 @@ test "route recovery question cancel stays local" {
     try std.testing.expect(!app.agent().worker.cancel_requested);
     try std.testing.expect(!app.agent().question_prompt.isActive());
     try std.testing.expect(!app.agent().stream.active);
-    try std.testing.expectEqual(@as(usize, 0), countOccurrences(app.transcript.items, "Route failed. What should fx do?"));
+    try std.testing.expectEqual(@as(usize, 0), countOccurrences(app.transcript.items, "Route failed. What should gm do?"));
 }
 
 test "app_input_runtime submits multi-question answers in entry order" {

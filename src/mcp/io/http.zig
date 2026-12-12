@@ -851,7 +851,7 @@ fn serveUnsupportedEncoding(server: *Io.net.Server, body: []const u8) !void {
     try Io.sleep(testing.io, .fromSeconds(30), .awake);
 }
 
-test "an answer in an encoding fx did not ask for ends as an HTTP failure at once, on a connection the server keeps open" {
+test "an answer in an encoding gm did not ask for ends as an HTTP failure at once, on a connection the server keeps open" {
     var address: Io.net.IpAddress = .{ .ip4 = .loopback(0) };
     var server = try address.listen(testing.io, .{ .reuse_address = true });
     defer server.deinit(testing.io);

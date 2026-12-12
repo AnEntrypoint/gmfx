@@ -1754,7 +1754,7 @@ test "v2 children live in the parent's log and come back after a reopen (D22)" {
     try std.testing.expectEqual(@as([32]u8, @splat(0x11)), child.last_request_fingerprint.?);
 }
 
-test "a closed v2 child is gone for good, and an older fx still reads its log" {
+test "a closed v2 child is gone for good, and an older gm still reads its log" {
     const alloc = std.testing.allocator;
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();

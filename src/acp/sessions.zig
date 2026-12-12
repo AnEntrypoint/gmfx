@@ -2512,7 +2512,7 @@ test "ACP interrupted history replay hides model-only abort context" {
     try std.testing.expect(std.mem.find(u8, captured, "<turn_aborted>") == null);
 }
 
-test "ACP history replays a resumed request as its line, not fx's note" {
+test "ACP history replays a resumed request as its line, not gm's note" {
     const alloc = std.testing.allocator;
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();

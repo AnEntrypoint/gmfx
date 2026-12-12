@@ -5998,7 +5998,7 @@ describe.skipIf(!tmuxAvailable())("TUI gateway stream lifecycle", () => {
         fakeGatewaySerializedToolCall(
           "launch-history-list",
           "run_code",
-          JSON.stringify({ body: `return gm.glob_files(${JSON.stringify({ pattern: "*", path: "." })});` }),
+          JSON.stringify({ body: `return fx.glob_files(${JSON.stringify({ pattern: "*", path: "." })});` }),
           "I'll inspect the docs and determine their authorship.",
         ),
         fakeShellRun(

@@ -315,7 +315,7 @@ test "skill frontmatter reads the invocation fields with their defaults" {
             "arguments: environment region\r\ndisable-model-invocation: true\r\nuser-invocable: false\r\n" ++
             "allowed-tools: Read, Bash(git add *), mcp__github__create_issue\r\ndisallowed-tools:\r\n  - Write\r\n  - \"Edit\"\r\n" ++
             "model: sonnet\r\neffort: high\r\ncontext: fork\r\nagent: Explore\r\nbackground: false\r\npaths: [src/**, docs/**]\r\n" ++
-            "shell: bash\r\nlicense: MIT\r\ncompatibility: fx 1.0\r\nmetadata:\r\n  owner: team\r\n---\r\nbody\r\n",
+            "shell: bash\r\nlicense: MIT\r\ncompatibility: gm 1.0\r\nmetadata:\r\n  owner: team\r\n---\r\nbody\r\n",
     );
     try std.testing.expectEqualStrings("[environment]", fields.argument_hint.?);
     try std.testing.expect(fields.context_fork);
@@ -325,7 +325,7 @@ test "skill frontmatter reads the invocation fields with their defaults" {
     try std.testing.expectEqualStrings("high", fields.effort.?);
     try std.testing.expectEqualStrings("bash", fields.shell.?);
     try std.testing.expectEqualStrings("MIT", fields.license.?);
-    try std.testing.expectEqualStrings("fx 1.0", fields.compatibility.?);
+    try std.testing.expectEqualStrings("gm 1.0", fields.compatibility.?);
 
     var allowed = fields.allowed_tools.iterator();
     try std.testing.expectEqualStrings("Read", allowed.next().?);

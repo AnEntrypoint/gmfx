@@ -19,7 +19,7 @@ pub const Builtin = struct {
 pub const builtin_styles = [_]Builtin{
     .{
         .name = default_name,
-        .description = "fx's standard way of working and replying",
+        .description = "gm's standard way of working and replying",
         .instructions = "",
     },
     .{
@@ -291,7 +291,7 @@ pub fn applyConfigured(alloc: Allocator, configured: ?[]const u8) void {
     }
 }
 
-test "fx starts in the Default style and ships Proactive, Concise, Explanatory and Learning" {
+test "gm starts in the Default style and ships Proactive, Concise, Explanatory and Learning" {
     try std.testing.expectEqual(@as(usize, 5), builtin_styles.len);
     try std.testing.expectEqualStrings("Default", builtin_styles[0].name);
     try std.testing.expectEqual(@as(usize, 0), builtin_styles[0].instructions.len);

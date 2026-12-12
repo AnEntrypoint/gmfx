@@ -399,7 +399,7 @@ test "rename with null value clears the label" {
     );
 }
 
-test "clear_agent_authority removes fx from the pane" {
+test "clear_agent_authority removes gm from the pane" {
     var out: std.Io.Writer.Allocating = .init(std.testing.allocator);
     defer out.deinit();
     try writeClearAuthority(&out.writer, 7, "w1:p1");

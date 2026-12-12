@@ -156,7 +156,7 @@ export function fakeGatewaySse(events: object[]) {
   );
 }
 
-export const LIST_VERBS_BODY = { body: "return gm.verbs({ names: true });" };
+export const LIST_VERBS_BODY = { body: "return fx.verbs({ names: true });" };
 
 export function runCodeVerbNames(node: unknown): string[] {
   if (typeof node === "string") {

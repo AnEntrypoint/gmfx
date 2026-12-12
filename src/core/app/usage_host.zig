@@ -93,7 +93,7 @@ fn fromParts(
             .bearer = bearer,
             .team = team,
             .subject = account orelse team orelse "",
-            .label = std.mem.print(label_buf, "{s} (fx login)", .{team_slug orelse team orelse "no team"}) catch "fx login",
+            .label = std.mem.print(label_buf, "{s} (gm login)", .{team_slug orelse team orelse "no team"}) catch "gm login",
         },
         .stored_key, .ai_gateway_api_key => .{
             .scope = .api_key,

@@ -34,7 +34,7 @@ pub fn render(alloc: Allocator, input: Input) ![]u8 {
     try w.writeAll(input.session_id);
     try w.writeAll("\nexported_at: ");
     try writeIso8601(w, input.exported_at_ms);
-    try w.print("\nwork_dir: {s}\nmessage_count: {d}\n---\n\n# fx Session Export\n\n", .{
+    try w.print("\nwork_dir: {s}\nmessage_count: {d}\n---\n\n# gm Session Export\n\n", .{
         input.work_dir,
         countMessages(input.history),
     });

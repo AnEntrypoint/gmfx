@@ -13,13 +13,13 @@ const Prompt = struct {
 const prompts = [_]Prompt{
     .{
         .name = "fx-working-loop",
-        .description = "The fx working loop: the default habits for planning, batching, waiting, verifying and reporting.",
+        .description = "The gm working loop: the default habits for planning, batching, waiting, verifying and reporting.",
         .skill = "fx",
         .file = "WORKING-LOOP.md",
     },
     .{
         .name = "fx-system",
-        .description = "The default fx system prompt, with the working loop as its last section.",
+        .description = "The default gm system prompt, with the working loop as its last section.",
         .skill = "fx",
         .file = "SYSTEM.md",
     },

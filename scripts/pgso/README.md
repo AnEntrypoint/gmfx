@@ -264,8 +264,8 @@ binary hashes, and aggregation rejects any mismatch.
 The output root contains:
 
 ```text
-control/bin/fx
-instrumented/fx
+control/bin/gm
+instrumented/gm
 candidate/fx
 profiles/merged.profdata
 profiles/supplements/

@@ -24,5 +24,5 @@ test "native_browser front door runs a single targets step through the transport
     try std.testing.expectEqual(BrowserState.idle, orchestration.browserStatus().state);
     try std.testing.expectEqual(@as(usize, 2), orchestration.browserStatus().tab_count);
     var bluf: [256]u8 = undefined;
-    try std.testing.expect(std.mem.startsWith(u8, orchestration.bluf(&bluf), "fx run list-tabs · browser · done · tabs"));
+    try std.testing.expect(std.mem.startsWith(u8, orchestration.bluf(&bluf), "gm run list-tabs · browser · done · tabs"));
 }

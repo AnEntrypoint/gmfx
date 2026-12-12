@@ -110,7 +110,7 @@ pub fn collect(arena: Allocator, provider: model_provider.ProviderId) ![]Overrid
     return list.toOwnedSlice(arena);
 }
 
-test "FX_SOUND presets and FX_AUTO_UPGRADE read the words fx accepts" {
+test "FX_SOUND presets and FX_AUTO_UPGRADE read the words gm accepts" {
     try std.testing.expectEqual(SoundPreset.max, soundPreset(" MAX\n").?);
     try std.testing.expectEqual(SoundPreset.off, soundPreset("0").?);
     try std.testing.expectEqual(SoundPreset.off, soundPreset("Off").?);
@@ -130,7 +130,7 @@ pub fn emptyTestEnviron() !*const std.process.Environ.Map {
     return map;
 }
 
-test "collect shows each set override as the setting fx uses, and skips ignored values" {
+test "collect shows each set override as the setting gm uses, and skips ignored values" {
     var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
     defer arena.deinit();
     const restore = io_mod.environMap() orelse try emptyTestEnviron();

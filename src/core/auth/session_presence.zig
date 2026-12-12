@@ -120,7 +120,7 @@ fn profileFileFromHome(
     return .present;
 }
 
-test "a login file another fx replaces after this one opened it is opened again" {
+test "a login file another gm replaces after this one opened it is opened again" {
     if (comptime @import("builtin").target.os.tag == .windows) return error.SkipZigTest;
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();
@@ -151,7 +151,7 @@ test "a login file another fx replaces after this one opened it is opened again"
     try std.testing.expectEqualStrings("new", bytes);
 }
 
-test "a login file another fx deletes after this one opened it is none" {
+test "a login file another gm deletes after this one opened it is none" {
     if (comptime @import("builtin").target.os.tag == .windows) return error.SkipZigTest;
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();

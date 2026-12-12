@@ -878,7 +878,7 @@ const FakeGateway = struct {
     }
 };
 
-const member: Credential = .{ .scope = .member, .bearer = "vca_token", .team = "team_1", .subject = "acct_1", .label = "team-one (fx login)" };
+const member: Credential = .{ .scope = .member, .bearer = "vca_token", .team = "team_1", .subject = "acct_1", .label = "team-one (gm login)" };
 const api_key: Credential = .{ .scope = .api_key, .bearer = "vck_key", .team = null, .subject = "vck_key" };
 
 fn testHome(tmp: *std.testing.TmpDir) ![:0]u8 {
@@ -906,7 +906,7 @@ test "opening shows the cache at once and fills it from AI Gateway in the backgr
     var snap = try dashboard.snapshot(testing.allocator);
     defer snap.deinit();
     try testing.expect(snap.status == .ready);
-    try testing.expectEqualStrings("team-one (fx login)", snap.label);
+    try testing.expectEqualStrings("team-one (gm login)", snap.label);
     try testing.expectApproxEqAbs(@as(f64, 2.5), snap.of(.today).totals.total_cost, 1e-9);
     try testing.expectApproxEqAbs(@as(f64, 43), snap.of(.days_7).totals.total_cost, 1e-9);
     try testing.expectApproxEqAbs(@as(f64, 43), snap.of(.month).totals.total_cost, 1e-9);
@@ -978,7 +978,7 @@ test "a fetch queued without a worker thread is freed if it never runs" {
     dashboard.deinit();
 }
 
-test "a dashboard reads what another fx process stored since" {
+test "a dashboard reads what another gm process stored since" {
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
     const home = try testHome(&tmp);

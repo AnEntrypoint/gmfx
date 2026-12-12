@@ -49,7 +49,7 @@ test "only Slack's MCP server, and only a loopback test stand-in" {
     try testing.expect(!loopbackOrigin("http://127.0.0.1:8080/x"));
 }
 
-test "fx's Slack app signs in only to Slack's MCP server, or a test stand-in's own" {
+test "gm's Slack app signs in only to Slack's MCP server, or a test stand-in's own" {
     try testing.expect(appServerAt("https://mcp.slack.com/mcp", null));
     try testing.expect(!appServerAt("https://mcp.example.com/mcp", null));
     try testing.expect(!appServerAt("http://127.0.0.1:8080/mcp", null));

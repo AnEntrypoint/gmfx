@@ -44,7 +44,7 @@ pub const failed_turn_notice: core_types.SemanticNotice = .{
 pub const stopped_turn_notice: core_types.SemanticNotice = .{
     .topic = "system",
     .tone = .warning,
-    .body = "fx stopped before this turn finished",
+    .body = "gm stopped before this turn finished",
 };
 
 pub fn interruptedTurnNotice(entry: InterruptedHistoryTurn) core_types.SemanticNotice {
@@ -63,14 +63,14 @@ pub const interrupted_turn_context =
 
 pub const resumed_request_prompt =
     "<session_resumed>\n" ++
-    "fx stopped before the previous turn finished, because it crashed or its window was closed. " ++
+    "gm stopped before the previous turn finished, because it crashed or its window was closed. " ++
     "A tool that was running may have partly run. Check what finished, rerun only what is safe to repeat, " ++
     "and continue the previous request.\n" ++
     "</session_resumed>";
 
 pub const resumed_request_note_no_tool =
     "<session_resumed>\n" ++
-    "fx stopped before it answered the message above, because it crashed or its window was closed. " ++
+    "gm stopped before it answered the message above, because it crashed or its window was closed. " ++
     "Nothing ran. Answer that message now.\n" ++
     "</session_resumed>";
 
@@ -619,9 +619,9 @@ fn make_owned_legacy_image_turn(
     return turn;
 }
 
-test "a turn fx stopped by crashing or closing reads as stopped, not failed or cancelled" {
+test "a turn gm stopped by crashing or closing reads as stopped, not failed or cancelled" {
     const stopped: InterruptedHistoryTurn = .{ .user = .{ .text = @constCast("go") }, .terminal_reason = .failed, .stopped_by_exit = true };
-    try std.testing.expectEqualStrings("fx stopped before this turn finished", interruptedTurnNotice(stopped).body);
+    try std.testing.expectEqualStrings("gm stopped before this turn finished", interruptedTurnNotice(stopped).body);
     try std.testing.expectEqual(core_types.NoticeTone.warning, interruptedTurnNotice(stopped).tone);
 
     const cancelled: InterruptedHistoryTurn = .{ .user = .{ .text = @constCast("go") }, .terminal_reason = .cancelled };
@@ -1385,7 +1385,7 @@ fn collectShellIdsFromExecution(
 }
 
 pub const stale_shell_handles_note =
-    "Runtime context: fx restarted since this session was last active, so earlier shell session_id handles no longer exist; stopping or interacting with them fails with ExecutionNotFound. Their processes are normally terminated when fx exits but can survive an unclean exit, so check for a survivor before starting a duplicate. Otherwise start fresh shell sessions instead of reusing earlier handles.";
+    "Runtime context: gm restarted since this session was last active, so earlier shell session_id handles no longer exist; stopping or interacting with them fails with ExecutionNotFound. Their processes are normally terminated when gm exits but can survive an unclean exit, so check for a survivor before starting a duplicate. Otherwise start fresh shell sessions instead of reusing earlier handles.";
 
 pub fn detectStaleShellHandles(
     alloc: Allocator,

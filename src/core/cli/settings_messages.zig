@@ -31,7 +31,7 @@ pub fn formatOlderName(alloc: Allocator, twice: settings_keys.OlderName, display
     if (twice.both) {
         try writer.print("{s} and {s} are both set in {s}", .{ twice.older, twice.current, display_path });
         try writeWorkspace(writer, twice.workspace);
-        try writer.print("; fx uses {s} where they differ, so remove {s}", .{ twice.current, twice.older });
+        try writer.print("; gm uses {s} where they differ, so remove {s}", .{ twice.current, twice.older });
     } else {
         try writer.print("{s} in {s}", .{ twice.older, display_path });
         try writeWorkspace(writer, twice.workspace);
@@ -95,17 +95,17 @@ test "a setting under both its older and its current name names the one to remov
     const alloc = std.testing.allocator;
     const top = try formatOlderName(alloc, .{ .older = "statusLine", .current = "status_line" }, "~/.fx/settings.json");
     defer alloc.free(top);
-    try std.testing.expectEqualStrings("statusLine and status_line are both set in ~/.fx/settings.json; fx uses status_line where they differ, so remove statusLine", top);
+    try std.testing.expectEqualStrings("statusLine and status_line are both set in ~/.fx/settings.json; gm uses status_line where they differ, so remove statusLine", top);
     const workspace = try formatOlderName(alloc, .{ .older = "notifications", .current = "sound", .workspace = "/w" }, "~/.fx/settings.json");
     defer alloc.free(workspace);
-    try std.testing.expectEqualStrings("notifications and sound are both set in ~/.fx/settings.json for workspace /w; fx uses sound where they differ, so remove notifications", workspace);
+    try std.testing.expectEqualStrings("notifications and sound are both set in ~/.fx/settings.json for workspace /w; gm uses sound where they differ, so remove notifications", workspace);
 }
 
 test "an older setting name names the release that drops it" {
     const alloc = std.testing.allocator;
     const older = try formatOlderName(alloc, .{ .older = "statusLine", .current = "status_line", .both = false }, "~/.fx/settings.json");
     defer alloc.free(older);
-    try std.testing.expectEqualStrings("statusLine in ~/.fx/settings.json is deprecated and stops working in fx 0.0.18; rename it to status_line", older);
+    try std.testing.expectEqualStrings("statusLine in ~/.fx/settings.json is deprecated and stops working in gm 0.0.18; rename it to status_line", older);
 }
 
 test "a mistyped key on the command line gets the closest known key" {

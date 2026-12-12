@@ -122,7 +122,7 @@ fn executeCommand(alloc: Allocator, command: Command, request: CommandRequest) !
         .path => noticeFmt(
             alloc,
             "project skill roots are .fx/skills and .agents/skills at the nearest .git ancestor.\n" ++
-                "fx managed install root: {s}\n" ++
+                "gm managed install root: {s}\n" ++
                 "user skill roots are the managed install root and ~/.agents/skills.\n" ++
                 "extra_skill_dirs adds directories that rank below user skills; --skills-dir <dir> replaces the user and project roots.",
             .{request.skills_dir},
@@ -171,7 +171,7 @@ fn removeCommandResult(alloc: Allocator, request: CommandRequest, name: []const 
     };
 
     if (!skill.managed_install) {
-        return noticeFmt(alloc, "Skill '{s}' comes from {s}, not the fx managed install root. Remove it from {s}.", .{ name, skill.source_label, skill.path }, false);
+        return noticeFmt(alloc, "Skill '{s}' comes from {s}, not the gm managed install root. Remove it from {s}.", .{ name, skill.source_label, skill.path }, false);
     }
 
     removeSkill(request.skills_dir, std.Io.Dir.path.basename(skill.path)) catch {
@@ -1159,7 +1159,7 @@ test "copySkillDir preserves the installed skill across allocation failures" {
     }
 }
 
-test "workspace skill roots are the fx and agents project directories" {
+test "workspace skill roots are the gm and agents project directories" {
     const expected = [_]RootSpec{
         .{ .source = .workspace_fx, .path = ".fx/skills" },
         .{ .source = .workspace_agents, .path = ".agents/skills" },
@@ -1945,7 +1945,7 @@ test "built-in skills path reports the kimi project and user roots" {
     switch (result) {
         .notice => |notice| try std.testing.expectEqualStrings(
             "project skill roots are .fx/skills and .agents/skills at the nearest .git ancestor.\n" ++
-                "fx managed install root: /tmp/skills\n" ++
+                "gm managed install root: /tmp/skills\n" ++
                 "user skill roots are the managed install root and ~/.agents/skills.\n" ++
                 "extra_skill_dirs adds directories that rank below user skills; --skills-dir <dir> replaces the user and project roots.",
             notice.text,
@@ -2172,7 +2172,7 @@ test "built-in skills command refuses to remove compatibility roots" {
 
     switch (result) {
         .notice => |notice| {
-            try std.testing.expect(std.mem.find(u8, notice.text, "not the fx managed install root") != null);
+            try std.testing.expect(std.mem.find(u8, notice.text, "not the gm managed install root") != null);
             try std.testing.expect(!notice.reload);
         },
         else => return error.TestExpectedEqual,

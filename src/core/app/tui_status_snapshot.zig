@@ -134,12 +134,12 @@ test "tui_status snapshot writes the bottom line with a null browser" {
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();
     var sent: Sent = .{};
-    const wrote = try publishTo(alloc, tmp.dir, &sent, "fx 4 main idle", null, 1_700_000_000_000);
+    const wrote = try publishTo(alloc, tmp.dir, &sent, "gm 4 main idle", null, 1_700_000_000_000);
     try std.testing.expect(wrote);
     const bytes = try tmp.dir.readFileAlloc(io, snapshot_file_name, alloc, .limited(4096));
     defer alloc.free(bytes);
     try std.testing.expectEqualStrings(
-        "{\"bottomLine\":\"fx 4 main idle\",\"browser\":null,\"updatedAt\":\"2023-11-14T22:13:20Z\"}",
+        "{\"bottomLine\":\"gm 4 main idle\",\"browser\":null,\"updatedAt\":\"2023-11-14T22:13:20Z\"}",
         bytes,
     );
 }
@@ -151,20 +151,20 @@ test "tui_status snapshot rewrites only when the bottom line changes" {
     defer tmp.cleanup();
     var sent: Sent = .{};
 
-    const first = try publishTo(alloc, tmp.dir, &sent, "fx 4 main idle", null, 1_700_000_000_000);
+    const first = try publishTo(alloc, tmp.dir, &sent, "gm 4 main idle", null, 1_700_000_000_000);
     try std.testing.expect(first);
-    const same = try publishTo(alloc, tmp.dir, &sent, "fx 4 main idle", null, 1_700_000_060_000);
+    const same = try publishTo(alloc, tmp.dir, &sent, "gm 4 main idle", null, 1_700_000_060_000);
     try std.testing.expect(!same);
     const unchanged = try tmp.dir.readFileAlloc(io, snapshot_file_name, alloc, .limited(4096));
     defer alloc.free(unchanged);
     try std.testing.expect(std.mem.find(u8, unchanged, "2023-11-14T22:13:20Z") != null);
 
-    const changed = try publishTo(alloc, tmp.dir, &sent, "fx 4 main busy", null, 1_700_000_060_000);
+    const changed = try publishTo(alloc, tmp.dir, &sent, "gm 4 main busy", null, 1_700_000_060_000);
     try std.testing.expect(changed);
     const updated = try tmp.dir.readFileAlloc(io, snapshot_file_name, alloc, .limited(4096));
     defer alloc.free(updated);
     try std.testing.expectEqualStrings(
-        "{\"bottomLine\":\"fx 4 main busy\",\"browser\":null,\"updatedAt\":\"2023-11-14T22:14:20Z\"}",
+        "{\"bottomLine\":\"gm 4 main busy\",\"browser\":null,\"updatedAt\":\"2023-11-14T22:14:20Z\"}",
         updated,
     );
     try std.testing.expectError(error.FileNotFound, tmp.dir.openFile(io, temp_file_name, .{}));
@@ -177,11 +177,11 @@ test "tui_status snapshot carries the browser value into the file" {
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();
     var sent: Sent = .{};
-    try std.testing.expect(try publishTo(alloc, tmp.dir, &sent, "fx 4 main idle", browser, 1_700_000_000_000));
+    try std.testing.expect(try publishTo(alloc, tmp.dir, &sent, "gm 4 main idle", browser, 1_700_000_000_000));
     const bytes = try tmp.dir.readFileAlloc(io, snapshot_file_name, alloc, .limited(4096));
     defer alloc.free(bytes);
     try std.testing.expectEqualStrings(
-        "{\"bottomLine\":\"fx 4 main idle\",\"browser\":{\"state\":\"idle\",\"tabs\":2},\"updatedAt\":\"2023-11-14T22:13:20Z\"}",
+        "{\"bottomLine\":\"gm 4 main idle\",\"browser\":{\"state\":\"idle\",\"tabs\":2},\"updatedAt\":\"2023-11-14T22:13:20Z\"}",
         bytes,
     );
 }

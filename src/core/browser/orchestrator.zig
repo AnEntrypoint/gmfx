@@ -220,7 +220,7 @@ pub const Orchestrator = struct {
             self.snapshot.total_steps,
         }) catch "0/0";
         const approval = if (self.snapshot.approval_pending) " · approval" else "";
-        return std.fmt.bufPrint(out, "fx run {s} · {s} · {s} · {s} · step {d} {s}{s}", .{
+        return std.fmt.bufPrint(out, "gm run {s} · {s} · {s} · {s} · step {d} {s}{s}", .{
             self.snapshot.run_id,
             route,
             state,
@@ -267,7 +267,7 @@ test "native_browser bluf snapshots coalesce instead of requesting repeated repa
     var coalescer = BlufCoalescer{};
 
     try std.testing.expect(coalescer.update(&orchestration));
-    try std.testing.expectEqualStrings("fx run watch · code · running · idle · step 0 0/1", coalescer.line());
+    try std.testing.expectEqualStrings("gm run watch · code · running · idle · step 0 0/1", coalescer.line());
     var repaint_requests: usize = 1;
     var frame: usize = 0;
     while (frame < 10_000) : (frame += 1) {
@@ -296,7 +296,7 @@ test "native_browser bluf produces one compact line for a browser evaluate step"
     defer alloc.free(result.request_json);
     var out: [256]u8 = undefined;
     try std.testing.expectEqualStrings(
-        "fx run inspect · browser · browser · browser evaluate · step 1 0/2",
+        "gm run inspect · browser · browser · browser evaluate · step 1 0/2",
         orchestrator.bluf(&out),
     );
     orchestrator.noteApproval(true);

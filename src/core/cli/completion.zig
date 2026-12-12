@@ -202,8 +202,8 @@ pub fn writeScript(
 
 fn writeBash(w: *Writer, model: *const Model) !void {
     try w.writeAll(
-        \\# bash completion for fx. Load it with:
-        \\#   eval "$(fx completion bash)"
+        \\# bash completion for gm. Load it with:
+        \\#   eval "$(gm completion bash)"
         \\# bash 3.2, the macOS default, loads nothing through source <(...).
         \\
         \\_fx_words() {
@@ -380,8 +380,8 @@ fn writeKeyPaths(w: *Writer, model: *const Model, quote: bool, list: KeyList) !v
 
 fn writeZsh(w: *Writer, model: *const Model) !void {
     try w.writeAll(
-        \\# zsh completion for fx. Load it after compinit with:
-        \\#   source <(fx completion zsh)
+        \\# zsh completion for gm. Load it after compinit with:
+        \\#   source <(gm completion zsh)
         \\
         \\_fx_words() {
         \\    case "$1" in
@@ -497,20 +497,20 @@ fn writeZsh(w: *Writer, model: *const Model) !void {
         \\    fi
         \\    if [[ ${words[CURRENT]} == -* ]]; then
         \\        _fx_flags "$path"
-        \\        _describe -t options 'fx option' reply
+        \\        _describe -t options 'gm option' reply
         \\        return
         \\    fi
         \\    if (( extra > 0 )); then _files; return; fi
         \\    if _fx_takes_settable_key "$path"; then compadd -a _fx_settable_keys; return; fi
         \\    if _fx_takes_key "$path"; then compadd -a _fx_keys; return; fi
         \\    _fx_words "$path"
-        \\    if (( ${#reply} )); then _describe -t commands 'fx command' reply; else _files; fi
+        \\    if (( ${#reply} )); then _describe -t commands 'gm command' reply; else _files; fi
         \\}
         \\
         \\if (( $+functions[compdef] )); then
         \\    compdef _fx fx
         \\else
-        \\    print -u2 'fx completion: run compinit before loading this script'
+        \\    print -u2 'gm completion: run compinit before loading this script'
         \\fi
         \\
     );
@@ -531,8 +531,8 @@ fn writeZshEntries(w: *Writer, entries: []const Entry) !void {
 
 fn writeFish(w: *Writer, model: *const Model) !void {
     try w.writeAll(
-        \\# fish completion for fx. Load it with:
-        \\#   fx completion fish | source
+        \\# fish completion for gm. Load it with:
+        \\#   gm completion fish | source
         \\
         \\function __fx_words
         \\    switch $argv[1]
@@ -676,7 +676,7 @@ fn writeFish(w: *Writer, model: *const Model) !void {
         \\    end
         \\end
         \\
-        \\complete -c fx -f -a '(__fx_complete)'
+        \\complete -c gm -f -a '(__fx_complete)'
         \\
     );
 }
@@ -732,7 +732,7 @@ test "the model follows subcommands, keeps parent flags, and marks setting-key p
         .kind = .config,
         .token = "config",
         .usage = "config",
-        .summary = "Show and change fx settings",
+        .summary = "Show and change gm settings",
         .options = &.{.{ .flag = "--global", .description = "Only the profile" }},
         .subcommands = &.{
             .{ .usage = "get <key>", .description = "Print a value" },

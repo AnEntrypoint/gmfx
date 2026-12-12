@@ -243,19 +243,19 @@ pub const LoadMode = enum { stored, refresh_if_needed };
 
 const FxLoginRefreshMode = enum { if_needed, force };
 
-pub const missing_credential_message = "fx needs access to Vercel AI Gateway. Run fx login to sign in, fx login vercel --api-key to use an API key, or set AI_GATEWAY_API_KEY.";
-pub const missing_interactive_credential_message = "fx needs access to Vercel AI Gateway. Run /login to sign in, /provider to use an API key, or set AI_GATEWAY_API_KEY.";
-pub const missing_chatgpt_credential_message = "fx needs a Codex subscription login for this model. Run fx login codex.";
+pub const missing_credential_message = "gm needs access to Vercel AI Gateway. Run gm login to sign in, gm login vercel --api-key to use an API key, or set AI_GATEWAY_API_KEY.";
+pub const missing_interactive_credential_message = "gm needs access to Vercel AI Gateway. Run /login to sign in, /provider to use an API key, or set AI_GATEWAY_API_KEY.";
+pub const missing_chatgpt_credential_message = "gm needs a Codex subscription login for this model. Run gm login codex.";
 pub const missing_chatgpt_interactive_credential_message = "Codex needs a subscription login. Run /login, open Connections, then choose Codex subscription.";
-pub const missing_grok_credential_message = "fx needs a Grok subscription login for this model. Run fx login grok.";
+pub const missing_grok_credential_message = "gm needs a Grok subscription login for this model. Run gm login grok.";
 pub const missing_grok_interactive_credential_message = "Grok needs a subscription login. Run /login, open Connections, then choose Grok subscription.";
-pub const unreadable_store_message = "fx could not read the stored API key from " ++ stored_key_backend_label ++ ". A key may be saved but unreadable. Set FX_TRACE_LOG for the failing step, or set AI_GATEWAY_API_KEY.";
+pub const unreadable_store_message = "gm could not read the stored API key from " ++ stored_key_backend_label ++ ". A key may be saved but unreadable. Set FX_TRACE_LOG for the failing step, or set AI_GATEWAY_API_KEY.";
 pub const host_managed_auth_message = "Authentication is managed by the host.";
 
-test "public credential guidance spells fx lowercase" {
-    try std.testing.expect(std.mem.startsWith(u8, missing_credential_message, "fx needs"));
-    try std.testing.expect(std.mem.startsWith(u8, missing_interactive_credential_message, "fx needs"));
-    try std.testing.expect(std.mem.startsWith(u8, unreadable_store_message, "fx could"));
+test "public credential guidance spells gm lowercase" {
+    try std.testing.expect(std.mem.startsWith(u8, missing_credential_message, "gm needs"));
+    try std.testing.expect(std.mem.startsWith(u8, missing_interactive_credential_message, "gm needs"));
+    try std.testing.expect(std.mem.startsWith(u8, unreadable_store_message, "gm could"));
 }
 
 test "auth mode accepts only local and host-managed process values" {
@@ -428,7 +428,7 @@ pub fn resolvePreferring(
         if (err == error.OutOfMemory) return err;
         fx_login_status = .unavailable;
         failure = .{ .source = .fx_login, .err = err };
-        debug_trace.logf("auth", "fx login load failed mode={t} err={s}; using precedence", .{ mode, @errorName(err) });
+        debug_trace.logf("auth", "gm login load failed mode={t} err={s}; using precedence", .{ mode, @errorName(err) });
         break :blk null;
     };
     if (fx_login) |credential| return .{ .credential = credential };
@@ -777,12 +777,12 @@ pub fn refreshFxSession(
         session.refresh_token,
     ) catch |err| {
         if (err == error.InvalidOAuthResponse) {
-            debug_trace.logf("auth", "retiring fx login session reason={s}", .{@errorName(err)});
+            debug_trace.logf("auth", "retiring gm login session reason={s}", .{@errorName(err)});
             try retire_fx_session(alloc, mutation);
             return error.NoRefreshToken;
         }
         if (refresh_rejection_requires_sign_in(err)) {
-            debug_trace.logf("auth", "retiring terminal fx login session reason={s}", .{@errorName(err)});
+            debug_trace.logf("auth", "retiring terminal gm login session reason={s}", .{@errorName(err)});
             try retire_fx_session(alloc, mutation);
         }
         return err;
@@ -790,7 +790,7 @@ pub fn refreshFxSession(
     defer refreshed.deinit(alloc);
 
     const rotated_refresh_token = refreshed.refresh_token orelse {
-        debug_trace.logf("auth", "retiring fx login session reason=NoRefreshToken", .{});
+        debug_trace.logf("auth", "retiring gm login session reason=NoRefreshToken", .{});
         try retire_fx_session(alloc, mutation);
         return error.NoRefreshToken;
     };
@@ -798,7 +798,7 @@ pub fn refreshFxSession(
         io_mod.milliTimestamp(),
         refreshed.expires_in,
     ) catch |err| {
-        debug_trace.logf("auth", "retiring fx login session reason={s}", .{@errorName(err)});
+        debug_trace.logf("auth", "retiring gm login session reason={s}", .{@errorName(err)});
         try retire_fx_session(alloc, mutation);
         return error.NoRefreshToken;
     };
@@ -815,9 +815,9 @@ pub fn refreshFxSession(
         .team_id = session.team_id,
     };
     mutation.save(alloc, replacement) catch |err| {
-        debug_trace.logf("auth", "retiring fx login session after refresh save failed err={s}", .{@errorName(err)});
+        debug_trace.logf("auth", "retiring gm login session after refresh save failed err={s}", .{@errorName(err)});
         retire_fx_session(alloc, mutation) catch |cleanup_err| {
-            debug_trace.logf("auth", "fx login session retirement failed err={s}", .{@errorName(cleanup_err)});
+            debug_trace.logf("auth", "gm login session retirement failed err={s}", .{@errorName(cleanup_err)});
         };
         return error.OAuthSessionCleanupUncertain;
     };
@@ -887,7 +887,7 @@ pub fn sourceLabel(source: Source) []const u8 {
     return switch (source) {
         .vercel_oidc_token => "VERCEL_OIDC_TOKEN",
         .ai_gateway_api_key => "AI_GATEWAY_API_KEY",
-        .fx_login => "fx login",
+        .fx_login => "gm login",
         .stored_key => "stored API key (" ++ stored_key_backend_label ++ ")",
         .chatgpt_subscription => "Codex subscription",
         .grok_subscription => "Grok subscription",
@@ -909,13 +909,13 @@ test "stored key label discloses the backend that answered" {
 }
 
 test "missing credential messages use surface commands in preferred order" {
-    const cli_login = std.mem.find(u8, missing_credential_message, "fx login").?;
-    const cli_api_key = std.mem.find(u8, missing_credential_message, "fx login vercel --api-key").?;
+    const cli_login = std.mem.find(u8, missing_credential_message, "gm login").?;
+    const cli_api_key = std.mem.find(u8, missing_credential_message, "gm login vercel --api-key").?;
     const cli_env = std.mem.find(u8, missing_credential_message, "AI_GATEWAY_API_KEY").?;
 
     try std.testing.expect(cli_login < cli_api_key);
     try std.testing.expect(cli_api_key < cli_env);
-    try std.testing.expect(std.mem.find(u8, missing_credential_message, "fx setup") == null);
+    try std.testing.expect(std.mem.find(u8, missing_credential_message, "gm setup") == null);
 
     const tui_login = std.mem.find(u8, missing_interactive_credential_message, "/login").?;
     const tui_setup = std.mem.find(u8, missing_interactive_credential_message, "/provider").?;
@@ -975,7 +975,7 @@ test "catalog access isolates public and authenticated provider credentials" {
     try std.testing.expect(rejected.teamContext() == null);
 }
 
-test "selected fx login authorizes its team model catalog" {
+test "selected gm login authorizes its team model catalog" {
     var login = Credential{
         .token = try std.testing.allocator.dupe(u8, "login-token"),
         .source = .fx_login,
@@ -990,7 +990,7 @@ test "selected fx login authorizes its team model catalog" {
     try std.testing.expectEqualStrings("team_123", access.teamContext().?);
 }
 
-test "fx login catalog access requires a fresh credential and selected team" {
+test "gm login catalog access requires a fresh credential and selected team" {
     var login = Credential{
         .token = try std.testing.allocator.dupe(u8, "login-token"),
         .source = .fx_login,
@@ -1215,7 +1215,7 @@ test "a remembered choice outranks the environment" {
     try std.testing.expectEqualStrings("api-key", credential.token);
 }
 
-test "a remembered fx login never refreshes in stored mode" {
+test "a remembered gm login never refreshes in stored mode" {
     const alloc = std.testing.allocator;
     const env = try CredentialTestEnv.install(alloc, &.{});
     defer env.deinit();
@@ -1499,7 +1499,7 @@ const FxLoginRefreshProbe = struct {
     }
 };
 
-test "an invalid fx login refresh retires the rejected session" {
+test "an invalid gm login refresh retires the rejected session" {
     const alloc = std.testing.allocator;
     var fixture = try ExpiredFxLoginFixture.install(alloc);
     defer fixture.deinit();
@@ -1519,7 +1519,7 @@ test "an invalid fx login refresh retires the rejected session" {
     try std.testing.expect(persisted == null);
 }
 
-test "an fx login refresh without a rotated refresh token retires the session" {
+test "an gm login refresh without a rotated refresh token retires the session" {
     const alloc = std.testing.allocator;
     var fixture = try ExpiredFxLoginFixture.install(alloc);
     defer fixture.deinit();
@@ -1544,7 +1544,7 @@ test "an fx login refresh without a rotated refresh token retires the session" {
     try std.testing.expect(persisted == null);
 }
 
-test "a malformed successful fx login refresh retires the session" {
+test "a malformed successful gm login refresh retires the session" {
     const alloc = std.testing.allocator;
     var fixture = try ExpiredFxLoginFixture.install(alloc);
     defer fixture.deinit();
@@ -1564,7 +1564,7 @@ test "a malformed successful fx login refresh retires the session" {
     try std.testing.expect(persisted == null);
 }
 
-test "an fx login refresh retires the consumed token when durable replacement fails" {
+test "an gm login refresh retires the consumed token when durable replacement fails" {
     const alloc = std.testing.allocator;
     var fixture = try ExpiredFxLoginFixture.install(alloc);
     defer fixture.deinit();
@@ -1587,7 +1587,7 @@ test "an fx login refresh retires the consumed token when durable replacement fa
     try std.testing.expect(persisted == null);
 }
 
-test "a disabled store still reports why the fx login was silent" {
+test "a disabled store still reports why the gm login was silent" {
     const alloc = std.testing.allocator;
     var fixture = try ExpiredFxLoginFixture.install(alloc);
     defer fixture.deinit();

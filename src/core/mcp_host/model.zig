@@ -794,7 +794,7 @@ pub const Catalog = struct {
                 try needsLoginText(alloc, s.name, signIn(c.runtime.options.slash_commands, s.source)),
             .failed => try alloc.print("MCP server '{s}' is unavailable: {s}", .{ s.name, l.failure orelse "it did not start" }),
             else => if (s.held == .missing_env)
-                try alloc.print("MCP server '{s}' needs {s} set before fx starts.", .{ s.name, s.missing orelse "a variable" })
+                try alloc.print("MCP server '{s}' needs {s} set before gm starts.", .{ s.name, s.missing orelse "a variable" })
             else if (s.held == .invalid_env)
                 try alloc.print("MCP server '{s}' can't use {s}: its value holds a line break or another character a header can't carry. Fix it, then restart fx.", .{ s.name, s.missing orelse "a variable" })
             else
@@ -947,13 +947,13 @@ fn ended(arena: Allocator, server: []const u8, name: []const u8, e: @FieldType(r
         .transport_failed, .http_failure => "the connection failed",
         .malformed => "the server's answer was malformed",
         .rounds_exceeded => "the server asked for input too many times",
-        .unsupported_input => "the server asked for input fx can't give",
-        .denied => "fx's permission refused it",
+        .unsupported_input => "the server asked for input gm can't give",
+        .denied => "gm's permission refused it",
         else => @tagName(e.outcome),
     };
 
     const text = if (e.timed_out) try arena.print(
-        "fx stopped waiting for MCP server '{s}': it did not answer within its operation timeout.{s}{s}",
+        "gm stopped waiting for MCP server '{s}': it did not answer within its operation timeout.{s}{s}",
         .{
             server,
             if (e.maybe_ran) " The tool may have run." else "",
@@ -1026,9 +1026,9 @@ fn signInRefusal(err: runtime_mod.Error) []const u8 {
     return switch (err) {
         error.Held => "the server is held back by its config",
         error.NotHttp => "only HTTP servers sign in with OAuth",
-        error.CredentialStoreUnreadable => "fx can't read its saved MCP logins",
+        error.CredentialStoreUnreadable => "gm can't read its saved MCP logins",
         error.CallbackPortInUse => "the callback port in its config is in use",
-        error.Stopped => "fx stopped the MCP servers",
+        error.Stopped => "gm stopped the MCP servers",
         else => "the sign-in could not start",
     };
 }
@@ -1054,7 +1054,7 @@ fn signIn(slash_commands: bool, source: mcp_contract.ConfigSource) SignIn {
 fn signInStep(alloc: Allocator, server: []const u8, how: SignIn) ![]u8 {
     return switch (how) {
         .shell => alloc.print("run /mcp login {s}", .{server}),
-        .terminal => alloc.print("run fx mcp login {s} in a terminal", .{server}),
+        .terminal => alloc.print("run gm mcp login {s} in a terminal", .{server}),
         .editor => alloc.print("add an Authorization header for {s} in the editor's MCP server settings", .{server}),
     };
 }
@@ -1207,7 +1207,7 @@ test "a tool with an output schema that returns no structured content fails nami
     );
 }
 
-test "an MCP server's tools reach the model under fx's names" {
+test "an MCP server's tools reach the model under gm's names" {
     var f: Fixture = undefined;
     try f.init();
     defer f.deinit();
@@ -1374,18 +1374,18 @@ test "a search says why a server it names has no tools, and calls that end say h
     const query = try lexical_relevance.prepare("issues");
     const keyed = try c.searchTools(a, .{ .query = &query, .kind = .mcp, .server = "keyed" }, .{}, .{}, .unrestricted, null);
     try testing.expectEqualStrings(
-        "{\"tools\":[],\"count\":0,\"authentication_required\":{\"server\":\"keyed\",\"interactive\":false,\"environment\":\"FX_MCP_HOST_TEST_UNSET\",\"message\":\"Set this environment variable before starting fx.\"}}",
+        "{\"tools\":[],\"count\":0,\"authentication_required\":{\"server\":\"keyed\",\"interactive\":false,\"environment\":\"FX_MCP_HOST_TEST_UNSET\",\"message\":\"Set this environment variable before starting gm.\"}}",
         keyed.model_output,
     );
 
     const open = try c.searchTools(a, .{ .query = &query, .kind = .mcp }, .{}, .{}, .unrestricted, null);
-    try testing.expect(std.mem.find(u8, open.model_output, "MCP server 'keyed' needs FX_MCP_HOST_TEST_UNSET set before fx starts.") != null);
+    try testing.expect(std.mem.find(u8, open.model_output, "MCP server 'keyed' needs FX_MCP_HOST_TEST_UNSET set before gm starts.") != null);
     const missing = try c.searchTools(a, .{ .query = &query, .kind = .mcp, .server = "nope" }, .{}, .{}, .unrestricted, null);
     try testing.expect(std.mem.find(u8, missing.model_output, "\"state\":\"server_not_found\"") != null);
 
     const login = try ended(a, "linear", "mcp_linear_list", .{ .outcome = .needs_auth, .maybe_ran = false, .timed_out = false }, 4096, .terminal, null);
     try testing.expectEqual(tool_mcp_runtime.CallStatus.tool_failure, login.status);
-    try testing.expect(std.mem.find(u8, login.model_output, "Ask the user to run fx mcp login linear in a terminal, then try again.") != null);
+    try testing.expect(std.mem.find(u8, login.model_output, "Ask the user to run gm mcp login linear in a terminal, then try again.") != null);
 
     const in_shell = try ended(a, "linear", "mcp_linear_list", .{ .outcome = .needs_auth, .maybe_ran = false, .timed_out = false }, 4096, .shell, null);
     try testing.expect(std.mem.find(u8, in_shell.model_output, "Ask the user to run /mcp login linear, then try again.") != null);
@@ -1397,7 +1397,7 @@ test "a search says why a server it names has no tools, and calls that end say h
     try testing.expectEqual(SignIn.terminal, signIn(false, .profile));
     const in_editor = try ended(a, "linear", "mcp_linear_list", .{ .outcome = .needs_auth, .maybe_ran = false, .timed_out = false }, 4096, .editor, null);
     try testing.expect(std.mem.find(u8, in_editor.model_output, "Ask the user to add an Authorization header for linear in the editor's MCP server settings, then try again.") != null);
-    try testing.expect(std.mem.find(u8, in_editor.model_output, "fx mcp login") == null);
+    try testing.expect(std.mem.find(u8, in_editor.model_output, "gm mcp login") == null);
     const lost = try ended(a, "linear", "mcp_linear_list", .{ .outcome = .lost, .maybe_ran = true, .timed_out = false }, 4096, .terminal, null);
     try testing.expectEqual(tool_mcp_runtime.CallStatus.protocol_failure, lost.status);
     try testing.expect(std.mem.find(u8, lost.model_output, "the server went away. The tool may have run.") != null);
@@ -1408,10 +1408,10 @@ test "a search says why a server it names has no tools, and calls that end say h
 
     const slow = try ended(a, "aside", "mcp_aside_repl", .{ .outcome = .cancelled, .maybe_ran = true, .timed_out = true }, 4096, .terminal, null);
     try testing.expectEqual(tool_mcp_runtime.CallStatus.protocol_failure, slow.status);
-    try testing.expect(std.mem.find(u8, slow.model_output, "fx stopped waiting for MCP server 'aside': it did not answer within its operation timeout. The tool may have run. Raise toolTimeoutMs for this server in its MCP config if it needs longer.") != null);
+    try testing.expect(std.mem.find(u8, slow.model_output, "gm stopped waiting for MCP server 'aside': it did not answer within its operation timeout. The tool may have run. Raise toolTimeoutMs for this server in its MCP config if it needs longer.") != null);
 
     const slow_in_editor = try ended(a, "aside", "mcp_aside_repl", .{ .outcome = .cancelled, .maybe_ran = false, .timed_out = true }, 4096, .editor, null);
-    try testing.expect(std.mem.find(u8, slow_in_editor.model_output, "fx stopped waiting for MCP server 'aside': it did not answer within its operation timeout.") != null);
+    try testing.expect(std.mem.find(u8, slow_in_editor.model_output, "gm stopped waiting for MCP server 'aside': it did not answer within its operation timeout.") != null);
     try testing.expect(std.mem.find(u8, slow_in_editor.model_output, "toolTimeoutMs") == null);
 }
 

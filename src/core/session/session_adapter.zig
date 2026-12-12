@@ -3695,29 +3695,29 @@ fn strayReason(store: *Store, alloc: Allocator, stray: v1_conversion.Stray) !Str
     } else |err| switch (err) {
         error.NotFound, error.InvalidArgument => {},
         error.OutOfMemory => return err,
-        else => return .{ .reason = try alloc.print("fx can't read its converted copy ({s}), so this folder stays as it is", .{@errorName(err)}) },
+        else => return .{ .reason = try alloc.print("gm can't read its converted copy ({s}), so this folder stays as it is", .{@errorName(err)}) },
     }
-    const parent = stray.parent orelse return .{ .reason = try alloc.dupe(u8, "it names no parent session, so no fx opens it") };
+    const parent = stray.parent orelse return .{ .reason = try alloc.dupe(u8, "it names no parent session, so no gm opens it") };
     return .{ .reason = try switch (stray.parent_kind) {
-        .child => alloc.print("it is a subagent of the earlier subagent {s}, which no fx opens", .{parent}),
+        .child => alloc.print("it is a subagent of the earlier subagent {s}, which no gm opens", .{parent}),
         .unreadable => alloc.print("its parent session {s} can't be read, so it stays with it", .{parent}),
         .absent => if (store.manager.peek(alloc, parent)) |peeked_value| blk: {
             var peeked = peeked_value;
             defer peeked.deinit(alloc);
             break :blk switch (peeked.role) {
-                .child => alloc.print("it is a subagent of the earlier subagent {s}, which no fx opens", .{parent}),
-                .root => alloc.print("its parent {s} does not list it, so no fx opens it", .{parent}),
+                .child => alloc.print("it is a subagent of the earlier subagent {s}, which no gm opens", .{parent}),
+                .root => alloc.print("its parent {s} does not list it, so no gm opens it", .{parent}),
             };
-        } else |_| alloc.print("its parent session {s} is gone, so no fx opens it", .{parent}),
+        } else |_| alloc.print("its parent session {s} is gone, so no gm opens it", .{parent}),
     } };
 }
 
 fn convertedReason(alloc: Allocator, source: ?V1Source) ![]u8 {
     const known = source orelse V1Source{};
     const count = known.leftOutCount();
-    if (count == 1 and known.left_out.len == 1) return alloc.print("fx converted it already without {s}, so this folder keeps it", .{known.left_out[0].file});
-    if (count > 0) return alloc.print("fx converted it already without {d} of its files, so this folder keeps them", .{count});
-    return alloc.dupe(u8, "fx converted it already, so anything an older fx added since stays only in this folder");
+    if (count == 1 and known.left_out.len == 1) return alloc.print("gm converted it already without {s}, so this folder keeps it", .{known.left_out[0].file});
+    if (count > 0) return alloc.print("gm converted it already without {d} of its files, so this folder keeps them", .{count});
+    return alloc.dupe(u8, "gm converted it already, so anything an older gm added since stays only in this folder");
 }
 
 const ConversionStorageError = error{ NoSpaceLeft, AccessDenied, ReadOnlyFileSystem, FileTooBig, SessionStoreUnavailable };
@@ -4571,7 +4571,7 @@ fn attachFileReview(src: Source, a: Allocator, builder: *session_log.Conversatio
         debug_trace.logf("session", "event=sessions_v2_file_review_unmatched session={s} call_id={s} dropped=file_review", .{ src.id, review.call_id });
     }
 }
-pub const unfinished_tool_output = "fx stopped while this tool was running, so it may have partly run. Check its effects before running it again.";
+pub const unfinished_tool_output = "gm stopped while this tool was running, so it may have partly run. Check its effects before running it again.";
 const blob_ref_key = "$blob";
 const blob_ref_prefix = "{\"" ++ blob_ref_key ++ "\":\"";
 
@@ -5757,7 +5757,7 @@ test "a send's record rides with the turn's first write, and a reopen finds the 
     try testing.expectEqualStrings("go", restored.history[0].interrupted.user.text);
 }
 
-test "an unfinished newest turn is interrupted unless another fx has the session open" {
+test "an unfinished newest turn is interrupted unless another gm has the session open" {
     var t: TestHome = undefined;
     try t.init();
     defer t.deinit();
@@ -6430,7 +6430,7 @@ test "a tool result backed only by its command replay streams as it commits" {
     try testing.expectEqual(@as(usize, 1), try countItems(t.store.manager, id, "tool_result"));
 }
 
-test "an edit's review rows are saved beside its tool result in the shape older fx reads" {
+test "an edit's review rows are saved beside its tool result in the shape older gm reads" {
     var t: TestHome = undefined;
     try t.init();
     defer t.deinit();
@@ -7054,7 +7054,7 @@ test "steering delivered after a saved call at the same step goes after it, so t
     try testing.expectEqual(@as(usize, 1), saved[1].after_steering_count);
 }
 
-test "replay keeps a model call record a newer fx wrote and leaves out one it can't show" {
+test "replay keeps a model call record a newer gm wrote and leaves out one it can't show" {
     var arena_state = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena_state.deinit();
     const a = arena_state.allocator();
@@ -7152,7 +7152,7 @@ test "resume refuses a session whose compaction line is damaged" {
     try testing.expectError(error.InvalidSessionFormat, r.restore(testing.allocator));
 }
 
-test "fx session lists every turn with each summary where it happened, as v1 counts it (D32)" {
+test "gm session lists every turn with each summary where it happened, as v1 counts it (D32)" {
     var t: TestHome = undefined;
     try t.init();
     defer t.deinit();
@@ -8506,7 +8506,7 @@ test "a converted v1 session's hosted terminal state lands where v2 keeps it (D4
     }
 }
 
-test "a v1 session's hosted terminal folders an old fx left readable by others convert, private (D45)" {
+test "a v1 session's hosted terminal folders an old gm left readable by others convert, private (D45)" {
     const alloc = testing.allocator;
     const io = io_mod.getIo();
     var t: TestHome = undefined;
@@ -8794,7 +8794,7 @@ test "recover copies a v1 conversation without saved rules it can't read and lea
     }
 }
 
-test "doctor counts sessions an older fx saved and names each that can't be converted with what recover copies (D73)" {
+test "doctor counts sessions an older gm saved and names each that can't be converted with what recover copies (D73)" {
     const alloc = testing.allocator;
     var t: TestHome = undefined;
     try t.init();
@@ -8986,7 +8986,7 @@ test "-c says the remembered session cannot be read when v1's bookmark is not a 
     try testing.expectError(error.RememberedSessionUnavailable, Session.resumeSession(testing.allocator, &t.store, .last_opened, v1.workspace, .app));
 }
 
-test "the listing shows v1 sessions not converted yet, and fx session reads one without converting it (D59, D61)" {
+test "the listing shows v1 sessions not converted yet, and gm session reads one without converting it (D59, D61)" {
     const alloc = testing.allocator;
     var t: TestHome = undefined;
     try t.init();
@@ -9315,7 +9315,7 @@ test "a conversion past its slow mark tells the host once (D61)" {
     try testing.expectEqual(@as(usize, 1), told);
 }
 
-test "fx sessions convert keeps a v1 subagent's own subagent as it is, and fx doctor names it too (D88)" {
+test "gm sessions convert keeps a v1 subagent's own subagent as it is, and gm doctor names it too (D88)" {
     const alloc = testing.allocator;
     var t: TestHome = undefined;
     try t.init();
@@ -9331,7 +9331,7 @@ test "fx sessions convert keeps a v1 subagent's own subagent as it is, and fx do
     defer report.deinit(alloc);
     try testing.expectEqual(@as(usize, 1), report.converted);
     try testing.expectEqual(@as(usize, 0), report.skipped.items.len);
-    const reason = try a.print("it is a subagent of the earlier subagent {s}, which no fx opens", .{family[1]});
+    const reason = try a.print("it is a subagent of the earlier subagent {s}, which no gm opens", .{family[1]});
     try testing.expectEqual(@as(usize, 1), report.kept_children.len);
     try testing.expectEqualStrings(family[2], report.kept_children[0].id);
     try testing.expectEqualStrings(reason, report.kept_children[0].reason);
@@ -9347,7 +9347,7 @@ test "fx sessions convert keeps a v1 subagent's own subagent as it is, and fx do
     try testing.expectEqualStrings(reason, doctor_report.kept_children[0].reason);
 }
 
-test "fx sessions convert says a v1 subagent's own subagent stays with a parent it can't read (D88)" {
+test "gm sessions convert says a v1 subagent's own subagent stays with a parent it can't read (D88)" {
     const alloc = testing.allocator;
     const io = io_mod.getIo();
     var t: TestHome = undefined;
@@ -9389,7 +9389,7 @@ fn nestThirdChild(v1: *V1Home, family: []const []const u8) !void {
     try v1.put(family[2], "subagent", "owner.json", try a.print("{{\"schema_version\":1,\"parent_id\":\"{s}\"}}", .{family[1]}));
 }
 
-test "fx sessions convert says a converted v1 child whose folder a cleanup kept is converted already (D60, D88)" {
+test "gm sessions convert says a converted v1 child whose folder a cleanup kept is converted already (D60, D88)" {
     const alloc = testing.allocator;
     var t: TestHome = undefined;
     try t.init();
@@ -9412,7 +9412,7 @@ test "fx sessions convert says a converted v1 child whose folder a cleanup kept 
     defer report.deinit(alloc);
     try testing.expectEqual(@as(usize, 1), report.kept_children.len);
     try testing.expectEqualStrings(child, report.kept_children[0].id);
-    try testing.expectEqualStrings("fx converted it already, so anything an older fx added since stays only in this folder", report.kept_children[0].reason);
+    try testing.expectEqualStrings("gm converted it already, so anything an older gm added since stays only in this folder", report.kept_children[0].reason);
 }
 
 test "a kept subagent's reason names what its copy left out, one file by name and more by count (D62)" {
@@ -9420,13 +9420,13 @@ test "a kept subagent's reason names what its copy left out, one file by name an
     const one = [_]V1Source.Record{.{ .file = "logs/commands/replay.bin", .cause = .too_large }};
     const two = [_]V1Source.Record{ one[0], .{ .file = "terminal/state/link", .cause = .not_regular } };
     const cases = [_]struct { source: ?V1Source, reason: []const u8 }{
-        .{ .source = null, .reason = "fx converted it already, so anything an older fx added since stays only in this folder" },
-        .{ .source = .{ .fingerprint = "f" }, .reason = "fx converted it already, so anything an older fx added since stays only in this folder" },
-        .{ .source = .{ .left_out = &one, .left_out_total = 1 }, .reason = "fx converted it already without logs/commands/replay.bin, so this folder keeps it" },
-        .{ .source = .{ .left_out = &two, .left_out_total = 2 }, .reason = "fx converted it already without 2 of its files, so this folder keeps them" },
+        .{ .source = null, .reason = "gm converted it already, so anything an older gm added since stays only in this folder" },
+        .{ .source = .{ .fingerprint = "f" }, .reason = "gm converted it already, so anything an older gm added since stays only in this folder" },
+        .{ .source = .{ .left_out = &one, .left_out_total = 1 }, .reason = "gm converted it already without logs/commands/replay.bin, so this folder keeps it" },
+        .{ .source = .{ .left_out = &two, .left_out_total = 2 }, .reason = "gm converted it already without 2 of its files, so this folder keeps them" },
 
-        .{ .source = .{ .left_out = &two, .left_out_total = 33 }, .reason = "fx converted it already without 33 of its files, so this folder keeps them" },
-        .{ .source = .{ .left_out_total = 1 }, .reason = "fx converted it already without 1 of its files, so this folder keeps them" },
+        .{ .source = .{ .left_out = &two, .left_out_total = 33 }, .reason = "gm converted it already without 33 of its files, so this folder keeps them" },
+        .{ .source = .{ .left_out_total = 1 }, .reason = "gm converted it already without 1 of its files, so this folder keeps them" },
     };
     for (cases) |case| {
         const reason = try convertedReason(alloc, case.source);
@@ -9466,7 +9466,7 @@ test "a copy names the first files it left out and counts them all (D56, D62)" {
     try testing.expect(V1Home.exists(&t, id));
 }
 
-test "fx doctor counts each v1 folder a family's conversion kept, a subagent's included (D62)" {
+test "gm doctor counts each v1 folder a family's conversion kept, a subagent's included (D62)" {
     const alloc = testing.allocator;
     const io = io_mod.getIo();
     var t: TestHome = undefined;
@@ -9505,7 +9505,7 @@ test "fx doctor counts each v1 folder a family's conversion kept, a subagent's i
     }
 }
 
-test "fx sessions convert says when it can't read a kept v1 child's converted copy (D88)" {
+test "gm sessions convert says when it can't read a kept v1 child's converted copy (D88)" {
     const alloc = testing.allocator;
     const io = io_mod.getIo();
     var t: TestHome = undefined;
@@ -9531,10 +9531,10 @@ test "fx sessions convert says when it can't read a kept v1 child's converted co
     defer report.deinit(alloc);
     try testing.expectEqual(@as(usize, 1), report.kept_children.len);
     try testing.expectEqualStrings(child, report.kept_children[0].id);
-    try testing.expect(std.mem.startsWith(u8, report.kept_children[0].reason, "fx can't read its converted copy ("));
+    try testing.expect(std.mem.startsWith(u8, report.kept_children[0].reason, "gm can't read its converted copy ("));
 }
 
-test "fx sessions convert converts every v1 family, and counts what it skipped (D61)" {
+test "gm sessions convert converts every v1 family, and counts what it skipped (D61)" {
     const alloc = testing.allocator;
     var t: TestHome = undefined;
     try t.init();
@@ -9758,7 +9758,7 @@ test "a child an earlier try published keeps its v1 folder when that try left a 
     defer report.deinit(alloc);
     try testing.expectEqual(@as(usize, 1), report.kept_children.len);
     try testing.expectEqualStrings(child, report.kept_children[0].id);
-    try testing.expectEqualStrings("fx converted it already without logs/commands/replay.bin, so this folder keeps it", report.kept_children[0].reason);
+    try testing.expectEqualStrings("gm converted it already without logs/commands/replay.bin, so this folder keeps it", report.kept_children[0].reason);
 
     var doctor_report = try doctor(&t.store, alloc, 64, 0);
     defer doctor_report.deinit(alloc);

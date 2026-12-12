@@ -3,7 +3,7 @@ const std = @import("std");
 const Allocator = std.mem.Allocator;
 
 pub const init_instructions =
-    \\Please analyze this codebase and create an AGENTS.md file at the workspace root. fx gives that file to every later session that works in this repository.
+    \\Please analyze this codebase and create an AGENTS.md file at the workspace root. gm gives that file to every later session that works in this repository.
     \\
     \\What to add:
     \\1. The commands a contributor runs most, such as how to build, lint and test, including how to run a single test.

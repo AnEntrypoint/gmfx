@@ -6,7 +6,7 @@ const managed_contract = @import("../../core/execution/managed_execution_contrac
 
 const Allocator = std.mem.Allocator;
 
-pub const description = "A superagent controls persistent full root fx agents. Use action list_projects, start, stop, status, instruct, or journal. Managed peers receive prompts as ordinary user prompts on their own in-process root workers. instruct takes a prompt and an optional queue of later prompts; fx sends each queued prompt itself when the turn before it ends, and one event arrives when the root stops, goes idle or needs its owner. status shows alive and busy state only. journal opens a root's history in byte slices (offset, limit) on request.";
+pub const description = "A superagent controls persistent full root gm agents. Use action list_projects, start, stop, status, instruct, or journal. Managed peers receive prompts as ordinary user prompts on their own in-process root workers. instruct takes a prompt and an optional queue of later prompts; gm sends each queued prompt itself when the turn before it ends, and one event arrives when the root stops, goes idle or needs its owner. status shows alive and busy state only. journal opens a root's history in byte slices (offset, limit) on request.";
 
 const default_journal_limit = 4000;
 
@@ -98,7 +98,7 @@ pub fn call(ctx: tool_dispatch.DispatchContext, erased: tool_dispatch.ToolInput)
     return failure(ctx, "unknown superagent action");
 }
 
-const unavailable_message = "superagent is not available in this session; run fx interactively to use persistent peer roots";
+const unavailable_message = "superagent is not available in this session; run gm interactively to use persistent peer roots";
 const memory_low_message = "superagent did not start a new root: the host has less free memory than task.root_min_free_mb allows; stop a root or free memory first";
 const project_missing_message = "superagent project folder not found; list_projects shows the folders beside the workspace";
 

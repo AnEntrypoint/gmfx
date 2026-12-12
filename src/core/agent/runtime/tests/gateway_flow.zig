@@ -1963,7 +1963,7 @@ test "processQueuedPrompt sends a text-only turn while a down catalog withholds 
     try std.testing.expectEqual(@as(usize, 1), gateway.request_bodies.items.len);
     try expectBodyNotContains(&gateway, 0, "\"type\":\"file\"");
     try expectBodyNotContains(&gateway, 0, "\"name\":\"vision\"");
-    try expectBodyContains(&gateway, 0, "[Image #1 was not sent with this request: fx could not confirm image input support");
+    try expectBodyContains(&gateway, 0, "[Image #1 was not sent with this request: gm could not confirm image input support");
     try std.testing.expectEqualStrings("Here is the preview.", hooks.finish_assistant_text.?);
     var notices: usize = 0;
     for (hooks.texts.items) |text| {
@@ -7087,7 +7087,7 @@ test "processQueuedPrompt runs a tool once when the stream that announced it end
     try std.testing.expectEqual(@as(usize, 3), gateway.request_models.items.len);
     try std.testing.expectEqual(@as(usize, 1), hooks.executed_names.items.len);
     try std.testing.expectEqualStrings("call_read_recovered", hooks.executed_call_ids.items[0]);
-    try expectBodyContains(&gateway, 1, "fx did not execute that call");
+    try expectBodyContains(&gateway, 1, "gm did not execute that call");
     try std.testing.expectEqualStrings("Finished", hooks.history_turns.items[0].assistant.assistant);
 }
 
@@ -8065,7 +8065,7 @@ test "processQueuedPrompt regenerates an unstarted local tool on every resend" {
     try std.testing.expectEqual(@as(usize, 4), gateway.request_models.items.len);
     try std.testing.expectEqual(@as(usize, 0), hooks.executed_names.items.len);
     for (1..4) |index| {
-        try expectBodyContains(&gateway, index, "fx did not execute that call");
+        try expectBodyContains(&gateway, index, "gm did not execute that call");
     }
     try expectRecovered(&hooks, 4);
     try std.testing.expectEqual(@as(usize, 1), hooks.history_turns.items.len);
@@ -8168,7 +8168,7 @@ test "processQueuedPrompt regenerates and executes a local tool once after ReadF
     try expectModuleStatus(&hooks, 0, .waiting, "Connection lost · next try in ");
     try expectModuleStatus(&hooks, 1, .retrying, "Connection lost · retrying · attempt 2");
     try expectRecovered(&hooks, 2);
-    try expectBodyContains(&gateway, 1, "fx did not execute that call");
+    try expectBodyContains(&gateway, 1, "gm did not execute that call");
     try expectBodyContains(&gateway, 2, "call_read_recovered");
     try expectBodyContains(&gateway, 2, "\"output\":{\"type\":\"text\",\"value\":\"ok\"}");
     try expectFailedLifecycleContains(
@@ -8424,7 +8424,7 @@ test "processQueuedPrompt recovers provider error after streamed tool start" {
     try expectModuleStatus(&hooks, 0, .waiting, "Gateway error · next try in ");
     try expectModuleStatus(&hooks, 1, .retrying, "Gateway error · retrying · attempt 2");
     try expectRecovered(&hooks, 2);
-    try expectBodyContains(&gateway, 1, "fx did not execute that call");
+    try expectBodyContains(&gateway, 1, "gm did not execute that call");
 }
 
 test "processQueuedPrompt ends a content-filtered turn without a resend when the host cannot ask" {
@@ -9144,7 +9144,7 @@ test "processQueuedPrompt non-ok gateway response records schema diagnostics" {
     try std.testing.expect(std.mem.find(u8, call.gatewayRequestShape(), "prompt.1 role=user content=array") != null);
 }
 
-test "processQueuedPrompt refreshes fx login credential before gateway request" {
+test "processQueuedPrompt refreshes gm login credential before gateway request" {
     const alloc = std.testing.allocator;
     const completions = [_]FakeCompletion{.{ .content = "Done." }};
     var gateway = FakeGateway.init(alloc, &completions);
@@ -9164,7 +9164,7 @@ test "processQueuedPrompt refreshes fx login credential before gateway request" 
     try std.testing.expectEqual(runtime_deps.CredentialRefreshMode.if_needed, hooks.credential_refresh_modes.items[0]);
 }
 
-test "processQueuedPrompt refreshes and retries once after fx login 401" {
+test "processQueuedPrompt refreshes and retries once after gm login 401" {
     const alloc = std.testing.allocator;
     const completions = [_]FakeCompletion{
         .{
@@ -9222,7 +9222,7 @@ test "forced auth refresh reaches later permission and tool consumers in the sam
     try std.testing.expectEqualStrings("fresh-after-401", hooks.last_execute_credential.?);
 }
 
-test "processQueuedPrompt does not retry a second fx login 401" {
+test "processQueuedPrompt does not retry a second gm login 401" {
     const alloc = std.testing.allocator;
     const completions = [_]FakeCompletion{
         .{
@@ -9348,7 +9348,7 @@ test "Codex 401 account change makes no second provider request" {
     try std.testing.expectEqual(types.TurnPresentationOutcome.failed, hooks.finalized_outcome.?);
 }
 
-test "processQueuedPrompt keeps the selected fx login credential when forced refresh is unavailable" {
+test "processQueuedPrompt keeps the selected gm login credential when forced refresh is unavailable" {
     const alloc = std.testing.allocator;
     const completions = [_]FakeCompletion{
         .{
@@ -9767,7 +9767,7 @@ test "every 5xx response retries like 503" {
     }
 }
 
-test "a status fx does not retry ends naming its own code" {
+test "a status gm does not retry ends naming its own code" {
     const alloc = std.testing.allocator;
     const completions = [_]FakeCompletion{
         .{ .status = .not_found, .err_body = "{\"error\":{\"message\":\"no such route\"}}" },

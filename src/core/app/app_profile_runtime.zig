@@ -25,7 +25,7 @@ fn toolNames(arena: std.mem.Allocator, tools: []const @import("../tooling/tool_d
 pub fn launchFailure(alloc: std.mem.Allocator, name: []const u8) !?[]u8 {
     const reason = try failureReason(alloc, name) orelse return null;
     defer alloc.free(reason);
-    return try alloc.print("fx: {s}\n", .{reason});
+    return try alloc.print("gm: {s}\n", .{reason});
 }
 
 pub fn failureReason(alloc: std.mem.Allocator, name: []const u8) !?[]u8 {

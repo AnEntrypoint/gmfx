@@ -29,14 +29,14 @@ pub const Surface = enum {
 
     fn prog(s: Surface) []const u8 {
         return switch (s) {
-            .cli => "fx mcp",
+            .cli => "gm mcp",
             .shell => "/mcp",
         };
     }
 
     fn progWithArticle(s: Surface) []const u8 {
         return switch (s) {
-            .cli => "an fx mcp",
+            .cli => "an gm mcp",
             .shell => "a /mcp",
         };
     }
@@ -80,9 +80,9 @@ pub fn parse(arena: Allocator, surface: Surface, args: []const []const u8) Alloc
         if (std.mem.eql(u8, old, "auth")) return moved(arena, "{s} auth is now {s} login NAME.", .{ p, p });
         if (std.mem.eql(u8, old, "trust")) return moved(arena, "{s} trust is now {s} approve NAME and {s} reject NAME.", .{ p, p, p });
         if (std.mem.eql(u8, old, "path")) return moved(arena, "{s} path is gone: {s} list shows each server's file.", .{ p, p });
-        if (std.mem.eql(u8, old, "reload")) return moved(arena, "{s} reload is gone: fx loads MCP config changes at your next prompt or /mcp command.", .{p});
+        if (std.mem.eql(u8, old, "reload")) return moved(arena, "{s} reload is gone: gm loads MCP config changes at your next prompt or /mcp command.", .{p});
         if (std.mem.eql(u8, old, "prompt"))
-            return moved(arena, "{s} prompt is gone: fx doesn't support MCP prompts yet.", .{p});
+            return moved(arena, "{s} prompt is gone: gm doesn't support MCP prompts yet.", .{p});
         const command = surface.progWithArticle();
         if (settings_messages.closest(old, &verb_names)) |near|
             return usage(arena, null, "'{f}' isn't {s} command; did you mean {s}?", .{ text_utils.terminalSafe(old), command, near });
@@ -139,7 +139,7 @@ pub fn parse(arena: Allocator, surface: Surface, args: []const []const u8) Alloc
             .transport => {
                 const value = match.value.?;
                 transport = std.meta.stringToEnum(TransportChoice, value) orelse {
-                    if (std.mem.eql(u8, value, "ws")) return usage(arena, verb, "--transport doesn't take ws; fx connects over http, sse or stdio.", .{});
+                    if (std.mem.eql(u8, value, "ws")) return usage(arena, verb, "--transport doesn't take ws; gm connects over http, sse or stdio.", .{});
                     return usage(arena, verb, "--transport takes http, sse or stdio, not '{f}'.", .{text_utils.terminalSafe(value)});
                 };
             },
@@ -199,7 +199,7 @@ pub fn parse(arena: Allocator, surface: Surface, args: []const []const u8) Alloc
             return .{ .command = .{ .add = .{ .name = name, .file = file, .entry = .{ .http = .{ .url = url, .headers = pairs.items, .sse = transport == .sse } }, .login = !no_login, .old_profile = old_profile, .local = local } } };
         },
         .call => {
-            if (surface == .shell) return usage(arena, verb, "/mcp call runs only in a command that fx's shell tool runs: fx mcp call TOOL [JSON].", .{});
+            if (surface == .shell) return usage(arena, verb, "/mcp call runs only in a command that gm's shell tool runs: gm mcp call TOOL [JSON].", .{});
             if (n.len == 0) return usage(arena, verb, "{s} call needs a TOOL, or list, search, or help.", .{p});
             const first = n[0];
             const rest_names = n[1..];
@@ -323,7 +323,7 @@ const overview = [_][2][]const u8{
     .{ "logout NAME", "sign out and delete the login" },
     .{ "approve NAME | --all", "approve project servers from .mcp.json" },
     .{ "reject NAME", "reject a project server" },
-    .{ "call TOOL [JSON | -]", "run an MCP tool from a command fx runs" },
+    .{ "call TOOL [JSON | -]", "run an MCP tool from a command gm runs" },
     .{ "call list | search | help", "find MCP tools and their arguments" },
     .{ "call resources | templates | read", "list and read MCP resources and templates" },
     .{ "call prompts | prompt", "list MCP prompts and render one" },
@@ -386,11 +386,11 @@ pub fn writeUsage(w: *Writer, surface: Surface, verb: ?Verb) Writer.Error!void {
             \\  nextCursor to pass as CURSOR. read prints what URI returns.
             \\  prompts prints one page of SERVER's prompts as JSON; prompt renders
             \\  NAME with the JSON object of arguments, or with the object on stdin.
-            \\  Works only in a command that fx's shell tool runs, while it runs, and
+            \\  Works only in a command that gm's shell tool runs, while it runs, and
             \\  asks permission as a direct call of TOOL would; list, search, and
             \\  help need none and show only the tools that agent may use.
             \\  Exits 0 on success, 1 when the call fails, 2 for a usage mistake,
-            \\  3 outside a running fx shell call, 4 when too many calls are
+            \\  3 outside a running gm shell call, 4 when too many calls are
             \\  running, 5 when permission is not granted, and 6 when the tool
             \\  returns an error.
             \\
@@ -506,7 +506,7 @@ fn runParsed(c: Context, arena: Allocator, args: []const []const u8) !u8 {
 
 const not_plain_words = "isn't a plain file; replace it with one";
 const link_loop_words = "is a link that loops or passes through too many links; replace it with a plain file";
-const too_large_words = std.fmt.comptimePrint("is over {d} MB, the most fx reads; make it smaller", .{config_file.max_read_bytes / (1024 * 1024)});
+const too_large_words = std.fmt.comptimePrint("is over {d} MB, the most gm reads; make it smaller", .{config_file.max_read_bytes / (1024 * 1024)});
 
 fn whyNot(arena: Allocator, err: anyerror, path: []const u8) ![]const u8 {
     switch (err) {
@@ -520,10 +520,10 @@ fn whyNot(arena: Allocator, err: anyerror, path: []const u8) ![]const u8 {
     const n = std.Io.Dir.readLinkAbsolute(io_mod.getIo(), path, &buffer) catch {
         const stat = std.Io.Dir.cwd().statFile(io_mod.getIo(), path, .{ .follow_symlinks = false }) catch return describe(err);
         if (stat.kind != .file) return "it " ++ not_plain_words;
-        return "it has another hard link, and fx edits only a plain file; edit it by hand";
+        return "it has another hard link, and gm edits only a plain file; edit it by hand";
     };
     const target = try safe(arena, buffer[0..n]);
-    return try arena.print("it's a link to {s}, and fx edits only a plain file; edit {s} by hand", .{ target, target });
+    return try arena.print("it's a link to {s}, and gm edits only a plain file; edit {s} by hand", .{ target, target });
 }
 
 pub fn describe(err: anyerror) []const u8 {
@@ -538,13 +538,13 @@ pub fn describe(err: anyerror) []const u8 {
         error.DurablePathUnsafe => "an MCP config file " ++ not_plain_words,
         error.SymLinkLoop => "an MCP config file " ++ link_loop_words,
         error.StreamTooLong => "an MCP config file " ++ too_large_words,
-        error.Timeout, error.LockTimeout => "another fx is changing the MCP config; try again",
+        error.Timeout, error.LockTimeout => "another gm is changing the MCP config; try again",
         error.McpConfigInvalidJson => profile_paths.displayText("~/.fx/mcp.json isn't valid JSON"),
         error.McpConfigNotPlainFile => profile_paths.displayText("~/.fx/mcp.json " ++ not_plain_words),
         error.McpConfigLinkLoop => profile_paths.displayText("~/.fx/mcp.json " ++ link_loop_words),
         error.McpConfigTooLarge => profile_paths.displayText("~/.fx/mcp.json " ++ too_large_words),
-        error.McpConfigInvalidHeaders, error.McpConfigAuthorizationHeader => profile_paths.displayText("a server in ~/.fx/mcp.json has headers fx won't send; put a token in bearer_token_env, or sign in with login"),
-        else => if (isProfileConfigError(err)) profile_paths.displayText("~/.fx/mcp.json has a server entry fx can't read") else "something went wrong",
+        error.McpConfigInvalidHeaders, error.McpConfigAuthorizationHeader => profile_paths.displayText("a server in ~/.fx/mcp.json has headers gm won't send; put a token in bearer_token_env, or sign in with login"),
+        else => if (isProfileConfigError(err)) profile_paths.displayText("~/.fx/mcp.json has a server entry gm can't read") else "something went wrong",
     };
 }
 
@@ -851,7 +851,7 @@ fn add(c: Context, arena: Allocator, name: []const u8, file: config_file.File, e
 
     if (login_after and file == .profile and entry == .http) {
         if (next_session) {
-            try c.out.print("If {s} needs a login, run fx mcp login {s} in a terminal, or /mcp login {s} in a new session.\n", .{ name, name, name });
+            try c.out.print("If {s} needs a login, run gm mcp login {s} in a terminal, or /mcp login {s} in a new session.\n", .{ name, name, name });
             return 0;
         }
         if (c.hosts.sign_in_when_loaded) |later| {
@@ -1053,17 +1053,17 @@ fn trust(c: Context, arena: Allocator, action: project_config.ProjectMcpAction) 
         const target = s.command orelse s.url orelse "";
         const how = if (s.command != null) "runs" else "connects to";
         if (action == .reject) {
-            try c.out.print("{s} {s}. fx won't start it in this project.\n", .{ verb, try safe(arena, s.name) });
+            try c.out.print("{s} {s}. gm won't start it in this project.\n", .{ verb, try safe(arena, s.name) });
         } else {
             try c.out.print("{s} {s}, which {s}: {s}\n", .{ verb, try safe(arena, s.name), how, try safe(arena, target) });
-            if (s.headers_helper) |helper| try c.out.print("  Each time it connects, fx runs this command for its headers: {s}\n", .{try safe(arena, helper)});
+            if (s.headers_helper) |helper| try c.out.print("  Each time it connects, gm runs this command for its headers: {s}\n", .{try safe(arena, helper)});
         }
     }
     return 0;
 }
 
 fn unreadableLogins(c: Context, arena: Allocator, doing: []const u8, name: []const u8) !u8 {
-    try c.err.print("Can't {s} {s}: fx can't read the saved MCP sign-ins in {s}. A newer fx saved them, or they're damaged; fix or delete them, then try again.\n", .{
+    try c.err.print("Can't {s} {s}: gm can't read the saved MCP sign-ins in {s}. A newer gm saved them, or they're damaged; fix or delete them, then try again.\n", .{
         doing, try safe(arena, name), credentials.Store.detect(arena, c.home).place(),
     });
     return 1;
@@ -1350,18 +1350,18 @@ test "parse reads every verb, with flags before --" {
     try testing.expectEqual(@as(?Verb, .call), (try parseCli(a, &.{ "call", "-h" })).command.help);
 }
 
-test "parse turns fx mcp call mistakes into usage" {
+test "parse turns gm mcp call mistakes into usage" {
     var arena_state: std.heap.ArenaAllocator = .init(testing.allocator);
     defer arena_state.deinit();
     const a = arena_state.allocator();
     const cases = [_]struct { args: []const []const u8, message: []const u8 }{
-        .{ .args = &.{"call"}, .message = "fx mcp call needs a TOOL, or list, search, or help." },
-        .{ .args = &.{ "call", "t", "{}", "{}" }, .message = "fx mcp call needs a TOOL and at most one JSON argument." },
-        .{ .args = &.{ "call", "list" }, .message = "fx mcp call list needs one server NAME." },
-        .{ .args = &.{ "call", "list", "a", "b" }, .message = "fx mcp call list needs one server NAME." },
-        .{ .args = &.{ "call", "help" }, .message = "fx mcp call help needs one TOOL." },
-        .{ .args = &.{ "call", "help", "" }, .message = "fx mcp call help needs one TOOL." },
-        .{ .args = &.{ "call", "search", " " }, .message = "fx mcp call search needs a QUERY." },
+        .{ .args = &.{"call"}, .message = "gm mcp call needs a TOOL, or list, search, or help." },
+        .{ .args = &.{ "call", "t", "{}", "{}" }, .message = "gm mcp call needs a TOOL and at most one JSON argument." },
+        .{ .args = &.{ "call", "list" }, .message = "gm mcp call list needs one server NAME." },
+        .{ .args = &.{ "call", "list", "a", "b" }, .message = "gm mcp call list needs one server NAME." },
+        .{ .args = &.{ "call", "help" }, .message = "gm mcp call help needs one TOOL." },
+        .{ .args = &.{ "call", "help", "" }, .message = "gm mcp call help needs one TOOL." },
+        .{ .args = &.{ "call", "search", " " }, .message = "gm mcp call search needs a QUERY." },
     };
     for (cases) |case| try testing.expectEqualStrings(case.message, (try parseCli(a, case.args)).usage.message);
     try testing.expect((try parse(a, .shell, &.{ "call", "list", "linear" })).usage.message.len > 0);
@@ -1377,7 +1377,7 @@ test "list and show report a usage error as JSON only when the line asks for it"
 
     var out: std.Io.Writer.Allocating = .init(testing.allocator);
     defer out.deinit();
-    try writeJsonUsage(&out.writer, "mcp_list", "fx mcp list: ", "fx mcp list: unknown flag --bogus");
+    try writeJsonUsage(&out.writer, "mcp_list", "gm mcp list: ", "gm mcp list: unknown flag --bogus");
     try testing.expectEqualStrings("{\"kind\":\"mcp_list\",\"error\":\"unknown flag --bogus\",\"code\":\"InvalidLocalSurfaceArgs\"}\n", out.written());
 }
 
@@ -1387,29 +1387,29 @@ test "parse turns mistakes into usage, and old verbs into pointers" {
     const a = arena_state.allocator();
 
     const cases = [_]struct { args: []const []const u8, message: []const u8 }{
-        .{ .args = &.{"nope"}, .message = "'nope' isn't an fx mcp command." },
-        .{ .args = &.{"lsit"}, .message = "'lsit' isn't an fx mcp command; did you mean list?" },
-        .{ .args = &.{"show"}, .message = "fx mcp show needs one server NAME." },
-        .{ .args = &.{ "show", "a", "b" }, .message = "fx mcp show needs one server NAME." },
+        .{ .args = &.{"nope"}, .message = "'nope' isn't an gm mcp command." },
+        .{ .args = &.{"lsit"}, .message = "'lsit' isn't an gm mcp command; did you mean list?" },
+        .{ .args = &.{"show"}, .message = "gm mcp show needs one server NAME." },
+        .{ .args = &.{ "show", "a", "b" }, .message = "gm mcp show needs one server NAME." },
         .{ .args = &.{ "add", "bad name", "https://w" }, .message = "'bad name' can't be a server name: use letters, digits, '-' and '_'." },
         .{ .args = &.{ "add", "web", "w.example" }, .message = "'w.example' isn't a URL. A stdio server's command goes after --." },
-        .{ .args = &.{ "add", "web" }, .message = "fx mcp add needs a URL, or -- and a command." },
-        .{ .args = &.{ "add", "web", "--" }, .message = "fx mcp add needs a command after --." },
+        .{ .args = &.{ "add", "web" }, .message = "gm mcp add needs a URL, or -- and a command." },
+        .{ .args = &.{ "add", "web", "--" }, .message = "gm mcp add needs a command after --." },
         .{ .args = &.{ "add", "--env", "A=1", "web", "https://w" }, .message = "--env is for stdio servers; use --header for HTTP." },
         .{ .args = &.{ "add", "--header", "A=1", "web", "--", "node" }, .message = "--header is for HTTP servers; use --env for a command." },
         .{ .args = &.{ "add", "--env", "noequals", "web", "--", "node" }, .message = "--env needs KEY=VALUE." },
         .{ .args = &.{ "remove", "--project", "--profile", "x" }, .message = "Use --project or --global, not both." },
         .{ .args = &.{ "add", "--global", "--project", "web", "https://w/mcp" }, .message = "Use --project or --global, not both." },
-        .{ .args = &.{ "approve", "--all", "x" }, .message = "fx mcp approve takes a NAME or --all, not both." },
-        .{ .args = &.{ "logout", "--json", "x" }, .message = "fx mcp logout: unknown flag --json" },
-        .{ .args = &.{ "show", "x", "--", "y" }, .message = "fx mcp show takes no command after --." },
+        .{ .args = &.{ "approve", "--all", "x" }, .message = "gm mcp approve takes a NAME or --all, not both." },
+        .{ .args = &.{ "logout", "--json", "x" }, .message = "gm mcp logout: unknown flag --json" },
+        .{ .args = &.{ "show", "x", "--", "y" }, .message = "gm mcp show takes no command after --." },
     };
     for (cases) |case| {
         const parsed = try parseCli(a, case.args);
         try testing.expectEqualStrings(case.message, parsed.usage.message);
     }
-    try testing.expectEqualStrings("fx mcp auth is now fx mcp login NAME.", (try parseCli(a, &.{ "auth", "x" })).moved);
-    try testing.expectEqualStrings("/mcp reload is gone: fx loads MCP config changes at your next prompt or /mcp command.", (try parse(a, .shell, &.{"reload"})).moved);
+    try testing.expectEqualStrings("gm mcp auth is now gm mcp login NAME.", (try parseCli(a, &.{ "auth", "x" })).moved);
+    try testing.expectEqualStrings("/mcp reload is gone: gm loads MCP config changes at your next prompt or /mcp command.", (try parse(a, .shell, &.{"reload"})).moved);
     try testing.expectEqualStrings("/mcp list: unknown flag --json", (try parse(a, .shell, &.{ "list", "--json" })).usage.message);
     try testing.expectEqualStrings("'nope' isn't a /mcp command.", (try parse(a, .shell, &.{"nope"})).usage.message);
 }
@@ -1544,7 +1544,7 @@ test "list lines up its columns and keeps hostile names inert" {
     , json.written());
 }
 
-test "an MCP file fx can't read gets fx's words, and only mcp.json's own errors name it" {
+test "an MCP file gm can't read gets gm's words, and only mcp.json's own errors name it" {
     var arena_state: std.heap.ArenaAllocator = .init(testing.allocator);
     defer arena_state.deinit();
     const a = arena_state.allocator();
@@ -1553,7 +1553,7 @@ test "an MCP file fx can't read gets fx's words, and only mcp.json's own errors 
         profileConfigNotice(error.McpConfigLinkLoop).?,
     );
     try testing.expectEqualStrings(
-        profile_paths.displayText("~/.fx/mcp.json is over 1 MB, the most fx reads; make it smaller"),
+        profile_paths.displayText("~/.fx/mcp.json is over 1 MB, the most gm reads; make it smaller"),
         profileConfigNotice(error.McpConfigTooLarge).?,
     );
     try testing.expectEqualStrings(
@@ -1565,9 +1565,9 @@ test "an MCP file fx can't read gets fx's words, and only mcp.json's own errors 
     try testing.expect(profileConfigNotice(error.SymLinkLoop) == null);
     try testing.expect(profileConfigNotice(error.AccessDenied) == null);
     try testing.expectEqualStrings("an MCP config file is a link that loops or passes through too many links; replace it with a plain file", describe(error.SymLinkLoop));
-    try testing.expectEqualStrings("an MCP config file is over 1 MB, the most fx reads; make it smaller", describe(error.StreamTooLong));
+    try testing.expectEqualStrings("an MCP config file is over 1 MB, the most gm reads; make it smaller", describe(error.StreamTooLong));
     try testing.expectEqualStrings("it is a link that loops or passes through too many links; replace it with a plain file", try whyNot(a, error.SymLinkLoop, "/example/.mcp.json"));
-    try testing.expectEqualStrings("it is over 1 MB, the most fx reads; make it smaller", try whyNot(a, error.StreamTooLong, "/example/.mcp.json"));
+    try testing.expectEqualStrings("it is over 1 MB, the most gm reads; make it smaller", try whyNot(a, error.StreamTooLong, "/example/.mcp.json"));
 }
 
 test "add takes --transport and --scope, and get is show" {
@@ -1587,7 +1587,7 @@ test "add takes --transport and --scope, and get is show" {
     try testing.expectEqualStrings("ctx", (try parseCli(a, &.{ "get", "ctx" })).command.show.name);
 
     const cases = [_]struct { args: []const []const u8, message: []const u8 }{
-        .{ .args = &.{ "add", "--transport", "ws", "sock", "https://s/ws" }, .message = "--transport doesn't take ws; fx connects over http, sse or stdio." },
+        .{ .args = &.{ "add", "--transport", "ws", "sock", "https://s/ws" }, .message = "--transport doesn't take ws; gm connects over http, sse or stdio." },
         .{ .args = &.{ "add", "--transport", "pipe", "p", "https://p/mcp" }, .message = "--transport takes http, sse or stdio, not 'pipe'." },
         .{ .args = &.{ "add", "--transport", "stdio", "web", "https://w/mcp" }, .message = "--transport stdio needs -- and a command, not a URL." },
         .{ .args = &.{ "add", "--transport", "sse", "ctx", "--", "node" }, .message = "--transport sse needs a URL, not a command after --." },

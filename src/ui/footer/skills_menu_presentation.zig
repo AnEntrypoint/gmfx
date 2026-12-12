@@ -431,9 +431,9 @@ fn composeEmptyRow(
 
 fn skillSourceScopeLabel(source: skill_runtime.SkillSource) []const u8 {
     return switch (source) {
-        .global_fx => "fx · Global",
-        .workspace_fx => "fx · Workspace",
-        .workspace_shared => "fx · Workspace",
+        .global_fx => "gm · Global",
+        .workspace_fx => "gm · Workspace",
+        .workspace_shared => "gm · Workspace",
         .workspace_opencode => "OpenCode · Workspace",
         .global_opencode => "OpenCode · Global",
         .workspace_codex => "Codex · Workspace",
@@ -444,8 +444,8 @@ fn skillSourceScopeLabel(source: skill_runtime.SkillSource) []const u8 {
         .global_agents => "Agents · Global",
         .workspace_claw => "Claw · Workspace",
         .global_claw => "Claw · Global",
-        .explicit_dir => "fx · --skills-dir",
-        .extra_dir => "fx · Extra",
+        .explicit_dir => "gm · --skills-dir",
+        .extra_dir => "gm · Extra",
     };
 }
 
@@ -462,7 +462,7 @@ fn visibleSkillCount(projection: SkillsMenuProjection) usize {
 }
 
 test "skills menu labels native workspace skills with lowercase product name" {
-    try std.testing.expectEqualStrings("fx · Workspace", skillSourceScopeLabel(.workspace_fx));
+    try std.testing.expectEqualStrings("gm · Workspace", skillSourceScopeLabel(.workspace_fx));
 }
 
 test "skills menu renders source tabs and single-line results" {

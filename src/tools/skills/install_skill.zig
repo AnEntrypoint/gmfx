@@ -128,7 +128,7 @@ fn formatNoMatchOutput(alloc: Allocator, source: []const u8) ![]u8 {
     var out: std.Io.Writer.Allocating = .init(alloc);
     defer out.deinit();
 
-    out.writer.writeAll("No matching skills were installed into fx from ") catch return error.OutOfMemory;
+    out.writer.writeAll("No matching skills were installed into gm from ") catch return error.OutOfMemory;
     model_context_encoding.writeScalar(&out.writer, source) catch return error.OutOfMemory;
     out.writer.writeByte('.') catch return error.OutOfMemory;
     return try out.toOwnedSlice();
@@ -274,7 +274,7 @@ test "install_skill owner reports no matching skills" {
     defer arena_state.deinit();
     const output = try executeFromSource(arena_state.allocator(), skills_dir, repo_root, "missing");
 
-    const expected = try alloc.print("No matching skills were installed into fx from {s}.", .{repo_root});
+    const expected = try alloc.print("No matching skills were installed into gm from {s}.", .{repo_root});
     defer alloc.free(expected);
     try std.testing.expectEqualStrings(expected, output);
 
@@ -360,5 +360,5 @@ test "install_skill owner reports status when an unsafe root cannot be installed
 
     const output = try executeFromSource(alloc, skills_dir, source_dir, null);
     defer alloc.free(output);
-    try expectContains(output, "No matching skills were installed into fx from");
+    try expectContains(output, "No matching skills were installed into gm from");
 }

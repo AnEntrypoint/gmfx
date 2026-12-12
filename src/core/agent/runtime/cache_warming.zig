@@ -226,7 +226,7 @@ test "nothing pings without an arm" {
     try testing.expectEqual(Plan.idle, step(&state, claude, .{ .disarmed = .{ .now_ms = 270_000 } }));
 }
 
-test "only Claude requests through AI Gateway with fx's credential are kept warm" {
+test "only Claude requests through AI Gateway with gm's credential are kept warm" {
     const base: Candidate = .{
         .gateway_with_direct_credential = true,
         .model = "anthropic/claude-opus-5.5",

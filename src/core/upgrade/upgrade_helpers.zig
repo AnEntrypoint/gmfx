@@ -453,7 +453,7 @@ test "E2E upgrade base accepts only explicit IPv4 loopback origins" {
     try std.testing.expect(!isLoopbackE2eUpgradeBase("http://localhost:1234"));
 }
 
-test "production upgrade bases: stable on the fx release domain, dev on the gmfx GitHub release" {
+test "production upgrade bases: stable on the gm release domain, dev on the gmfx GitHub release" {
     try std.testing.expectEqualStrings("https://releases.fx.sh", resolveBase(.stable));
     try std.testing.expectEqualStrings("https://github.com/AnEntrypoint/gmfx/releases/download/dev", resolveBase(.dev));
 }

@@ -134,7 +134,7 @@ fn autoCompactThreshold(app: anytype, agent: anytype, rest: []const u8) !void {
     if (std.mem.trim(u8, rest, " \t").len == 0) {
         return sayOwned(app, "compaction", .neutral, try std.fmt.allocPrint(
             app.alloc,
-            "Automatic compaction starts at {d}% of usable input. /autocompact PERCENT changes it for this session; fx config set auto_compact_percent PERCENT keeps it.",
+            "Automatic compaction starts at {d}% of usable input. /autocompact PERCENT changes it for this session; gm config set auto_compact_percent PERCENT keeps it.",
             .{agent.worker.agent_turn_settings.auto_compact_percent},
         ));
     }
@@ -236,7 +236,7 @@ fn runDoctor(app: anytype) !void {
     if (comptime @hasDecl(App, "flushBeforeBlockingExternalWork")) try app.flushBeforeBlockingExternalWork();
 
     const executable = self_exe.pathForReexec(app.alloc) catch
-        return say(app, "doctor", .@"error", "fx could not find its own executable to run the checks; run `fx doctor` in a shell.");
+        return say(app, "doctor", .@"error", "gm could not find its own executable to run the checks; run `gm doctor` in a shell.");
     defer app.alloc.free(executable);
     const result = std.process.run(app.alloc, io_mod.getIo(), .{
         .argv = &.{ executable, "doctor" },
@@ -245,7 +245,7 @@ fn runDoctor(app: anytype) !void {
     }) catch |err| {
         return sayOwned(app, "doctor", .@"error", try std.fmt.allocPrint(
             app.alloc,
-            "fx could not run its checks ({s}); run `fx doctor` in a shell.",
+            "gm could not run its checks ({s}); run `gm doctor` in a shell.",
             .{@errorName(err)},
         ));
     };
@@ -256,7 +256,7 @@ fn runDoctor(app: anytype) !void {
     const passed = result.term == .exited and result.term.exited == 0;
     if (report.len == 0) {
         const detail = std.mem.trim(u8, result.stderr, " \t\r\n");
-        return say(app, "doctor", .@"error", if (detail.len > 0) detail else "fx doctor printed no report.");
+        return say(app, "doctor", .@"error", if (detail.len > 0) detail else "gm doctor printed no report.");
     }
     try say(app, "doctor", if (passed) .neutral else .warning, report);
 }
@@ -280,7 +280,7 @@ fn writeInstructionFiles(writer: *std.Io.Writer, files: []const InstructionFile)
     if (loaded == 0) {
         try writer.writeAll("No instruction files yet. Run /init to write an AGENTS.md for this workspace.\n");
     } else {
-        try writer.writeAll("Instruction files fx reads at the start of a session:\n");
+        try writer.writeAll("Instruction files gm reads at the start of a session:\n");
     }
     for (files) |file| {
         if (file.bytes) |bytes| {
@@ -289,7 +289,7 @@ fn writeInstructionFiles(writer: *std.Io.Writer, files: []const InstructionFile)
             try writer.print("  {f} (not present)\n", .{text_utils.terminalSafe(file.path)});
         }
     }
-    try writer.writeAll("Edit a file in your editor, or ask fx to change it; the change applies to the next session. fx keeps no automatic memory.");
+    try writer.writeAll("Edit a file in your editor, or ask gm to change it; the change applies to the next session. gm keeps no automatic memory.");
 }
 
 fn fileBytes(path: []const u8) ?u64 {
@@ -321,7 +321,7 @@ pub fn renderHooks(alloc: Allocator, definitions: []const external_hooks.Definit
     if (definitions.len == 0) {
         return std.fmt.allocPrint(
             alloc,
-            "No hooks are configured. Add a \"hooks\" block to {s}, for example {s}, then restart fx and run /hooks to check it.",
+            "No hooks are configured. Add a \"hooks\" block to {s}, for example {s}, then restart gm and run /hooks to check it.",
             .{ profile_paths.displayText("~/.fx/settings.json"), first_hook_example },
         );
     }
@@ -338,7 +338,7 @@ fn writeHooks(writer: *std.Io.Writer, definitions: []const external_hooks.Defini
     for (definitions, 0..) |first, index| {
         if (eventListedBefore(definitions[0..index], first.event)) continue;
         try writer.print("\n{s}", .{@tagName(first.event)});
-        if (!first.event.emitted()) try writer.writeAll(" (fx never fires this event)");
+        if (!first.event.emitted()) try writer.writeAll(" (gm never fires this event)");
         for (definitions[index..]) |definition| {
             if (definition.event != first.event) continue;
             try writer.writeAll("\n  ");
@@ -454,7 +454,7 @@ fn saveAssignment(app: anytype, key: []const u8, value: []const u8, patch: confi
         )),
         .outcome => try sayOwned(app, "settings", .neutral, try std.fmt.allocPrint(
             app.alloc,
-            "{s} = {f} saved to {s}; it applies the next time fx starts",
+            "{s} = {f} saved to {s}; it applies the next time gm starts",
             .{ key, text_utils.terminalSafe(value), profile_paths.displayText("~/.fx/settings.json") },
         )),
     }
@@ -541,7 +541,7 @@ test "/memory lists each instruction file with its size, and points at /init whe
         .{ .path = "/work/AGENTS.md", .bytes = 2048 },
     });
     defer alloc.free(some);
-    try std.testing.expect(std.mem.startsWith(u8, some, "Instruction files fx reads at the start of a session:\n"));
+    try std.testing.expect(std.mem.startsWith(u8, some, "Instruction files gm reads at the start of a session:\n"));
     try std.testing.expect(std.mem.find(u8, some, "  /home/u/.fx/AGENTS.md (not present)\n") != null);
     try std.testing.expect(std.mem.find(u8, some, "  /work/AGENTS.md (2048 bytes)\n") != null);
 
@@ -567,7 +567,7 @@ test "/hooks lists each hook's event, matcher, command and timeout" {
     );
 }
 
-test "/hooks groups hooks by event, marks a blocking failure policy and an event fx never fires" {
+test "/hooks groups hooks by event, marks a blocking failure policy and an event gm never fires" {
     const alloc = std.testing.allocator;
     const listed = try renderHooks(alloc, &.{
         .{ .event = .PreToolUse, .matcher = @constCast("Bash"), .command = @constCast("./check.sh"), .timeout_seconds = 5, .on_failure = .block },
@@ -579,8 +579,8 @@ test "/hooks groups hooks by event, marks a blocking failure policy and an event
     try std.testing.expectEqualStrings(
         "4 hooks registered for this session, by event:\n" ++
             "PreToolUse\n  [Bash] ./check.sh (timeout 5s, blocks when it fails)\n  ./audit.sh (timeout 600s)\n" ++
-            "WorktreeCreate (fx never fires this event)\n  ./worktree.sh (timeout 600s)\n" ++
-            "Notification\n  [] notify-send fx (timeout 600s)",
+            "WorktreeCreate (gm never fires this event)\n  ./worktree.sh (timeout 600s)\n" ++
+            "Notification\n  [] notify-send gm (timeout 600s)",
         listed,
     );
 
@@ -606,7 +606,7 @@ test "/settings --help lists the keys that key=value accepts" {
     try std.testing.expect(std.mem.find(u8, help, "\n  theme") != null);
 }
 
-test "/settings key=value plans the same change as fx config set, and names what is wrong otherwise" {
+test "/settings key=value plans the same change as gm config set, and names what is wrong otherwise" {
     const alloc = std.testing.allocator;
 
     const good = try planAssignment(alloc, "fast_mode=on");

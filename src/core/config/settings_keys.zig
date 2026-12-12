@@ -55,7 +55,7 @@ pub const Key = struct {
 
 const sound_children = [_][]const u8{ "attention_required", "max", "turn_end" };
 const sound_child_descriptions = [_][]const u8{
-    "Play a sound when fx needs your attention",
+    "Play a sound when gm needs your attention",
     "Play extra interaction sounds when sound is on",
     "Play a sound when a turn finishes",
 };
@@ -65,36 +65,36 @@ const status_line_child_descriptions = [_][]const u8{
     "Show the session title in the footer",
     "Show the workspace path and Git branch in the footer",
 };
-const retired_description = "No longer used; fx ignores it";
+const retired_description = "No longer used; gm ignores it";
 
 pub const keys = [_]Key{
     .{ .name = "$schema", .where = .editor, .kind = .string, .top_level_only = true, .description = "The JSON Schema editors use to check this file" },
-    .{ .name = "additional_directories", .where = .profile, .kind = .strings, .workspace_only = true, .description = "Directories added to this workspace; manage them with fx workspace" },
+    .{ .name = "additional_directories", .where = .profile, .kind = .strings, .workspace_only = true, .description = "Directories added to this workspace; manage them with gm workspace" },
     .{ .name = "auto_compact_percent", .where = .profile, .kind = .integer, .minimum = 10, .maximum = 85, .description = "Start automatic compaction at this percentage of usable input capacity" },
     .{ .name = "auto_upgrade", .where = .profile, .kind = .boolean, .description = "Download and install updates in the background" },
     .{ .name = "browser", .where = .profile, .kind = .object, .map = true, .top_level_only = true, .description = "Browser route and Birdman endpoint: route (birdman or cdp), and birdman with host, port and path" },
-    .{ .name = "builtin_product_skills", .where = .profile, .kind = .boolean, .description = "Load the skills fx ships with; default on (Kimi builtinProductSkills)" },
+    .{ .name = "builtin_product_skills", .where = .profile, .kind = .boolean, .description = "Load the skills gm ships with; default on (Kimi builtinProductSkills)" },
     .{ .name = "cache_warming", .where = .profile, .kind = .boolean, .description = "Keep a waiting Claude conversation's prompt cache alive for up to 30 minutes" },
     .{ .name = "codex_model", .where = .profile, .kind = .string, .superseded_by = "models.codex", .description = "Older form of models.codex" },
     .{ .name = "collapse_tool_calls", .where = .profile, .kind = .boolean, .description = "Show a summary for each group of tool calls" },
     .{ .name = "context", .where = .project_safe, .kind = .boolean, .description = "Load project instructions such as AGENTS.md" },
     .{ .name = "context_limits", .where = .profile, .kind = .object, .map = true, .description = "Context limits by name, in bytes or off, as --context-limit takes them" },
-    .{ .name = "credential_source", .where = .profile, .kind = .string, .values = &.{ "vercel_oidc_token", "ai_gateway_api_key", "fx_login", "stored_key", "chatgpt_subscription", "grok_subscription" }, .description = "The saved credential fx uses; fx login sets it" },
+    .{ .name = "credential_source", .where = .profile, .kind = .string, .values = &.{ "vercel_oidc_token", "ai_gateway_api_key", "fx_login", "stored_key", "chatgpt_subscription", "grok_subscription" }, .description = "The saved credential gm uses; gm login sets it" },
     .{ .name = "cron", .where = .profile, .kind = .object, .map = true, .top_level_only = true, .description = "Scheduled task flags: debug, no_jitter, no_stale, disabled, manual_tick (all default off)" },
     .{ .name = "dangerous_command_guard", .where = .profile, .kind = .boolean, .description = "Ask before shell commands that match the dangerous-command list (default on)" },
     .{ .name = "database", .where = .profile, .kind = .object, .map = true, .top_level_only = true, .description = "Persistence and search flags: base, global_search, search, search_sync_session_cap, search_sync_debounce_ms" },
     .{ .name = "default_model", .where = .profile, .kind = .string, .description = "Model id used when a session does not pick one" },
     .{ .name = "default_permission_mode", .where = .profile, .kind = .string, .values = &.{ "manual", "auto", "yolo" }, .description = "Permission mode for a session when no saved permission_mode exists; manual asks before actions, yolo asks only when needed, auto never asks" },
     .{ .name = "default_plan_mode", .where = .profile, .kind = .boolean, .description = "Start sessions in plan mode (default off)" },
-    .{ .name = "disabledMcpjsonServers", .where = .profile, .kind = .strings, .workspace_only = true, .description = "Project MCP servers rejected in this workspace; manage them with fx mcp approve and reject" },
+    .{ .name = "disabledMcpjsonServers", .where = .profile, .kind = .strings, .workspace_only = true, .description = "Project MCP servers rejected in this workspace; manage them with gm mcp approve and reject" },
     .{ .name = "effort", .where = .profile, .kind = .string_or_null, .description = "Reasoning effort: auto or a name the model supports; null means auto" },
-    .{ .name = "enableAllProjectMcpServers", .where = .profile, .kind = .boolean, .workspace_only = true, .description = "Approve every server in this workspace's .mcp.json; manage it with fx mcp approve and reject" },
-    .{ .name = "enabledMcpjsonServers", .where = .profile, .kind = .strings, .workspace_only = true, .description = "Project MCP servers approved in this workspace; manage them with fx mcp approve and reject" },
+    .{ .name = "enableAllProjectMcpServers", .where = .profile, .kind = .boolean, .workspace_only = true, .description = "Approve every server in this workspace's .mcp.json; manage it with gm mcp approve and reject" },
+    .{ .name = "enabledMcpjsonServers", .where = .profile, .kind = .strings, .workspace_only = true, .description = "Project MCP servers approved in this workspace; manage them with gm mcp approve and reject" },
     .{ .name = "experimental", .where = .profile, .kind = .object, .map = true, .top_level_only = true, .description = "Experimental feature flags by name, each true or false" },
     .{ .name = "extra_agent_dirs", .where = .profile, .kind = .strings, .description = "Extra directories searched for agent profiles" },
     .{ .name = "extra_skill_dirs", .where = .profile, .kind = .strings, .description = "Extra directories searched for skills" },
     .{ .name = "fast_mode", .where = .profile, .kind = .boolean, .description = "Use faster inference when the model supports it" },
-    .{ .name = "fast_mode_model_bound", .where = .profile, .kind = .boolean, .description = "Managed by fx alongside fast_mode" },
+    .{ .name = "fast_mode_model_bound", .where = .profile, .kind = .boolean, .description = "Managed by gm alongside fast_mode" },
     .{ .name = "first_call_tool_choice", .where = .profile, .kind = .string, .values = &.{ "auto", "none" }, .description = "Tool choice for the first request of a turn" },
     .{ .name = "grok_model", .where = .profile, .kind = .string, .superseded_by = "models.grok", .description = "Older form of models.grok" },
     .{ .name = "hooks", .where = .profile, .kind = .objects, .description = "External command hooks: an array of objects with event, optional matcher, command, optional timeout (1-600 seconds, default 30) and optional onFailure (continue or block); or the Claude Code object keyed by event name, each holding matcher groups with a hooks list of {type: command, command, timeout, onFailure} (default timeout 600 seconds, 30 for UserPromptSubmit). Run /hooks to list them" },
@@ -113,8 +113,8 @@ pub const keys = [_]Key{
     .{ .name = "notifications", .where = .profile, .kind = .switches, .children = &sound_children, .child_descriptions = &sound_child_descriptions, .renamed_to = "sound", .description = "Renamed to sound" },
     .{ .name = "output_style", .where = .profile, .kind = .string, .description = "Output style by its case-sensitive name: Default, Proactive, Concise, Explanatory, Learning, or a style file in ~/.fx/output-styles or .fx/output-styles; unset means Default" },
     .{ .name = "permission", .where = .profile, .kind = .object, .map = true, .description = "Permission rules; manage them with /permissions. Rule patterns take *, ?, [a-z] classes, {a,b} alternatives, a leading ! and, for file tools, ~/ for the home directory" },
-    .{ .name = "permission_mode", .where = .profile, .kind = .string, .values = &.{ "ask", "manual", "auto", "yolo", "dontAsk" }, .description = "How fx handles tool calls that need permission; manual is Kimi's name for ask, yolo asks only when needed, auto never asks, dontAsk denies what would ask" },
-    .{ .name = "permissions", .where = .profile, .kind = .object, .map = true, .description = "Claude Code's permissions block: allow, ask and deny rule lists such as Bash(npm run build), Read(./.env) or WebFetch(domain:example.com), added to the permission rules, and defaultMode (default, auto, dontAsk or bypassPermissions). additionalDirectories, disableBypassPermissionsMode and disableAutoMode are refused because fx does not enforce them" },
+    .{ .name = "permission_mode", .where = .profile, .kind = .string, .values = &.{ "ask", "manual", "auto", "yolo", "dontAsk" }, .description = "How gm handles tool calls that need permission; manual is Kimi's name for ask, yolo asks only when needed, auto never asks, dontAsk denies what would ask" },
+    .{ .name = "permissions", .where = .profile, .kind = .object, .map = true, .description = "Claude Code's permissions block: allow, ask and deny rule lists such as Bash(npm run build), Read(./.env) or WebFetch(domain:example.com), added to the permission rules, and defaultMode (default, auto, dontAsk or bypassPermissions). additionalDirectories, disableBypassPermissionsMode and disableAutoMode are refused because gm does not enforce them" },
     .{ .name = "prompt_history", .where = .profile, .kind = .switches, .children = &.{"enabled"}, .child_descriptions = &.{"Save prompts and slash commands for input history"}, .description = "Input history" },
     .{ .name = "provider", .where = .profile, .kind = .string, .description = "The service for model requests: gateway, codex, grok, or a name under providers" },
     .{ .name = "provider_order", .where = .project_safe, .kind = .strings, .max_items = 8, .description = "Preferred AI Gateway providers, in order" },
@@ -127,7 +127,7 @@ pub const keys = [_]Key{
     .{ .name = "services", .where = .profile, .kind = .object, .map = true, .top_level_only = true, .description = "Web services: moonshot_search and moonshot_fetch, each with base_url and api_key" },
     .{ .name = "session_titles", .where = .profile, .kind = .boolean, .description = "Name each session from its first prompt" },
 
-    .{ .name = "skill_match_fuzzy", .where = .profile, .kind = .refused, .description = "No longer supported; fx refuses a file that sets it, so remove it" },
+    .{ .name = "skill_match_fuzzy", .where = .profile, .kind = .refused, .description = "No longer supported; gm refuses a file that sets it, so remove it" },
     .{ .name = "skill_symlink_authorities", .where = .profile, .kind = .strings, .description = "Absolute directories that symlinked skills may resolve into" },
     .{ .name = "slash_menu_categories", .where = .profile, .kind = .boolean, .description = "Show command categories and skill sources in slash menu results" },
     .{ .name = "sound", .where = .profile, .kind = .switches, .children = &sound_children, .child_descriptions = &sound_child_descriptions, .description = "Sounds" },
@@ -136,7 +136,7 @@ pub const keys = [_]Key{
     .{ .name = "status_line", .where = .profile, .kind = .switches, .children = &status_line_children, .child_descriptions = &status_line_child_descriptions, .description = "What the footer shows" },
     .{ .name = "subagent", .where = .profile, .kind = .object, .map = true, .top_level_only = true, .description = "Subagent limits: timeout_ms (default two hours)" },
     .{ .name = "swarm", .where = .profile, .kind = .object, .map = true, .top_level_only = true, .description = "Swarm limits: timeout_ms (default two hours)" },
-    .{ .name = "task", .where = .profile, .kind = .object, .map = true, .top_level_only = true, .description = "Background task limits: max_running_tasks, keep_alive_on_exit, bash_auto_background_on_timeout, bash_task_timeout_s, kill_grace_period_ms, stuck_after_s, root_job_wait_s (how long fx waits for a job a superagent root left running, 1800 by default), root_min_free_mb (free memory a new superagent root needs, 512 by default, 0 for no check), print_background_mode (what fx ask does with background work when its turn ends: steer runs a new turn on each task notice, drain waits without new turns, exit leaves at once), print_max_turns (most turns one fx ask run takes, 100000 by default), print_wait_ceiling_s (longest fx ask waits for background work; CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS sets it in milliseconds, 0 for no ceiling), bash_output_max_chars (lowers the inline Bash output ceiling, 1 to 150000; BASH_MAX_OUTPUT_LENGTH sets it too), background_disabled (refuse run_in_background; CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 sets it too)" },
+    .{ .name = "task", .where = .profile, .kind = .object, .map = true, .top_level_only = true, .description = "Background task limits: max_running_tasks, keep_alive_on_exit, bash_auto_background_on_timeout, bash_task_timeout_s, kill_grace_period_ms, stuck_after_s, root_job_wait_s (how long gm waits for a job a superagent root left running, 1800 by default), root_min_free_mb (free memory a new superagent root needs, 512 by default, 0 for no check), print_background_mode (what gm ask does with background work when its turn ends: steer runs a new turn on each task notice, drain waits without new turns, exit leaves at once), print_max_turns (most turns one gm ask run takes, 100000 by default), print_wait_ceiling_s (longest gm ask waits for background work; CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS sets it in milliseconds, 0 for no ceiling), bash_output_max_chars (lowers the inline Bash output ceiling, 1 to 150000; BASH_MAX_OUTPUT_LENGTH sets it too), background_disabled (refuse run_in_background; CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 sets it too)" },
     .{ .name = "theme", .where = .profile, .kind = .string, .description = "light, dark, or the name of a theme file in ~/.fx/themes" },
     .{ .name = "thinking", .where = .profile, .kind = .object, .map = true, .top_level_only = true, .description = "Reasoning: enabled and keep" },
     .{ .name = "token_counting", .where = .profile, .kind = .object, .map = true, .top_level_only = true, .description = "Token counting strategy: measured+estimated (default), measured, or estimated" },
@@ -148,7 +148,7 @@ pub const keys = [_]Key{
     .{ .name = "web_fetch_worker_model", .where = .retired, .kind = .any, .description = retired_description },
     .{ .name = "workspace", .where = .profile, .kind = .object, .map = true, .top_level_only = true, .description = "Workspace trust: require_trust (default on)" },
     .{ .name = "workspaces", .where = .profile, .kind = .workspaces, .map = true, .top_level_only = true, .description = "Overrides for each workspace, by absolute path" },
-    .{ .name = "yolo_acknowledged", .where = .profile, .kind = .boolean, .description = "Managed by fx after you first confirm full-access mode" },
+    .{ .name = "yolo_acknowledged", .where = .profile, .kind = .boolean, .description = "Managed by gm after you first confirm full-access mode" },
 };
 
 const names = blk: {
@@ -315,7 +315,7 @@ test "every key says what it holds and what it does" {
     }
 }
 
-test "both spellings are reported only when fx would use the current one" {
+test "both spellings are reported only when gm would use the current one" {
     const alloc = std.testing.allocator;
     const text =
         \\{"notifications":{"turn_end":true},"sound":false,

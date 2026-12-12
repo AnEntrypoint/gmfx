@@ -144,7 +144,7 @@ pub fn changedNote(arena: Allocator, workspace_root: []const u8) Allocator.Error
     if (changed > max_named_files) names.writer.print(" and {d} more", .{changed - max_named_files}) catch return error.OutOfMemory;
     return try std.fmt.allocPrint(
         arena,
-        "Runtime context: project instruction files changed on disk after fx read them: {s} (revision {x:0>16}). The text now on disk applies from here on; read each changed file again before relying on its rules.",
+        "Runtime context: project instruction files changed on disk after gm read them: {s} (revision {x:0>16}). The text now on disk applies from here on; read each changed file again before relying on its rules.",
         .{ names.written(), revision.final() },
     );
 }
@@ -161,7 +161,7 @@ fn writeFixture(dir: std.Io.Dir, name: []const u8, content: []const u8) !void {
     try dir.writeFile(io_mod.getIo(), .{ .sub_path = name, .data = content });
 }
 
-test "an instruction file that is unchanged since fx read it adds no note" {
+test "an instruction file that is unchanged since gm read it adds no note" {
     resetForTest();
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();
@@ -194,7 +194,7 @@ test "an instruction file edited during the session is named once per revision a
 
     try writeFixture(tmp.dir, "work/AGENTS.md", "Use two spaces, never tabs.\n");
     const first = (try changedNote(arena, root)).?;
-    try std.testing.expect(std.mem.startsWith(u8, first, "Runtime context: project instruction files changed on disk after fx read them: `AGENTS.md` (revision "));
+    try std.testing.expect(std.mem.startsWith(u8, first, "Runtime context: project instruction files changed on disk after gm read them: `AGENTS.md` (revision "));
     try std.testing.expect(std.mem.endsWith(u8, first, "). The text now on disk applies from here on; read each changed file again before relying on its rules."));
     try std.testing.expect(std.mem.find(u8, first, "src") == null);
     try std.testing.expectEqualStrings(first, (try changedNote(arena, root)).?);

@@ -192,7 +192,7 @@ pub fn renderWorkspaceDiagnostic(
         );
     }
     switch (diagnostic.cause) {
-        .managed_unreadable => return alloc.dupe(u8, "fx can't read this machine's managed MCP policy, so no MCP server is loaded; ask your administrator to fix it."),
+        .managed_unreadable => return alloc.dupe(u8, "gm can't read this machine's managed MCP policy, so no MCP server is loaded; ask your administrator to fix it."),
         .managed_denied, .managed_not_allowed, .managed_refused => |cause| return alloc.print(
             "MCP server '{s}' is not loaded: this machine's managed MCP policy {s}.",
             .{ encoded_server.bytes, switch (cause) {
@@ -204,7 +204,7 @@ pub fn renderWorkspaceDiagnostic(
         else => {},
     }
     if (diagnostic.cause == .ignored_key) return alloc.print(
-        "{s} server '{s}' sets \"{s}\", which fx ignores; remove it.",
+        "{s} server '{s}' sets \"{s}\", which gm ignores; remove it.",
         .{ diagnosticFile(diagnostic), encoded_server.bytes, @tagName(diagnostic.ignored_key orelse .required) },
     );
 
@@ -212,15 +212,15 @@ pub fn renderWorkspaceDiagnostic(
         .not_object => "it isn't a JSON object",
         .command => "it needs a \"command\", with any \"args\" as strings",
         .variable => "a ${...} in it isn't valid",
-        .name => "its name has a character fx won't print",
-        .websocket => "its \"type\" is \"ws\", and fx connects to MCP servers over http, sse or stdio only",
-        .remote_environment => "its \"environment_id\" names a remote environment, and fx starts MCP servers only on this machine; remove it or set it to \"local\"",
-        .authorization => "fx won't send its Authorization header; put the token in \"bearerTokenEnvVar\", or sign in with login",
+        .name => "its name has a character gm won't print",
+        .websocket => "its \"type\" is \"ws\", and gm connects to MCP servers over http, sse or stdio only",
+        .remote_environment => "its \"environment_id\" names a remote environment, and gm starts MCP servers only on this machine; remove it or set it to \"local\"",
+        .authorization => "gm won't send its Authorization header; put the token in \"bearerTokenEnvVar\", or sign in with login",
         .ignore => "its \"ignore\" must be a list of at most 64 relative .gitignore lines with no .. segment and no leading !",
-        .other => "fx can't read it",
+        .other => "gm can't read it",
         inline else => |field| "its \"" ++ @tagName(field) ++ "\" isn't valid",
     } else if (diagnostic.cause == .ignored_alias)
-        "the file has both \"mcpServers\" and \"mcp\", and fx reads only \"mcpServers\"; merge them into one"
+        "the file has both \"mcpServers\" and \"mcp\", and gm reads only \"mcpServers\"; merge them into one"
     else
         @tagName(diagnostic.cause);
     return alloc.print(
@@ -1650,10 +1650,10 @@ test "a server that sets required or a non-default restart_limit gets a note nam
     try std.testing.expectEqual(@as(usize, 2), notes.items.len);
     const first = try renderWorkspaceDiagnostic(alloc, notes.items[0]);
     defer alloc.free(first);
-    try std.testing.expectEqualStrings("~/.fx/mcp.json server 'gated' sets \"required\", which fx ignores; remove it.", first);
+    try std.testing.expectEqualStrings("~/.fx/mcp.json server 'gated' sets \"required\", which gm ignores; remove it.", first);
     const second = try renderWorkspaceDiagnostic(alloc, notes.items[1]);
     defer alloc.free(second);
-    try std.testing.expectEqualStrings(".mcp.json server 'retry' sets \"restart_limit\", which fx ignores; remove it.", second);
+    try std.testing.expectEqualStrings(".mcp.json server 'retry' sets \"restart_limit\", which gm ignores; remove it.", second);
 }
 
 test "profile document reads mcpServers as the canonical key" {
@@ -1717,7 +1717,7 @@ test "profile servers note each one ignored under mcp beside mcpServers" {
     const text = try renderWorkspaceDiagnostic(alloc, notes.items[0]);
     defer alloc.free(text);
     try std.testing.expectEqualStrings(
-        "~/.fx/mcp.json server 'beta' was skipped: the file has both \"mcpServers\" and \"mcp\", and fx reads only \"mcpServers\"; merge them into one.",
+        "~/.fx/mcp.json server 'beta' was skipped: the file has both \"mcpServers\" and \"mcp\", and gm reads only \"mcpServers\"; merge them into one.",
         text,
     );
 }
@@ -2152,7 +2152,7 @@ test "environment_id local starts the server on this machine, and a remote envir
     const note = try renderWorkspaceDiagnostic(alloc, .{ .profile = false, .server_name = null, .cause = .invalid_entry, .problem = .remote_environment });
     defer alloc.free(note);
     try std.testing.expectEqualStrings(
-        ".mcp.json server 'unknown' was skipped: its \"environment_id\" names a remote environment, and fx starts MCP servers only on this machine; remove it or set it to \"local\".",
+        ".mcp.json server 'unknown' was skipped: its \"environment_id\" names a remote environment, and gm starts MCP servers only on this machine; remove it or set it to \"local\".",
         note,
     );
 }
@@ -2377,7 +2377,7 @@ test "choice parsing and mutation release every partial allocation failure" {
     try std.testing.expect(fail_index < 128);
 }
 
-test "a profile entry fx can't read is skipped with a note naming it, and the rest load" {
+test "a profile entry gm can't read is skipped with a note naming it, and the rest load" {
     const alloc = std.testing.allocator;
     const json =
         \\{"mcpServers":{"webonly":{"url":"http://127.0.0.1:9/mcp"},"ok":{"command":"true"},"bad":{"type":"http","url":"https://x.example/mcp","enabled":"yes"}}}
@@ -2405,7 +2405,7 @@ test "a profile entry fx can't read is skipped with a note naming it, and the re
     try std.testing.expectError(error.McpConfigInvalidEnabled, parseProfileJson(alloc, json));
 }
 
-test "a project entry fx can't read says why in words" {
+test "a project entry gm can't read says why in words" {
     const alloc = std.testing.allocator;
     const json =
         \\{"mcpServers":{"odd":{"type":"pigeon","url":"https://x.example/mcp"},"plain":7}}
@@ -2468,7 +2468,7 @@ test "a server's ignore list is kept when every line is relative and a bad line 
     try std.testing.expect(std.mem.find(u8, said, "server 'bad' was skipped: its \"ignore\" must be a list") != null);
 }
 
-test "a ${VAR} in a server url expands from the environment, and the expanded url must still be one fx connects to" {
+test "a ${VAR} in a server url expands from the environment, and the expanded url must still be one gm connects to" {
     const alloc = std.testing.allocator;
     var environment = std.process.Environ.Map.init(alloc);
     defer environment.deinit();
@@ -2511,7 +2511,7 @@ test "a server of type ws or sdk is skipped with a note, and ws is named" {
     const note = try renderWorkspaceDiagnostic(alloc, workspace.diagnostics.items[0]);
     defer alloc.free(note);
     try std.testing.expectEqualStrings(
-        ".mcp.json server 'sock' was skipped: its \"type\" is \"ws\", and fx connects to MCP servers over http, sse or stdio only.",
+        ".mcp.json server 'sock' was skipped: its \"type\" is \"ws\", and gm connects to MCP servers over http, sse or stdio only.",
         note,
     );
 }

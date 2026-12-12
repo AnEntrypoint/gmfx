@@ -226,7 +226,7 @@ test "a markdown agent file without frontmatter is all body" {
     try std.testing.expectEqual(@as(usize, 0), unclosed.fields.len);
 }
 
-test "Claude Code tool names map to fx tool names and keep MCP patterns" {
+test "Claude Code tool names map to gm tool names and keep MCP patterns" {
     var arena_state = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena_state.deinit();
     const arena = arena_state.allocator();

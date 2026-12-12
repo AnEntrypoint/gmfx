@@ -49,10 +49,10 @@ pub const Store = struct {
 
     pub fn writeFailure(s: Store, buffer: []u8, err: anyerror) []const u8 {
         const why: []const u8 = switch (err) {
-            error.CredentialStoreUnreadable, error.StreamTooLong => "a newer fx saved it, or it's damaged",
-            error.LockBusy => "another fx kept it busy",
-            error.AccessDenied => "fx isn't allowed to write it",
-            error.PrivateStatePermissionsUnsupported => "its permissions let others read it, or fx can't make them private",
+            error.CredentialStoreUnreadable, error.StreamTooLong => "a newer gm saved it, or it's damaged",
+            error.LockBusy => "another gm kept it busy",
+            error.AccessDenied => "gm isn't allowed to write it",
+            error.PrivateStatePermissionsUnsupported => "its permissions let others read it, or gm can't make them private",
             error.DurablePathUnsafe => "it isn't a plain file",
             error.NoSpaceLeft, error.DiskQuota => "the disk is full",
             error.ReadOnlyFileSystem => "its disk is read-only",
@@ -387,9 +387,9 @@ test "one snapshot holds every server's credential" {
 test "a store that can't be written says where and why in words" {
     var buffer: [320]u8 = undefined;
     const file: Store = .{ .home = "/home/example", .backend = .file };
-    try testing.expectEqualStrings("~/.fx/mcp-credentials/credentials-v3.json couldn't be written: another fx kept it busy", file.writeFailure(&buffer, error.LockBusy));
-    try testing.expectEqualStrings("~/.fx/mcp-credentials/credentials-v3.json couldn't be written: fx isn't allowed to write it", file.writeFailure(&buffer, error.AccessDenied));
-    try testing.expectEqualStrings("~/.fx/mcp-credentials/credentials-v3.json couldn't be written: a newer fx saved it, or it's damaged", file.writeFailure(&buffer, error.StreamTooLong));
+    try testing.expectEqualStrings("~/.fx/mcp-credentials/credentials-v3.json couldn't be written: another gm kept it busy", file.writeFailure(&buffer, error.LockBusy));
+    try testing.expectEqualStrings("~/.fx/mcp-credentials/credentials-v3.json couldn't be written: gm isn't allowed to write it", file.writeFailure(&buffer, error.AccessDenied));
+    try testing.expectEqualStrings("~/.fx/mcp-credentials/credentials-v3.json couldn't be written: a newer gm saved it, or it's damaged", file.writeFailure(&buffer, error.StreamTooLong));
     try testing.expectEqualStrings("~/.fx/mcp-credentials/credentials-v3.json couldn't be written: the disk is full", file.writeFailure(&buffer, error.NoSpaceLeft));
     const keychain: Store = .{ .home = "/home/example", .backend = .keychain };
     try testing.expectEqualStrings("the Keychain item " ++ native_keychain.mcp_host_credentials_service_name ++ " couldn't be written: the Keychain refused it or didn't answer", keychain.writeFailure(&buffer, error.KeychainWriteFailed));
@@ -473,7 +473,7 @@ fn writeV1(home: []const u8) !void {
         "{\"server_identity\":\"bound\",\"token_type\":\"DPoP\"," ++ entry ++ "}]}");
 }
 
-test "v1's logins aren't taken over, and an older fx's store with its flag is read as before" {
+test "v1's logins aren't taken over, and an older gm's store with its flag is read as before" {
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
     const home = try testHome(&tmp);
@@ -494,7 +494,7 @@ test "v1's logins aren't taken over, and an older fx's store with its flag is re
     try testing.expect(std.mem.find(u8, bytes, "imported_v1") == null);
 }
 
-test "credentials-v2.json's logins aren't taken over, and an older fx rewriting it never reaches this store" {
+test "credentials-v2.json's logins aren't taken over, and an older gm rewriting it never reaches this store" {
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
     const home = try testHome(&tmp);
@@ -522,7 +522,7 @@ test "credentials-v2.json's logins aren't taken over, and an older fx rewriting 
     try testing.expect(std.mem.endsWith(u8, &lock_name, ".lock"));
 }
 
-test "the store is the one no older fx opens" {
+test "the store is the one no older gm opens" {
     try testing.expectEqualStrings("credentials-v3.json", file_name);
     try testing.expectEqualStrings("credentials-v3.lock", lock_file_name);
     try testing.expectEqualStrings("FX_MCP_OAUTH_CREDENTIALS_V3", native_keychain.mcp_host_credentials_service_name);
@@ -577,7 +577,7 @@ test "a store document that parses always saves back readable" {
     });
 }
 
-test "one fx holds a login's refresh lock at a time, and each login has its own" {
+test "one gm holds a login's refresh lock at a time, and each login has its own" {
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
     const home = try testHome(&tmp);
@@ -755,7 +755,7 @@ test "a refresh lock's waiter goes ahead 2 s after both the holder's step and th
 
 const test_path = ".fx/" ++ profile_paths.mcp_credentials_dir_name ++ "/" ++ file_name;
 
-test "the credential file is private, and one this fx can't read is never written over" {
+test "the credential file is private, and one this gm can't read is never written over" {
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
     const home = try testHome(&tmp);
@@ -801,7 +801,7 @@ test "the credential file is private, and one this fx can't read is never writte
 
 extern "c" fn mkfifo(path: [*:0]const u8, mode: std.c.mode_t) c_int;
 
-test "a refused login removes only its own: one another fx saved since stays" {
+test "a refused login removes only its own: one another gm saved since stays" {
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
     const home = try testHome(&tmp);

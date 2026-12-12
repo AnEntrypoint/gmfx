@@ -327,7 +327,7 @@ pub fn writeInitializeResponse(w: *std.Io.Writer, capabilities: AgentCapabilitie
     try w.writeAll("},");
     try w.writeAll("\"authMethods\":[");
     if (capabilities.terminal_login) {
-        try w.writeAll("{\"id\":\"" ++ terminal_login_method_id ++ "\",\"type\":\"terminal\",\"name\":\"Sign in to fx\",\"description\":\"Open the fx sign-in flow in a terminal.\",\"args\":[\"--login\"],\"env\":{}}");
+        try w.writeAll("{\"id\":\"" ++ terminal_login_method_id ++ "\",\"type\":\"terminal\",\"name\":\"Sign in to fx\",\"description\":\"Open the gm sign-in flow in a terminal.\",\"args\":[\"--login\"],\"env\":{}}");
     }
     try w.writeAll("]}");
 }

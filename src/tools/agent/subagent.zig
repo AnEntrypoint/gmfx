@@ -460,7 +460,7 @@ test "decode starts a new subagent as coder when subagent_type is omitted or emp
     }
 }
 
-test "decode reads Claude Code's capitalised Explore and Plan agent types as fx's explore and plan" {
+test "decode reads Claude Code's capitalised Explore and Plan agent types as gm's explore and plan" {
     const alloc = std.testing.allocator;
     const cases = [_]struct { args_json: []const u8, profile: []const u8 }{
         .{ .args_json = "{\"prompt\":\"look\",\"description\":\"Look\",\"subagent_type\":\"Explore\"}", .profile = "explore" },

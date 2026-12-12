@@ -82,22 +82,22 @@ pub const Variant = struct {
 };
 
 const goal_manual_options = [_]Option{
-    option(1, .never_ask, "Switch to Never Ask and start", "Best if you want fx to keep working while you are away. Tools are approved automatically and questions are skipped; only plans in Plan mode wait for your review."),
-    option(2, .ask_when_needed, "Switch to Ask When Needed and start", "Tools are approved automatically. fx may still ask you questions."),
-    option(3, .always_ask, "Start in Always Ask", "Keep approvals on. fx will ask before risky actions, so the goal may stop and wait for you."),
+    option(1, .never_ask, "Switch to Never Ask and start", "Best if you want gm to keep working while you are away. Tools are approved automatically and questions are skipped; only plans in Plan mode wait for your review."),
+    option(2, .ask_when_needed, "Switch to Ask When Needed and start", "Tools are approved automatically. gm may still ask you questions."),
+    option(3, .always_ask, "Start in Always Ask", "Keep approvals on. gm will ask before risky actions, so the goal may stop and wait for you."),
     option(4, .cancel, "Do not start", "Return to the input box with your goal command."),
 };
 
 const goal_yolo_options = [_]Option{
-    option(1, .never_ask, "Switch to Never Ask and start", "Best if you want fx to keep working while you are away. Tools are approved automatically and questions are skipped; only plans in Plan mode wait for your review."),
-    option(2, .ask_when_needed, "Keep Ask When Needed and start", "Tools stay approved automatically. fx may still ask you questions."),
+    option(1, .never_ask, "Switch to Never Ask and start", "Best if you want gm to keep working while you are away. Tools are approved automatically and questions are skipped; only plans in Plan mode wait for your review."),
+    option(2, .ask_when_needed, "Keep Ask When Needed and start", "Tools stay approved automatically. gm may still ask you questions."),
     option(3, .cancel, "Do not start", "Return to the input box with your goal command."),
 };
 
 const swarm_manual_options = [_]Option{
     option(1, .never_ask, "Switch to Never Ask and start", "Best for swarm tasks. Tools are approved automatically and questions are skipped; only plans in Plan mode wait for your review."),
-    option(2, .ask_when_needed, "Switch to Ask When Needed and start", "Tools are approved automatically. fx may still ask you questions."),
-    option(3, .always_ask, "Start in Always Ask", "Keep approvals on. fx may stop and wait for you during the swarm task."),
+    option(2, .ask_when_needed, "Switch to Ask When Needed and start", "Tools are approved automatically. gm may still ask you questions."),
+    option(3, .always_ask, "Start in Always Ask", "Keep approvals on. gm may stop and wait for you during the swarm task."),
 };
 
 const goal_manual_extra_rows = [_][]const u8{goal_manual_options[3].row_label};
@@ -106,7 +106,7 @@ pub const goal_manual: Variant = .{
     .kind = .goal,
     .title = "Start a goal with approvals on?",
     .notice_lines = .{
-        "Always Ask mode asks you before fx runs commands, edits files, or takes other risky actions, and is not suitable for unattended goal work.",
+        "Always Ask mode asks you before gm runs commands, edits files, or takes other risky actions, and is not suitable for unattended goal work.",
         "You can go back without losing your command.",
     },
     .options = &goal_manual_options,
@@ -128,7 +128,7 @@ pub const swarm_manual: Variant = .{
     .kind = .swarm,
     .title = "Start a swarm task with approvals on?",
     .notice_lines = .{
-        "Always Ask mode asks you before fx runs commands, edits files, or takes other risky actions, and can block swarm work while agents are running.",
+        "Always Ask mode asks you before gm runs commands, edits files, or takes other risky actions, and can block swarm work while agents are running.",
         "You can go back without losing your command.",
     },
     .options = &swarm_manual_options,
@@ -232,7 +232,7 @@ test "a start prompt is recognised by its title and nothing else" {
     try std.testing.expect(variantForTitle("Approve the plan and leave plan mode?") == null);
 }
 
-test "start prompt text names fx and never the reference product" {
+test "start prompt text names gm and never the reference product" {
     for (variants) |variant| {
         for (variant.notice_lines) |line| try std.testing.expect(std.mem.find(u8, line, "Kimi") == null);
         for (variant.options) |candidate| {

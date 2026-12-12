@@ -327,7 +327,7 @@ describe("configured providers", () => {
   }, 25000);
 
   test("unknown tools and malformed arguments are answered and the turn continues", async () => {
-    const readNoteArguments = JSON.stringify({ body: `return gm.read_file(${JSON.stringify({ path: "note.txt" })});` });
+    const readNoteArguments = JSON.stringify({ body: `return fx.read_file(${JSON.stringify({ path: "note.txt" })});` });
     const f = fixture(body => body.messages.some((message: any) => message.role === "tool")
       ? completion(body.model, "recovered")
       : rawToolCalls(body.model, [

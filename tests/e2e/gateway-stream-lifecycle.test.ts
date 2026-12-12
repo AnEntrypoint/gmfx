@@ -3145,7 +3145,7 @@ describe("gateway stream lifecycle", () => {
             await tui.waitForStableComposer(10_000);
             const completed = await tui.captureFullScrollback();
             expect(completed).toContain(`Read ${resourcePath}`);
-            expect(completed).not.toContain("Working return await gm.read_file(");
+            expect(completed).not.toContain("Working return await fx.read_file(");
             if (!attached) expect(completed).toContain("Loaded skill streamed-workflow");
             expect(gateway.requestCount()).toBe(heldRequestCount + 1);
           }
@@ -4807,7 +4807,7 @@ describe("gateway stream lifecycle", () => {
               type: "tool-call",
               toolCallId: readFileCallId,
               toolName: "run_code",
-              input: { body: 'const pages = []; for (const start of [1, 150, 300, 450]) pages.push(await gm.read_file({ path: "large-result.txt", start_line: start, line_count: 150 })); return pages.join("\\n").repeat(2);' },
+              input: { body: 'const pages = []; for (const start of [1, 150, 300, 450]) pages.push(await fx.read_file({ path: "large-result.txt", start_line: start, line_count: 150 })); return pages.join("\\n").repeat(2);' },
             },
             { type: "finish", finishReason: { unified: "tool-calls", raw: "tool-calls" } },
           ]);
@@ -5755,7 +5755,7 @@ printf '%s' ${JSON.stringify(trailingMarker)} > ${JSON.stringify(effectPath)}
     const gateway = startGateway((body) => {
       switch (step++) {
         case 0:
-          return fakeGatewayToolCall(verbsCallId, "run_code", { body: "return gm.verbs({ name: \"Bash\" });" });
+          return fakeGatewayToolCall(verbsCallId, "run_code", { body: "return fx.verbs({ name: \"Bash\" });" });
         case 1: {
           const description = JSON.parse(toolResultOutput(body, verbsCallId)).description ?? "";
           const advice = /To keep a service running, use `([^`]+)`/.exec(description)?.[1];
@@ -7109,7 +7109,7 @@ printf '%s' ${JSON.stringify(trailingMarker)} > ${JSON.stringify(effectPath)}
             return fakeGatewayFinalText("CANCEL_RESTART_COMPLETE");
           }
           const followUpReadIsCurrent = hasCurrentToolResult(body, "cancel-follow-up-read");
-          if (followUpReadIsCurrent || body.includes("Its tools so far:\\n  T2 run_code return await gm.read_file({\\\"path\\\":\\\"follow-up.txt\\\"});")) {
+          if (followUpReadIsCurrent || body.includes("Its tools so far:\\n  T2 run_code return await fx.read_file({\\\"path\\\":\\\"follow-up.txt\\\"});")) {
             if (followUpReadIsCurrent) expect(toolResultOutput(body, "cancel-follow-up-read")).toContain("FOLLOW_UP_FACT");
             expect(compactions).toBe(trigger === "automatic" ? 1 : 0);
             return fakeGatewayFinalText("CANCEL_FOLLOWUP_COMPLETE");
@@ -8022,7 +8022,7 @@ printf '%s' ${JSON.stringify(trailingMarker)} > ${JSON.stringify(effectPath)}
           });
         case 1:
           return fakeGatewayToolCall("mcp_call_lazy_1", "run_code", {
-            body: `return [gm.verbs({ name: "${FIXTURE_MCP_ECHO_TOOL}" }), await gm.${FIXTURE_MCP_ECHO_TOOL}({ text: "lazy MCP proof" })];`,
+            body: `return [fx.verbs({ name: "${FIXTURE_MCP_ECHO_TOOL}" }), await gm.${FIXTURE_MCP_ECHO_TOOL}({ text: "lazy MCP proof" })];`,
           });
         case 2:
           return fakeGatewayFinalText("MCP lazy context complete.");

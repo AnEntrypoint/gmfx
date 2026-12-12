@@ -239,7 +239,7 @@ pub const ConfigDiagnostic = struct {
 
     pub fn note(self: ConfigDiagnostic) ?[]const u8 {
         return switch (self.cause) {
-            .private_state_permissions_tightened => profile_paths.displayText("Other users could write to ~/.fx, so fx took that access away. " ++
+            .private_state_permissions_tightened => profile_paths.displayText("Other users could write to ~/.fx, so gm took that access away. " ++
                 "If you didn't write ~/.fx/settings.json yourself, check it."),
             else => null,
         };
@@ -356,8 +356,8 @@ pub fn unknownProviderMessage(alloc: Allocator, name: []const u8) ![]u8 {
 pub fn modelNotSelectedMessage(err: anyerror) ?[]const u8 {
     const for_this_run = "or set a model for this run with --model or FX_MODEL";
     return switch (err) {
-        error.CodexModelNotSelected => "no Codex model is selected; run `fx provider codex` to choose one, " ++ for_this_run,
-        error.GrokModelNotSelected => "no Grok model is selected; run `fx provider grok` to choose one, " ++ for_this_run,
+        error.CodexModelNotSelected => "no Codex model is selected; run `gm provider codex` to choose one, " ++ for_this_run,
+        error.GrokModelNotSelected => "no Grok model is selected; run `gm provider grok` to choose one, " ++ for_this_run,
         error.ConfiguredModelNotSelected => profile_paths.displayText("no model is selected for this connection; save one under \"models\" in ~/.fx/settings.json, " ++ for_this_run),
         else => null,
     };
@@ -744,7 +744,7 @@ fn applyKimiDefaultModel(alloc: Allocator, settings: *Settings) !void {
     const alias = kimi_sections.modelAliasFor(&settings.kimi, alias_name) orelse return;
     const model = alias.model orelse return;
     const provider = model_provider.parse(alias.provider orelse return) orelse {
-        debug_trace.logf("config", "default_model alias {s} names a provider fx does not have; not applied", .{alias_name});
+        debug_trace.logf("config", "default_model alias {s} names a provider gm does not have; not applied", .{alias_name});
         return;
     };
     settings_store.validateModel(model) catch return error.InvalidModelValue;
@@ -2220,7 +2220,7 @@ test "the Claude Code permissions block adds its allow, ask and deny rules and i
     try std.testing.expectEqual(@as(usize, 4), settings.permission_rules.rules.len);
 }
 
-test "the Claude Code permissions block refuses keys fx does not enforce and modes it does not have" {
+test "the Claude Code permissions block refuses keys gm does not enforce and modes it does not have" {
     const alloc = std.testing.allocator;
     const cases = [_]struct { text: []const u8, err: anyerror }{
         .{ .text = "{\"disableBypassPermissionsMode\":\"disable\"}", .err = error.UnsupportedClaudeCodePermissionKey },
@@ -2627,7 +2627,7 @@ fn claudeCodeRuleArg(alloc: Allocator, tool: []const u8, arg: []const u8) !?[]u8
     return null;
 }
 
-test "Claude Code rule spellings: WebFetch(domain:host), a Bash :* suffix and a ./ path load as fx rules" {
+test "Claude Code rule spellings: WebFetch(domain:host), a Bash :* suffix and a ./ path load as gm rules" {
     const alloc = std.testing.allocator;
     var parsed = try std.json.parseFromSlice(
         std.json.Value,
@@ -5564,9 +5564,9 @@ test "selectProviderModel accepts the run model when the provider has none saved
 
 test "modelNotSelectedMessage names the provider and both ways to recover" {
     const codex = modelNotSelectedMessage(error.CodexModelNotSelected).?;
-    try std.testing.expect(std.mem.find(u8, codex, "`fx provider codex`") != null);
+    try std.testing.expect(std.mem.find(u8, codex, "`gm provider codex`") != null);
     try std.testing.expect(std.mem.find(u8, codex, "--model or FX_MODEL") != null);
-    try std.testing.expect(std.mem.find(u8, modelNotSelectedMessage(error.GrokModelNotSelected).?, "`fx provider grok`") != null);
+    try std.testing.expect(std.mem.find(u8, modelNotSelectedMessage(error.GrokModelNotSelected).?, "`gm provider grok`") != null);
     try std.testing.expect(std.mem.find(u8, modelNotSelectedMessage(error.ConfiguredModelNotSelected).?, "\"models\" in ~/.fx/settings.json") != null);
     try std.testing.expect(modelNotSelectedMessage(error.OutOfMemory) == null);
 }

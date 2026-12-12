@@ -11,7 +11,7 @@ const shell = @import("../shell/shell.zig");
 const Allocator = std.mem.Allocator;
 
 pub const description =
-    "Wait up to timeout seconds (1 to 600) in one call instead of polling. Pass task_id to wait for one background task and get its output, pid to wait for a process fx did not start, or neither to wait while any background task of this agent runs: the call wakes when one finishes, stalls or is killed by its timeout, and returns at once when none is running. It may also wake when a message for this agent arrives. The result carries the task notice when there is one. A timeout is not an error: without pid, the result lists each task still running with how long it has run and how long it has been silent.";
+    "Wait up to timeout seconds (1 to 600) in one call instead of polling. Pass task_id to wait for one background task and get its output, pid to wait for a process gm did not start, or neither to wait while any background task of this agent runs: the call wakes when one finishes, stalls or is killed by its timeout, and returns at once when none is running. It may also wake when a message for this agent arrives. The result carries the task notice when there is one. A timeout is not an error: without pid, the result lists each task still running with how long it has run and how long it has been silent.";
 
 const polls_per_second: u32 = 10;
 const poll_interval_ns: u64 = std.time.ns_per_s / polls_per_second;
@@ -24,7 +24,7 @@ const timeout_refusal = "WaitFor timeout must be an integer from 1 to 600 second
 const task_id_refusal = "WaitFor task_id cannot be empty.";
 const pid_and_task_refusal = "WaitFor takes task_id or pid, not both.";
 const pid_range_refusal = "WaitFor pid must be a process ID greater than 1.";
-const own_pid_refusal = "WaitFor cannot wait for the fx process itself.";
+const own_pid_refusal = "WaitFor cannot wait for the gm process itself.";
 const pid_unsupported_refusal = "WaitFor pid is not supported on this platform.";
 const shape_refusal = "WaitFor arguments must be a JSON object with timeout and optional task_id or pid.";
 const unavailable_message = "WaitFor is not available in this session.";
@@ -360,7 +360,7 @@ test "WaitFor decodes timeout bounds up to 600 seconds and an optional task_id" 
     try expectDecodeRefusal("{\"timeout\":5,\"unknown\":1}", shape_refusal);
 }
 
-test "WaitFor pid refuses init, fx itself, and a pid beside a task_id" {
+test "WaitFor pid refuses init, gm itself, and a pid beside a task_id" {
     try expectDecodeRefusal("{\"timeout\":5,\"pid\":7,\"task_id\":\"shell-1\"}", pid_and_task_refusal);
     if (comptime !pid_wait_supported) {
         try expectDecodeRefusal("{\"timeout\":5,\"pid\":4242}", pid_unsupported_refusal);
@@ -423,7 +423,7 @@ test "WaitFor pid stops waiting when the turn is cancelled" {
     try std.testing.expectError(error.Cancelled, waitForProcess(std.testing.allocator, 4242, 5, &cancel, alwaysAliveProbe));
 }
 
-test "WaitFor sees the fx process as alive and an unused pid as gone" {
+test "WaitFor sees the gm process as alive and an unused pid as gone" {
     if (comptime !pid_wait_supported) return;
     try std.testing.expect(processAlive(std.testing.allocator, ownPid()));
     try std.testing.expect(!processAlive(std.testing.allocator, std.math.maxInt(i32) - 7));

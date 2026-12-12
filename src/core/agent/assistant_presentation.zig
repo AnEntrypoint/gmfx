@@ -3715,7 +3715,7 @@ test "header with inline markdown" {
     var out: std.ArrayList(u8) = .empty;
     defer out.deinit(alloc);
 
-    try processor.push(alloc, "## Using `fx` in CI\n", &out);
+    try processor.push(alloc, "## Using `gm` in CI\n", &out);
     try std.testing.expectEqualStrings("\x1b[1mUsing \x1b[38;5;255mfx\x1b[39m in CI\x1b[22m\n", out.items);
 }
 
@@ -3935,7 +3935,7 @@ test "header keeps italic and code inline" {
     var out: std.ArrayList(u8) = .empty;
     defer out.deinit(alloc);
 
-    try processor.push(alloc, "# *note* about `fx`\n", &out);
+    try processor.push(alloc, "# *note* about `gm`\n", &out);
     try std.testing.expectEqualStrings(
         "\x1b[1m\x1b[4m\x1b[3mnote\x1b[23m about \x1b[38;5;255mfx\x1b[39m\x1b[24m\x1b[22m\n",
         out.items,

@@ -413,7 +413,7 @@ test "reads and checks both metadata documents" {
     try testing.expectError(error.InsecureEndpoint, parseServerMetadata(a, "{\"issuer\":\"https://a\",\"authorization_endpoint\":\"http://a/x\",\"token_endpoint\":\"https://a/t\",\"code_challenge_methods_supported\":[\"S256\"]}", "https://a", "https://mcp.x.com/mcp"));
 }
 
-test "the endpoints fx contacts follow the fetch rule; the browser's needs only HTTPS" {
+test "the endpoints gm contacts follow the fetch rule; the browser's needs only HTTPS" {
     var arena: std.heap.ArenaAllocator = .init(testing.allocator);
     defer arena.deinit();
     const a = arena.allocator();

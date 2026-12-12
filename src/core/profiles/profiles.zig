@@ -306,7 +306,7 @@ fn validPluginId(id: []const u8) bool {
 pub fn builtin(name: []const u8) ?Profile {
     if (std.mem.eql(u8, name, main_name)) return .{
         .name = main_name,
-        .description = "fx itself, with every tool",
+        .description = "gm itself, with every tool",
         .source = .builtin,
     };
     if (std.mem.eql(u8, name, agent_name)) return .{
@@ -803,7 +803,7 @@ fn readFailure(arena: Allocator, err: anyerror, max_bytes: usize) Allocator.Erro
             "it is larger than the 256 KiB a profile file may hold"
         else
             "it is larger than the 64 KiB a profile file may hold",
-        error.AccessDenied, error.PermissionDenied => "fx isn't allowed to read it",
+        error.AccessDenied, error.PermissionDenied => "gm isn't allowed to read it",
         error.IsDir => "it is a folder, not a file",
         error.NotRegularFile => "it isn't a regular file",
         error.OutsideRepository => "it links outside the repository, and a repository's profile may read only its own files",
@@ -1071,7 +1071,7 @@ test "a profile without a description, with bad JSON, or with a bad value is ref
     try testing.expectError(error.InvalidProfile, parse(arena, "Bad Name", .home, "{\"description\": \"x\"}", "", &failure));
 }
 
-test "fx's main and agent profiles decide nothing, so an agent in either copies its parent" {
+test "gm's main and agent profiles decide nothing, so an agent in either copies its parent" {
     const main = builtin(main_name).?;
     const agent = builtin(agent_name).?;
     try testing.expect(allowsTool(&main, "Agent"));
@@ -1133,7 +1133,7 @@ test "a profile's * covers every tool, Agent included, and only !Agent leaves it
     try testing.expect(allowsTool(&unset, "Bash"));
 }
 
-test "a profile's prompt adds to fx's prompt, or replaces it when the profile says so" {
+test "a profile's prompt adds to gm's prompt, or replaces it when the profile says so" {
     var arena_state = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena_state.deinit();
     const arena = arena_state.allocator();
@@ -1154,7 +1154,7 @@ fn writeTestProfile(dir: std.Io.Dir, sub_path: []const u8, json: []const u8) !vo
     try file.writeStreamingAll(io_mod.getIo(), json);
 }
 
-test "a markdown agent file becomes a profile: tools map to fx names, disallowedTools refuses, and it cannot delegate" {
+test "a markdown agent file becomes a profile: tools map to gm names, disallowedTools refuses, and it cannot delegate" {
     var arena_state = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena_state.deinit();
     const arena = arena_state.allocator();
@@ -1218,7 +1218,7 @@ test "a markdown agent file becomes a profile: tools map to fx names, disallowed
     try testing.expect(std.mem.find(u8, failure.?, "needs a description") != null);
 }
 
-test "markdown agents load from the fx and .claude agent folders, and Claude Code's built-in names reach fx's" {
+test "markdown agents load from the gm and .claude agent folders, and Claude Code's built-in names reach gm's" {
     var arena_state = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena_state.deinit();
     const arena = arena_state.allocator();
@@ -1307,7 +1307,7 @@ test "plugin agents load as plugin:name with subfolders joined by colons, and dr
     try testing.expectEqualStrings("acme.tools:ops:deploy, acme.tools:reviewer, coder, explore, plan", try subagentTypeNames(arena, entries));
 }
 
-test "a name resolves from the user's profiles, then the repository's, then fx's" {
+test "a name resolves from the user's profiles, then the repository's, then gm's" {
     var arena_state = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena_state.deinit();
     const arena = arena_state.allocator();
@@ -1447,7 +1447,7 @@ test "a held profile replaces the last only when the next one loads, and keeps i
     try testing.expectEqualStrings("BASE\n\nReview only.", held.system_prompt.?);
 }
 
-test "a root may start coder, explore and plan, and a profile that cannot delegate; fx's main and agent are refused" {
+test "a root may start coder, explore and plan, and a profile that cannot delegate; gm's main and agent are refused" {
     var arena_state = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena_state.deinit();
     const arena = arena_state.allocator();

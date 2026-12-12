@@ -140,7 +140,7 @@ pub fn writeDiagnosticSummary(alloc: Allocator, writer: *std.Io.Writer, diagnost
                         "its frontmatter exceeds the supported {d}-byte metadata header; shorten the name/description header, then reload skills",
                         .{skill_contract.max_frontmatter_bytes},
                     ),
-                    .nested_checkout => try writer.writeAll("its checkout is nested below the workspace root, and skills are read only from the project root, so it is out of scope here; run fx from that checkout to load it, then reload skills"),
+                    .nested_checkout => try writer.writeAll("its checkout is nested below the workspace root, and skills are read only from the project root, so it is out of scope here; run gm from that checkout to load it, then reload skills"),
                 }
             },
         }

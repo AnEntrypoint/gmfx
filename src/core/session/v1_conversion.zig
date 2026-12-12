@@ -76,7 +76,7 @@ pub fn kindProblem(store: *session_store.Store, alloc: Allocator, id: []const u8
             if (isConversationMetadata(alloc, bytes)) return problem.set("its subagent marker can't be read ({s})", .{@errorName(err)});
         },
     }
-    return problem.set("session.json can't be read in any format this fx knows ({s})", .{@errorName(err)});
+    return problem.set("session.json can't be read in any format this gm knows ({s})", .{@errorName(err)});
 }
 
 const Root = struct {
@@ -815,7 +815,7 @@ fn coveredSteps(events: []const Event, seqs: []const u64, coverage: u64) !types.
 fn readOlderFormat(a: Allocator, store: *session_store.Store, locked: *Locked, member: *Member, problem: *Problem) !void {
     var detail = store.loadReadOnlyDetail(a, locked.id, .{ .allow_large_legacy = true }) catch |err| switch (err) {
         error.OutOfMemory => return err,
-        else => return problem.set("session.json can't be read in any format this fx knows ({s})", .{@errorName(err)}),
+        else => return problem.set("session.json can't be read in any format this gm knows ({s})", .{@errorName(err)}),
     };
     member.listed_ms = @intCast(@max(detail.summary.updated_at_ms, 0));
     member.title = detail.summary.title;

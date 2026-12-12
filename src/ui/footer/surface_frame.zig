@@ -1526,7 +1526,7 @@ fn footerGeometryForRows(rows: FooterRows, activity: ActivityPlacement) footer_v
 
 const surface_test_slash_specs = [_]command_specs.SlashSpec{
     .{ .kind = .help, .command = "/help", .help_entry = "/help", .completion_description = "show available slash commands", .presentation_category = .general },
-    .{ .kind = .feedback, .command = "/feedback", .help_entry = "/feedback", .completion_description = "open the fx feedback form", .presentation_category = .product },
+    .{ .kind = .feedback, .command = "/feedback", .help_entry = "/feedback", .completion_description = "open the gm feedback form", .presentation_category = .product },
 };
 const surface_test_slash_registry = command_specs.SlashRegistry{ .commands = surface_test_slash_specs[0..] };
 
@@ -1587,7 +1587,7 @@ test "tui_status footer draws the host status as the bottom line" {
     var metrics = Metrics{};
     var force_redraw = false;
     var ctx = surfaceTestContext(&input);
-    ctx.mcp_status = "fx 4 main idle";
+    ctx.mcp_status = "gm 4 main idle";
 
     var frame = try prepareSurfaceFooterFrameWithReservation(
         alloc,
@@ -1603,7 +1603,7 @@ test "tui_status footer draws the host status as the bottom line" {
 
     var drawn = false;
     for (frame.composed.rows.items) |row| {
-        if (std.mem.find(u8, row.text.items, "fx 4 main idle") != null) drawn = true;
+        if (std.mem.find(u8, row.text.items, "gm 4 main idle") != null) drawn = true;
     }
     try std.testing.expect(drawn);
 }
@@ -2219,7 +2219,7 @@ test "surface footer keeps the selected auth source visible at minimum height" {
     defer frame.deinit(alloc);
 
     for (frame.composed.rows.items) |row| {
-        if (std.mem.find(u8, row.text.items, "fx login") != null) return;
+        if (std.mem.find(u8, row.text.items, "gm login") != null) return;
     }
     return error.SelectedAuthSourceNotVisible;
 }

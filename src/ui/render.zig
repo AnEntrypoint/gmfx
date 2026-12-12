@@ -742,13 +742,13 @@ test "terminal title writes the label to the caller's output file" {
     var sink = try tmp.dir.createFile(std.testing.io, "terminal-title.log", .{});
     defer sink.close(io_mod.getIo());
 
-    terminalTitleFor(&sink).set("fx v" ++ build_options.app_version ++ " | fx");
+    terminalTitleFor(&sink).set("gm v" ++ build_options.app_version ++ " | fx");
 
     var written_file = try tmp.dir.openFile(io_mod.getIo(), "terminal-title.log", .{});
     defer written_file.close(io_mod.getIo());
     const written = try io_mod.readFileToEnd(alloc, &written_file, 128);
     defer alloc.free(written);
-    try std.testing.expectEqualStrings("\x1b]2;fx v" ++ build_options.app_version ++ " | fx\x07", written);
+    try std.testing.expectEqualStrings("\x1b]2;gm v" ++ build_options.app_version ++ " | fx\x07", written);
 }
 
 test "terminal title sanitizes and bounds untrusted labels" {
@@ -964,26 +964,26 @@ test "dev build label drops an unresolved revision" {
 test "buildHintLine keeps status quiet by default and shows one native orchestration BLUF" {
     var quiet_buf: [512]u8 = undefined;
     const quiet = buildHintLine(false, true, "openai/gpt-5", .ask, false, .auto, false, .{}, 160, &quiet_buf);
-    try std.testing.expect(std.mem.find(u8, quiet, "fx run") == null);
+    try std.testing.expect(std.mem.find(u8, quiet, "gm run") == null);
 
     var bluf_buf: [512]u8 = undefined;
     const line = buildHintLine(false, true, "openai/gpt-5", .ask, false, .auto, false, .{
-        .orchestration_bluf = "fx run inspect · browser · running · tabs · step 1 0/2",
+        .orchestration_bluf = "gm run inspect · browser · running · tabs · step 1 0/2",
     }, 160, &bluf_buf);
-    try std.testing.expect(std.mem.find(u8, line, "fx run inspect") != null);
-    try std.testing.expectEqual(@as(usize, 1), std.mem.count(u8, line, "fx run"));
+    try std.testing.expect(std.mem.find(u8, line, "gm run inspect") != null);
+    try std.testing.expectEqual(@as(usize, 1), std.mem.count(u8, line, "gm run"));
 }
 
 test "buildHintLine keeps repeated orchestration BLUF updates bounded and quiet" {
     var buf: [512]u8 = undefined;
-    const bluf = "fx run inspect · browser · running · tabs · step 1 0/2";
+    const bluf = "gm run inspect · browser · running · tabs · step 1 0/2";
     var iteration: usize = 0;
     while (iteration < 10_000) : (iteration += 1) {
         const line = buildHintLine(false, true, "openai/gpt-5", .ask, false, .auto, false, .{
             .orchestration_bluf = bluf,
         }, 160, &buf);
         try std.testing.expect(line.len <= buf.len);
-        try std.testing.expectEqual(@as(usize, 1), std.mem.count(u8, line, "fx run"));
+        try std.testing.expectEqual(@as(usize, 1), std.mem.count(u8, line, "gm run"));
     }
 }
 

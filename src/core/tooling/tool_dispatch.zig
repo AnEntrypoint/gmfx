@@ -67,7 +67,7 @@ pub const web_search_unavailable_message = "WebSearch is unavailable: no local r
 pub const terminal_unavailable_message =
     "{\"error\":{\"tool\":\"shell\",\"code\":\"unsupported_host\",\"retryable\":false}}";
 const terminal_saved_session_required_message =
-    "TTY shell actions require a saved fx session.";
+    "TTY shell actions require a saved gm session.";
 const terminal_saved_session_required_suggestion =
     "Use shell.run with tty=false, or rerun without --no-save.";
 
@@ -1902,7 +1902,7 @@ test "run_code_route refuses a denied call and never executes it" {
     try std.testing.expectEqual(@as(usize, 0), run_code_route_calls);
 }
 
-test "run_code_route sends fx and playwriter named calls through the same gate" {
+test "run_code_route sends gm and playwriter named calls through the same gate" {
     run_code_route_calls = 0;
     const registry = Registry{ .tools = &.{ playwriter_route_tool, fx_route_tool } };
 

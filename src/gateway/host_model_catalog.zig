@@ -126,7 +126,7 @@ test "catalog GET fails cleanly on a status outside the HTTP range" {
     }
 }
 
-test "catalog sends an fx login team as teamId and other teams in the team header" {
+test "catalog sends an gm login team as teamId and other teams in the team header" {
     const credentials = @import("../core/auth/credentials.zig");
     const RecordingTransport = struct {
         url: [256]u8 = undefined,

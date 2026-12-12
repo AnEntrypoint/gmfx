@@ -72,7 +72,7 @@ test "the /mcp-config prompt carries the instructions and routes a login to the 
     try std.testing.expect(std.mem.endsWith(u8, bare, "`/mcp-config` with no arguments.\n"));
 }
 
-test "the /mcp-config instructions name the files fx reads and the flows Kimi's skill has" {
+test "the /mcp-config instructions name the files gm reads and the flows Kimi's skill has" {
     for ([_][]const u8{
         "`mcp__<server>__authenticate`",
         "## Login",
@@ -83,7 +83,7 @@ test "the /mcp-config instructions name the files fx reads and the flows Kimi's 
         "`<cwd>/.kimi-code/mcp.json`",
         "{ \"mcpServers\": { \"<name>\": { /* entry */ } } }",
         "`bearerTokenEnvVar: \"ENV_NAME\"`",
-        "start a new session (for example `/new`) or restart `fx`",
+        "start a new session (for example `/new`) or restart `gm`",
     }) |expected| {
         try std.testing.expect(std.mem.find(u8, instructions, expected) != null);
     }

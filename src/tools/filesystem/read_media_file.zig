@@ -19,7 +19,7 @@ const empty_path_message = "ReadMediaFile field \"path\" must not be empty";
 const invalid_region_message = "ReadMediaFile field \"region\" must be an object with integer x and y of at least 0 and integer width and height of at least 1";
 const invalid_full_resolution_message = "ReadMediaFile field \"full_resolution\" must be a boolean";
 const max_crop_source_bytes: usize = 64 * 1024 * 1024;
-const crop_not_png_message_fmt = "ReadMediaFile region cropping supports PNG only in fx, and {s} is {s}. JPEG and WebP need an image pixel decoder that fx does not have. Omit region to read the whole image.";
+const crop_not_png_message_fmt = "ReadMediaFile region cropping supports PNG only in gm, and {s} is {s}. JPEG and WebP need an image pixel decoder that gm does not have. Omit region to read the whole image.";
 const crop_source_limit_message_fmt = "{s} is {d} bytes, over the {d}-byte source limit for region crops. Save a smaller copy with an available image tool, then read that copy.";
 const crop_bounds_message_fmt = "{s} is {d} by {d} pixels, and region x={d} y={d} starts outside it.";
 const crop_unsupported_message_fmt = "{s} is a PNG that region cropping cannot decode: its color type or bit depth is not valid. Omit region to read the whole image.";

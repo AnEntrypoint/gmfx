@@ -63,7 +63,7 @@ const NO_SETTING_ENV = Object.fromEntries(
   ].map((name) => [name, undefined]),
 );
 const MISSING_AUTH_MESSAGE =
-  "fx needs access to Vercel AI Gateway. Run fx login to sign in, fx login vercel --api-key to use an API key, or set AI_GATEWAY_API_KEY.";
+  "gm needs access to Vercel AI Gateway. Run gm login to sign in, gm login vercel --api-key to use an API key, or set AI_GATEWAY_API_KEY.";
 const MODERN_MCP_FIXTURE = join(
   import.meta.dirname,
   "fixtures",
@@ -354,10 +354,10 @@ describe("cli: help", () => {
       expect(stdout).not.toContain("\x1b[");
       expect(stdout).not.toContain("\x1b]2;");
       expect(stdout).toStartWith(
-        `𝒇x v${sourceVersion()}\nFast, native coding agent for the terminal.\n`,
+        `gm v${sourceVersion()}\nFast, native coding agent for the terminal.\n`,
       );
-      expect(stdout.match(/𝒇x/g) ?? []).toHaveLength(1);
-      expect(stdout).toContain("fx starts an interactive session by default.");
+      expect(stdout.match(/^gm v/gm) ?? []).toHaveLength(1);
+      expect(stdout).toContain("gm starts an interactive session by default.");
       expect(stdout).toContain("Commands:\n");
       expect(stdout).toContain("Run one noninteractive request");
       expect(stdout).toContain("Sign in to a model provider");
@@ -378,39 +378,39 @@ describe("cli: help", () => {
       expect(stdout).toContain("-r, --resume [last|<id>]");
       expect(stdout).toContain("Pick a saved session, or resume");
       expect(stdout).not.toContain("-c, -r, --continue");
-      expect(stdout).toContain('fx [flags] "<prompt>"');
+      expect(stdout).toContain('gm [flags] "<prompt>"');
       expect(stdout).not.toContain("--resume-last");
       expect(stdout).not.toContain("--resume-<id>");
       expect(stdout).toContain("session resume [last|id]");
       expect(stdout).toContain("-v, --version");
-      expect(stdout).toContain("Print the fx version and exit");
+      expect(stdout).toContain("Print the gm version and exit");
       expect(stdout).not.toContain("Must appear before the command");
       expect(stdout).toContain("Examples:\n");
       expect(stdout).toContain("https://fx.sh/docs");
-      expect(stdout).toContain("run `/feedback` inside fx");
+      expect(stdout).toContain("run `/feedback` inside gm");
       expect(stdout).toContain(
-        "Run `fx <command> --help` for command-specific usage and options.",
+        "Run `gm <command> --help` for command-specific usage and options.",
       );
       expect(stdout).not.toContain("command-specific options and examples");
       expect(stdout).not.toContain("  Work      ");
-      expect(stdout).not.toContain("\n\n\nRun `fx <command> --help`");
+      expect(stdout).not.toContain("\n\n\nRun `gm <command> --help`");
     },
     TIMEOUT,
   );
 
   test(
-    "fx ask help renders documented options through both aliases",
+    "gm ask help renders documented options through both aliases",
     async () => {
       const env = {
         ...NO_GATEWAY_AUTH,
         FX_DISABLE_KEYCHAIN: "1",
       };
-      const expected = `fx ask
+      const expected = `gm ask
 
 Run one noninteractive request
 
 Usage:
-  fx ask [--permission-mode <mode>|--ask|--auto|--full-access] [--provider <name>] [--model <id>] [--effort <level>] [--fast|--no-fast] [--ultrafast|--no-ultrafast] [--provider-order <a,b,...>] [--provider-strict|--no-provider-strict] [--image PATH] [--system TEXT] [--append-system-prompt TEXT] [--json] [--output-format <format>] [--quiet] [--prompt-permissions] [--permission-prompts MODE] [--bare] [--allowed-tools <rules>] [--timeout <seconds>] [--config <key=value>] [--settings <file-or-json>] [--max-turns <n>] [--no-save] [--no-color] [--resume <last|<id>>] [--] <prompt>
+  gm ask [--permission-mode <mode>|--ask|--auto|--full-access] [--provider <name>] [--model <id>] [--effort <level>] [--fast|--no-fast] [--ultrafast|--no-ultrafast] [--provider-order <a,b,...>] [--provider-strict|--no-provider-strict] [--image PATH] [--system TEXT] [--append-system-prompt TEXT] [--json] [--output-format <format>] [--quiet] [--prompt-permissions] [--permission-prompts MODE] [--bare] [--allowed-tools <rules>] [--timeout <seconds>] [--config <key=value>] [--settings <file-or-json>] [--max-turns <n>] [--no-save] [--no-color] [--resume <last|<id>>] [--] <prompt>
 
 Options:
   --permission-mode <mode>          Set the permission mode for this request: ask, auto, yolo, dontAsk, or plan
@@ -446,7 +446,7 @@ Options:
   --name <name>                     Name the saved session instead of generating a title; -n is an alias
   --plan                            Rejected in prompt mode, which cannot start in plan mode
   --timeout <seconds>               Time limit for each shell command the agent runs
-  --config <key=value>              Override a setting for this request, with the keys fx config set takes; repeatable
+  --config <key=value>              Override a setting for this request, with the keys gm config set takes; repeatable
   --settings <file-or-json>         Override settings for this request from a JSON object, inline or in a file of at most 2 MiB, with the keys --config takes
   --max-turns <n>                   Cap the agent steps of each turn for this request, like --config max_agent_steps=<n>
   --dangerously-skip-permissions    Claude Code's name for --permission-mode bypassPermissions
@@ -463,7 +463,7 @@ JSON usage sums reported main-agent input_tokens and output_tokens, including wi
 --system-prompt and --system-prompt-file do the same from text or a file, and --append-system-prompt and --append-system-prompt-file add to the prompt instead of replacing it.
 With --prompt-permissions, JSON and quiet requests may prompt on stderr only when stdin is a TTY.
 --output-format stream-json writes one JSON line per message on stdout: a system.version meta line, each assistant message with its tool calls, each tool result, a meta line for each retry, and a session.resume_hint meta line. FX_OUTPUT_FORMAT sets the default when no --output-format, --json or --quiet is given.
-fx -p <prompt> and fx --prompt <prompt> run the same request in auto mode; their errors start with error: and exit 1, and a session another fx holds exits 4.
+gm -p <prompt> and gm --prompt <prompt> run the same request in auto mode; their errors start with error: and exit 1, and a session another gm holds exits 4.
 `;
 
       for (const alias of ["--help", "-h"]) {
@@ -477,7 +477,7 @@ fx -p <prompt> and fx --prompt <prompt> run the same request in auto mode; their
   );
 
   test(
-    "fx session help documents inspect resume and recover",
+    "gm session help documents inspect resume and recover",
     async () => {
       for (const args of [
         ["session", "--help"],
@@ -499,14 +499,14 @@ fx -p <prompt> and fx --prompt <prompt> run the same request in auto mode; their
   );
 
   test(
-    "fx acp help documents accepted options",
+    "gm acp help documents accepted options",
     async () => {
       for (const alias of ["--help", "-h"]) {
         const r = await runFx(["acp", alias]);
         expect(r.code).toBe(0);
         expect(r.stderr).toBe("");
         expect(r.stdout).toContain(
-          "Usage:\n  fx acp [--permission-mode <mode>|--ask|--auto|--full-access] [--provider <name>] [--model <id>] [--effort <level>] [--fast|--no-fast] [--ultrafast|--no-ultrafast] [--log-file <path>]",
+          "Usage:\n  gm acp [--permission-mode <mode>|--ask|--auto|--full-access] [--provider <name>] [--model <id>] [--effort <level>] [--fast|--no-fast] [--ultrafast|--no-ultrafast] [--log-file <path>]",
         );
         expect(r.stdout).toContain("--model <id>");
         expect(r.stdout).toContain("--ultrafast");
@@ -518,7 +518,7 @@ fx -p <prompt> and fx --prompt <prompt> run the same request in auto mode; their
   );
 
   test(
-    "fx replay help describes golden output",
+    "gm replay help describes golden output",
     async () => {
       const r = await runFx(["replay", "--help"]);
       expect(r.code).toBe(0);
@@ -532,17 +532,17 @@ fx -p <prompt> and fx --prompt <prompt> run the same request in auto mode; their
   );
 
   test(
-    "fx acp rejects unknown options and missing option values",
+    "gm acp rejects unknown options and missing option values",
     async () => {
       const cases: [string[], string][] = [
-        [["--bogus"], "fx acp: unknown flag --bogus\n"],
-        [["--model"], "fx acp: --model needs a value\n"],
-        [["--log-file"], "fx acp: --log-file needs a value\n"],
-        [["--effort", "high effort"], "fx acp: invalid value for --effort: high effort\n"],
-        [["--permission-mode", "never"], "fx acp: invalid value for --permission-mode: never\n"],
+        [["--bogus"], "gm acp: unknown flag --bogus\n"],
+        [["--model"], "gm acp: --model needs a value\n"],
+        [["--log-file"], "gm acp: --log-file needs a value\n"],
+        [["--effort", "high effort"], "gm acp: invalid value for --effort: high effort\n"],
+        [["--permission-mode", "never"], "gm acp: invalid value for --permission-mode: never\n"],
 
-        [["--provider-order", "a"], "fx acp: unknown flag --provider-order\n"],
-        [["--add-dir", "/tmp"], "fx acp: unknown flag --add-dir; it goes before the command: fx --add-dir <path> acp\n"],
+        [["--provider-order", "a"], "gm acp: unknown flag --provider-order\n"],
+        [["--add-dir", "/tmp"], "gm acp: unknown flag --add-dir; it goes before the command: gm --add-dir <path> acp\n"],
       ];
       for (const [args, problem] of cases) {
         const result = await runFx(["acp", ...args]);
@@ -550,7 +550,7 @@ fx -p <prompt> and fx --prompt <prompt> run the same request in auto mode; their
         expect(result.stdout).toBe("");
         expect(result.stderr).toBe(
           problem +
-            "usage: fx acp [--permission-mode <mode>|--ask|--auto|--full-access] [--provider <name>] [--model <id>] [--effort <level>] [--fast|--no-fast] [--ultrafast|--no-ultrafast] [--log-file <path>] [--login]\n",
+            "usage: gm acp [--permission-mode <mode>|--ask|--auto|--full-access] [--provider <name>] [--model <id>] [--effort <level>] [--fast|--no-fast] [--ultrafast|--no-ultrafast] [--log-file <path>] [--login]\n",
         );
       }
     },
@@ -559,7 +559,7 @@ fx -p <prompt> and fx --prompt <prompt> run the same request in auto mode; their
 
   for (const alias of ["help", "--help", "-h"]) {
     test(
-      `fx ${alias} respects COLUMNS=60`,
+      `gm ${alias} respects COLUMNS=60`,
       async () => {
         const r = await runFx([alias], { env: { COLUMNS: "60" } });
         expect(r.code).toBe(0);
@@ -577,7 +577,7 @@ fx -p <prompt> and fx --prompt <prompt> run the same request in auto mode; their
 
   for (const alias of ["help", "--help", "-h"]) {
     test(
-      `fx ${alias} hides developer recording surfaces`,
+      `gm ${alias} hides developer recording surfaces`,
       async () => {
         const r = await runFx([alias]);
         expect(r.code).toBe(0);
@@ -590,11 +590,11 @@ fx -p <prompt> and fx --prompt <prompt> run the same request in auto mode; their
   }
 
   test(
-    "fx rejects the removed record flag as unknown input",
+    "gm rejects the removed record flag as unknown input",
     async () => {
       const r = await runFx(["--record"]);
       expect(r.code).toBe(2);
-      expect(r.stderr).toContain("fx: unknown flag --record");
+      expect(r.stderr).toContain("gm: unknown flag --record");
       expect(r.stderr).not.toContain("visual terminal capture:");
     },
     TIMEOUT,
@@ -606,7 +606,7 @@ describe("cli: launch flags", () => {
     for (const args of [["--instances", "2", "ask", "hi"], ["--instances=1", "ask", "hi"]]) {
       const result = await runFx(args);
       expect(result.code).toBe(2);
-      expect(result.stderr).toBe("fx: --instances applies to interactive sessions\n");
+      expect(result.stderr).toBe("gm: --instances applies to interactive sessions\n");
       expect(result.stdout).toBe("");
     }
   });
@@ -615,7 +615,7 @@ describe("cli: launch flags", () => {
     for (const args of [["--profile", "reviewer", "ask", "hi"], ["--profile=reviewer", "status"]]) {
       const result = await runFx(args);
       expect(result.code).toBe(2);
-      expect(result.stderr).toBe("fx: --profile applies to interactive sessions\n");
+      expect(result.stderr).toBe("gm: --profile applies to interactive sessions\n");
       expect(result.stdout).toBe("");
     }
   });
@@ -624,11 +624,11 @@ describe("cli: launch flags", () => {
 describe("cli: version", () => {
   for (const alias of ["--version", "-v"]) {
     test(
-      `fx ${alias} prints the source version`,
+      `gm ${alias} prints the source version`,
       async () => {
         const r = await runFx([alias]);
         expect(r.code).toBe(0);
-        expect(r.stdout).toBe(`${sourceVersion()}\n`);
+        expect(r.stdout).toBe(`gm v${sourceVersion()}\n`);
         expect(r.stderr).toBe("");
       },
       TIMEOUT,
@@ -658,7 +658,7 @@ describe("cli: output errors", () => {
             },
           });
           expect(result.status, args.join(" ")).toBe(1);
-          expect(result.stderr).toBe("fx: couldn't write the output\n");
+          expect(result.stderr).toBe("gm: couldn't write the output\n");
         }
 
         const trace = readFileSync(tracePath, "utf8");
@@ -673,7 +673,7 @@ describe("cli: output errors", () => {
 
   for (const [label, flags] of [["text", []], ["--json", ["--json"]]] as const) {
     test(
-      `fx ask ${label} that can't write its answer fails and keeps the answer in the session`,
+      `gm ask ${label} that can't write its answer fails and keeps the answer in the session`,
       async () => {
         const root = realpathSync(mkdtempSync(join(tmpdir(), "fx-ask-closed-stdout-")));
         const home = join(root, "home");
@@ -707,7 +707,7 @@ describe("cli: output errors", () => {
           });
           const stderr = await new Response(proc.stderr).text();
           expect(await proc.exited, stderr).toBe(1);
-          expect(stderr).toBe("fx: couldn't write the output\n");
+          expect(stderr).toBe("gm: couldn't write the output\n");
           const trace = readFileSync(tracePath, "utf8");
           expect(trace).toContain("ask output write failed err=");
           expect(trace).toContain("command error err=OutputWriteFailed");
@@ -771,7 +771,7 @@ describe("cli: closed output pipe", () => {
 
   for (const [label, flags] of [["text", []], ["--json", ["--json"]]] as const) {
     test(
-      `fx ask ${label} whose reader went away ends quietly and still saves the answer`,
+      `gm ask ${label} whose reader went away ends quietly and still saves the answer`,
       async () => {
         const root = realpathSync(mkdtempSync(join(tmpdir(), "fx-ask-reader-gone-")));
         const home = join(root, "home");
@@ -958,7 +958,7 @@ describe("cli: status", () => {
           "unknown setting fast_mdoe in ~/.fx/settings.json (did you mean fast_mode?)",
           "unknown setting statusLine.contxt in ~/.fx/settings.json (did you mean statusLine.context?)",
           `unknown setting efort in ~/.fx/settings.json for workspace ${cwd} (did you mean effort?)`,
-          "statusLine and status_line are both set in ~/.fx/settings.json; fx uses status_line where they differ, so remove statusLine",
+          "statusLine and status_line are both set in ~/.fx/settings.json; gm uses status_line where they differ, so remove statusLine",
           "unknown setting max_agent_step in .fx.json (did you mean max_agent_steps?)",
         ]);
 
@@ -973,7 +973,7 @@ describe("cli: status", () => {
   );
 
   test(
-    "fx config schema prints the settings.json and .fx.json schemas",
+    "gm config schema prints the settings.json and .fx.json schemas",
     async () => {
       const home = realpathSync(mkdtempSync(join(tmpdir(), "fx-e2e-config-schema-")));
       try {
@@ -1009,7 +1009,7 @@ describe("cli: status", () => {
         const misplaced = await runFx(["config", "list", "--project"], { env });
         expect(misplaced.code).toBe(2);
         expect(misplaced.stdout).toBe("");
-        expect(misplaced.stderr).toContain("usage: fx config [list|get <key>|set <key> <value>|unset <key>|schema [--project]]");
+        expect(misplaced.stderr).toContain("usage: gm config [list|get <key>|set <key> <value>|unset <key>|schema [--project]]");
       } finally {
         rmSync(home, { recursive: true, force: true });
       }
@@ -1018,7 +1018,7 @@ describe("cli: status", () => {
   );
 
   test(
-    "fx config lists settings in precedence order and gets the value fx uses",
+    "gm config lists settings in precedence order and gets the value gm uses",
     async () => {
       const root = realpathSync(mkdtempSync(join(tmpdir(), "fx-e2e-config-")));
       try {
@@ -1056,11 +1056,11 @@ describe("cli: status", () => {
             "",
           ].join("\n"),
         );
-        expect(list.stderr).toBe("fx config: unknown setting fast_mdoe in ~/.fx/settings.json (did you mean fast_mode?)\n");
+        expect(list.stderr).toBe("gm config: unknown setting fast_mdoe in ~/.fx/settings.json (did you mean fast_mode?)\n");
 
 
 
-        const projectWarning = "fx: config project: ignored_project_user_only_setting; key=model\n";
+        const projectWarning = "gm: config project: ignored_project_user_only_setting; key=model\n";
         const get = await runFx(["config", "get", "fast_mode"], { cwd, env });
         expect([get.code, get.stdout, get.stderr]).toEqual([0, "false\n", projectWarning]);
         const global = await runFx(["config", "get", "fast_mode", "--global"], { cwd, env });
@@ -1073,7 +1073,7 @@ describe("cli: status", () => {
 
         const typo = await runFx(["config", "get", "fast_mdoe"], { cwd, env });
         expect(typo.code).toBe(2);
-        expect(typo.stderr).toStartWith("fx config: unknown setting fast_mdoe (did you mean fast_mode?)\nusage: fx config");
+        expect(typo.stderr).toStartWith("gm config: unknown setting fast_mdoe (did you mean fast_mode?)\nusage: gm config");
 
 
         const withEnv = { ...env, FX_MAX_AGENT_STEPS: "20", FX_SOUND: "off" };
@@ -1108,7 +1108,7 @@ describe("cli: status", () => {
   );
 
   test(
-    "fx config set and unset change plain preferences and refuse the rest",
+    "gm config set and unset change plain preferences and refuse the rest",
     async () => {
       const root = realpathSync(mkdtempSync(join(tmpdir(), "fx-e2e-config-set-")));
       try {
@@ -1145,10 +1145,10 @@ describe("cli: status", () => {
         const refusals: Array<[string[], string]> = [
           [
             ["config", "set", "permission_mode", "full-access"],
-            "fx config: can't change permission_mode with fx config; use /permissions in a session, or --permission-mode for one run\n",
+            "gm config: can't change permission_mode with gm config; use /permissions in a session, or --permission-mode for one run\n",
           ],
-          [["config", "set", "fast_mode", "maybe"], "fx config: invalid value for fast_mode: maybe (use true or false)\n"],
-          [["config", "set", "models.codex", "gpt-5.5"], "fx config: can't change models.codex with fx config; use /model in a session\n"],
+          [["config", "set", "fast_mode", "maybe"], "gm config: invalid value for fast_mode: maybe (use true or false)\n"],
+          [["config", "set", "models.codex", "gpt-5.5"], "gm config: can't change models.codex with gm config; use /model in a session\n"],
         ];
         for (const [args, stderr] of refusals) {
           const result = await runFx(args, { cwd, env });
@@ -1157,7 +1157,7 @@ describe("cli: status", () => {
         const workspace = await runFx(["config", "set", "--workspace", "fast_mode", "off"], { cwd, env });
         expect(workspace.code).toBe(2);
         expect(workspace.stderr).toStartWith(
-          "fx config: preferences apply to every workspace, so set and unset don't take --workspace\nusage: fx config",
+          "gm config: preferences apply to every workspace, so set and unset don't take --workspace\nusage: gm config",
         );
         expect(readFileSync(settingsPath, "utf8")).toBe(before);
       } finally {
@@ -1210,12 +1210,12 @@ describe("cli: status", () => {
     { name: "automatic Gateway", provider: "gateway", source: undefined, help: MISSING_AUTH_MESSAGE },
     { name: "Gateway with a stale Codex preference", provider: "gateway", source: "chatgpt_subscription", help: MISSING_AUTH_MESSAGE },
     { name: "Gateway with a stale Grok preference", provider: "gateway", source: "grok_subscription", help: MISSING_AUTH_MESSAGE },
-    { name: "an exact Gateway login", provider: "gateway", source: "fx_login", help: "fx login is selected but unavailable. Run fx login to reconnect; no other credential was selected." },
-    { name: "an exact OIDC token", provider: "gateway", source: "vercel_oidc_token", help: "VERCEL_OIDC_TOKEN is selected but unavailable. Set VERCEL_OIDC_TOKEN before starting fx; no other credential was selected." },
-    { name: "an exact environment key", provider: "gateway", source: "ai_gateway_api_key", help: "AI_GATEWAY_API_KEY is selected but unavailable. Set AI_GATEWAY_API_KEY before starting fx; no other credential was selected." },
-    { name: "an exact stored key", provider: "gateway", source: "stored_key", help: "A stored API key is selected but unavailable. Start fx and open /provider to choose an available credential; no other credential was selected." },
-    { name: "Codex", provider: "codex", source: undefined, help: "fx needs a Codex subscription login for this model. Run fx login codex." },
-    { name: "Grok", provider: "grok", source: undefined, help: "fx needs a Grok subscription login for this model. Run fx login grok." },
+    { name: "an exact Gateway login", provider: "gateway", source: "fx_login", help: "gm login is selected but unavailable. Run gm login to reconnect; no other credential was selected." },
+    { name: "an exact OIDC token", provider: "gateway", source: "vercel_oidc_token", help: "VERCEL_OIDC_TOKEN is selected but unavailable. Set VERCEL_OIDC_TOKEN before starting gm; no other credential was selected." },
+    { name: "an exact environment key", provider: "gateway", source: "ai_gateway_api_key", help: "AI_GATEWAY_API_KEY is selected but unavailable. Set AI_GATEWAY_API_KEY before starting gm; no other credential was selected." },
+    { name: "an exact stored key", provider: "gateway", source: "stored_key", help: "A stored API key is selected but unavailable. Start gm and open /provider to choose an available credential; no other credential was selected." },
+    { name: "Codex", provider: "codex", source: undefined, help: "gm needs a Codex subscription login for this model. Run gm login codex." },
+    { name: "Grok", provider: "grok", source: undefined, help: "gm needs a Grok subscription login for this model. Run gm login grok." },
   ]) {
     test(
       `status and doctor respect ${scenario.name} when credentials are missing`,
@@ -1315,7 +1315,7 @@ describe("cli: status", () => {
 
       const relative = await runFx(["status"], { ...options, env: { ...options.env, FX_HOME: "profile" } });
       expect(relative.code).toBe(1);
-      expect(relative.stderr).toBe("fx: FX_HOME must be an absolute path\n");
+      expect(relative.stderr).toBe("gm: FX_HOME must be an absolute path\n");
 
 
 
@@ -1379,7 +1379,7 @@ describe("cli: status", () => {
       writeFileSync(settingsPath, pinned);
       const status = await runFx(["status", "--json"], options);
       const help = JSON.parse(status.stdout).auth_help;
-      expect(help).toContain("fx login is selected but unavailable");
+      expect(help).toContain("gm login is selected but unavailable");
       for (const resumed of [false, true]) {
         for (const json of [false, true]) {
           const result = await runFx([
@@ -1408,7 +1408,7 @@ describe("cli: status", () => {
   }, TIMEOUT);
 
   test(
-    "status and doctor share fx login source, team, and refreshability",
+    "status and doctor share gm login source, team, and refreshability",
     async () => {
       const root = mkdtempSync(join(tmpdir(), "fx-e2e-status-auth-"));
       try {
@@ -1434,14 +1434,14 @@ describe("cli: status", () => {
         expect(doctorText.code).toBe(0);
         expect(doctorJsonResult.code).toBe(0);
         const expectedAuth = {
-          auth: "fx login",
+          auth: "gm login",
           auth_refreshable: true,
           team: "vercel-labs",
         };
         expect(JSON.parse(statusJsonResult.stdout.trim())).toMatchObject(expectedAuth);
         expect(JSON.parse(doctorJsonResult.stdout.trim())).toMatchObject(expectedAuth);
         for (const output of [statusText.stdout, doctorText.stdout]) {
-          expect(output).toContain("auth=fx login");
+          expect(output).toContain("auth=gm login");
           expect(output).toContain("auth_refreshable=true");
           expect(output).toContain("team=vercel-labs");
         }
@@ -1491,7 +1491,7 @@ describe("cli: status", () => {
         expect(status.code).toBe(0);
         expect(doctor.code).toBe(0);
         const expectedAuth = {
-          auth: "fx login",
+          auth: "gm login",
           auth_refreshable: true,
           team: "vercel-labs",
         };
@@ -1539,7 +1539,7 @@ describe("cli: status", () => {
   );
 
   test(
-    "fx status --json returns valid status JSON",
+    "gm status --json returns valid status JSON",
     async () => {
       const r = await runFx(["status", "--json"]);
       expect(r.code).toBe(0);
@@ -1558,7 +1558,7 @@ describe("cli: status", () => {
   );
 
   test(
-    "fx status reports a persisted dev update channel",
+    "gm status reports a persisted dev update channel",
     async () => {
       const root = mkdtempSync(join(tmpdir(), "fx-e2e-update-channel-"));
       try {
@@ -1590,7 +1590,7 @@ describe("cli: status", () => {
   );
 
   test(
-    "fx status reports the effort a new session starts with, workspace override first",
+    "gm status reports the effort a new session starts with, workspace override first",
     async () => {
       const root = mkdtempSync(join(tmpdir(), "fx-e2e-status-effort-"));
       try {
@@ -1629,7 +1629,7 @@ describe("cli: status", () => {
   );
 
   test(
-    "fx upgrade help documents release channels",
+    "gm upgrade help documents release channels",
     async () => {
       const result = await runFx(["upgrade", "--help"]);
       expect(result.code).toBe(0);
@@ -1640,14 +1640,14 @@ describe("cli: status", () => {
   );
 
   test(
-    "fx mcp list reports bad arguments as JSON when --json is given",
+    "gm mcp list reports bad arguments as JSON when --json is given",
     async () => {
       const home = mkdtempSync(join(tmpdir(), "fx-mcp-list-json-"));
       try {
         for (const [args, error] of [
           [["mcp", "list", "--bogus", "--json"], "unknown flag --bogus"],
           [["mcp", "list", "--json", "--bogus"], "unknown flag --bogus"],
-          [["mcp", "list", "extra", "--json"], "fx mcp list takes no server name."],
+          [["mcp", "list", "extra", "--json"], "gm mcp list takes no server name."],
         ] as const) {
           const result = await runFx([...args], { env: { HOME: home } });
           expect(result.code).toBe(2);
@@ -1661,7 +1661,7 @@ describe("cli: status", () => {
         const text = await runFx(["mcp", "list", "--bogus"], { env: { HOME: home } });
         expect(text.code).toBe(2);
         expect(text.stdout).toBe("");
-        expect(text.stderr).toStartWith("fx mcp list: unknown flag --bogus\nusage: fx mcp list");
+        expect(text.stderr).toStartWith("gm mcp list: unknown flag --bogus\nusage: gm mcp list");
       } finally {
         rmSync(home, { recursive: true, force: true });
       }
@@ -1670,7 +1670,7 @@ describe("cli: status", () => {
   );
 
   test(
-    "fx upgrade names a channel that does not exist and saves nothing",
+    "gm upgrade names a channel that does not exist and saves nothing",
     async () => {
       const home = mkdtempSync(join(tmpdir(), "fx-upgrade-channel-"));
       try {
@@ -1678,7 +1678,7 @@ describe("cli: status", () => {
           const result = await runFx(args, { env: { HOME: home } });
           expect(result.code).toBe(2);
           expect(result.stdout).toBe("");
-          expect(result.stderr).toStartWith("fx upgrade: invalid value for --channel: nightly\nusage: fx upgrade");
+          expect(result.stderr).toStartWith("gm upgrade: invalid value for --channel: nightly\nusage: gm upgrade");
         }
         const json = await runFx(["upgrade", "--json", "--channel=nightly"], { env: { HOME: home } });
         expect(json.code).toBe(2);
@@ -1692,7 +1692,7 @@ describe("cli: status", () => {
   );
 
   test(
-    "fx status --json defaults permission mode to auto",
+    "gm status --json defaults permission mode to auto",
     async () => {
       const root = mkdtempSync(join(tmpdir(), "fx-e2e-permission-default-"));
       try {
@@ -1807,16 +1807,16 @@ describe("cli: status", () => {
         expect(first.permission_mode).toBe("auto");
         expect(first.agent_step_limit).toBe(7);
         expect(status.stderr).toContain(
-          "fx: config project: ignored_project_user_only_setting; key=model",
+          "gm: config project: ignored_project_user_only_setting; key=model",
         );
         expect(status.stderr).toContain(
-          "fx: config project: ignored_project_user_only_setting; key=permission_mode",
+          "gm: config project: ignored_project_user_only_setting; key=permission_mode",
         );
         expect(status.stderr).toContain(
-          "fx: config project: ignored_project_user_only_setting; key=permission",
+          "gm: config project: ignored_project_user_only_setting; key=permission",
         );
         expect(status.stderr).toContain(
-          "fx: config project: ignored_project_user_only_setting; key=statusLine",
+          "gm: config project: ignored_project_user_only_setting; key=statusLine",
         );
         expect(status.stderr).not.toContain("danger");
 
@@ -1881,7 +1881,7 @@ describe("cli: status", () => {
         expect(Date.now() - userStartedAt).toBeLessThan(3_000);
         expect(user.code).toBe(0);
         expect(JSON.parse(user.stdout)).toMatchObject({ kind: "status" });
-        expect(user.stderr).toContain("fx: config user: durable_path_unsafe");
+        expect(user.stderr).toContain("gm: config user: durable_path_unsafe");
 
         rmSync(join(fxDir, "settings.json"));
         expect(spawnSync("mkfifo", [join(workspace, ".fx.json")]).status).toBe(0);
@@ -1894,7 +1894,7 @@ describe("cli: status", () => {
         expect(Date.now() - projectStartedAt).toBeLessThan(3_000);
         expect(project.code).toBe(0);
         expect(JSON.parse(project.stdout)).toMatchObject({ kind: "status" });
-        expect(project.stderr).toContain("fx: config project: durable_path_unsafe");
+        expect(project.stderr).toContain("gm: config project: durable_path_unsafe");
       } finally {
         rmSync(root, { recursive: true, force: true });
       }
@@ -1947,13 +1947,13 @@ describe("cli: usage", () => {
   }
 
   test(
-    "fx usage without a sign-in says so, reads nothing, and leaves the profile alone",
+    "gm usage without a sign-in says so, reads nothing, and leaves the profile alone",
     async () => {
       const fixture = usageFixture("fx-e2e-usage-none-");
       try {
         const text = await runFx(["usage"], { env: fixture.env });
         expect(text.code).toBe(1);
-        expect(text.stdout).toContain("Usage needs an AI Gateway sign-in: run fx login or set an API key.");
+        expect(text.stdout).toContain("Usage needs an AI Gateway sign-in: run gm login or set an API key.");
         const json = await runFx(["usage", "--json"], { env: fixture.env });
         expect(json.code).toBe(1);
         expect(JSON.parse(json.stdout)).toMatchObject({
@@ -1973,7 +1973,7 @@ describe("cli: usage", () => {
   );
 
   test(
-    "fx usage reads an API key's spend from AI Gateway and fetches finished days once a day",
+    "gm usage reads an API key's spend from AI Gateway and fetches finished days once a day",
     async () => {
       const fixture = usageFixture("fx-e2e-usage-key-");
       const env = { ...fixture.env, AI_GATEWAY_API_KEY: "e2e-usage-key" };
@@ -2031,7 +2031,7 @@ describe("cli: usage", () => {
   );
 
   test(
-    "fx usage with fx login reads the member's team spend and budget",
+    "gm usage with gm login reads the member's team spend and budget",
     async () => {
       const fixture = usageFixture("fx-e2e-usage-member-", {
         budget: {
@@ -2071,7 +2071,7 @@ describe("cli: usage", () => {
   );
 
   test(
-    "fx usage keeps its cache in FX_HOME",
+    "gm usage keeps its cache in FX_HOME",
     async () => {
       const fixture = usageFixture("fx-e2e-usage-fx-home-");
       const fxHome = join(realpathSync(fixture.root), "profile");
@@ -2089,7 +2089,7 @@ describe("cli: usage", () => {
   );
 
   test(
-    "fx usage keeps the last numbers when AI Gateway refuses the sign-in",
+    "gm usage keeps the last numbers when AI Gateway refuses the sign-in",
     async () => {
       let refuse = false;
       const fixture = usageFixture("fx-e2e-usage-refused-", {
@@ -2118,7 +2118,7 @@ describe("cli: usage", () => {
   );
 
   test(
-    "fx usage with Codex reads the ChatGPT plan's limits and activity",
+    "gm usage with Codex reads the ChatGPT plan's limits and activity",
     async () => {
       const fixture = usageFixture("fx-e2e-usage-codex-", {
         codex: {
@@ -2167,7 +2167,7 @@ describe("cli: usage", () => {
   );
 
   test(
-    "fx usage with Grok reads the plan's allowance and credits",
+    "gm usage with Grok reads the plan's allowance and credits",
     async () => {
       const fixture = usageFixture("fx-e2e-usage-grok-", {
         grok: { billing: grokBillingBody(), settings: grokSettingsBody() },
@@ -2203,7 +2203,7 @@ describe("cli: usage", () => {
 
 describe("cli: permissions", () => {
   test(
-    "fx permissions --json returns valid permissions JSON",
+    "gm permissions --json returns valid permissions JSON",
     async () => {
       const r = await runFx(["permissions", "--json"]);
       expect(r.code).toBe(0);
@@ -2223,7 +2223,7 @@ describe("cli: permissions", () => {
 
 describe("cli: doctor", () => {
   test(
-    "fx doctor --json returns valid doctor JSON",
+    "gm doctor --json returns valid doctor JSON",
     async () => {
       const root = mkdtempSync(join(tmpdir(), "fx-e2e-doctor-json-"));
       try {
@@ -2266,7 +2266,7 @@ describe("cli: doctor", () => {
   );
 
   test(
-    "fx doctor --json leaves an empty home unchanged",
+    "gm doctor --json leaves an empty home unchanged",
     async () => {
       const root = mkdtempSync(join(tmpdir(), "fx-e2e-doctor-no-create-"));
       try {
@@ -2295,7 +2295,7 @@ describe("cli: doctor", () => {
   );
 
   test(
-    "fx doctor --json bounds diagnostics while reporting the cache-free session count",
+    "gm doctor --json bounds diagnostics while reporting the cache-free session count",
     async () => {
       const root = mkdtempSync(join(tmpdir(), "fx-e2e-doctor-bounded-"));
       try {
@@ -2347,7 +2347,7 @@ describe("cli: doctor", () => {
 
 
               detail: expect.stringContaining(
-                `${sessionCount} session(s) saved by an older fx`,
+                `${sessionCount} session(s) saved by an older gm`,
               ),
             }),
           ]),
@@ -2362,7 +2362,7 @@ describe("cli: doctor", () => {
 
 describe("cli: logout", () => {
   test(
-    "fx logout revokes refresh and access tokens after local deletion",
+    "gm logout revokes refresh and access tokens after local deletion",
     async () => {
       const home = mkdtempSync(join(tmpdir(), "fx-e2e-logout-revocation-"));
       const authPath = join(home, ".fx", "auth.json");
@@ -2416,7 +2416,7 @@ describe("cli: logout", () => {
   );
 
   test(
-    "fx logout warns once and sends no tokens without a revocation endpoint",
+    "gm logout warns once and sends no tokens without a revocation endpoint",
     async () => {
       const home = mkdtempSync(join(tmpdir(), "fx-e2e-logout-no-revocation-"));
       const authPath = join(home, ".fx", "auth.json");
@@ -2450,7 +2450,7 @@ describe("cli: logout", () => {
   );
 
   test(
-    "fx logout warns once and sends no tokens to an invalid revocation endpoint",
+    "gm logout warns once and sends no tokens to an invalid revocation endpoint",
     async () => {
       const home = mkdtempSync(join(tmpdir(), "fx-e2e-logout-invalid-revocation-"));
       const authPath = join(home, ".fx", "auth.json");
@@ -2487,7 +2487,7 @@ describe("cli: logout", () => {
   );
 
   test(
-    "fx logout removes an unsafe saved login and warns that it could not revoke it",
+    "gm logout removes an unsafe saved login and warns that it could not revoke it",
     async () => {
       const home = mkdtempSync(join(tmpdir(), "fx-e2e-logout-rejected-login-"));
       const issuer = startLogoutIssuer([200, 200]);
@@ -2528,7 +2528,7 @@ describe("cli: logout", () => {
   );
 
   test(
-    "fx logout fails when the saved login cannot be deleted",
+    "gm logout fails when the saved login cannot be deleted",
     async () => {
       const home = mkdtempSync(join(tmpdir(), "fx-e2e-logout-delete-failure-"));
       const issuer = startLogoutIssuer([200, 200]);
@@ -2549,10 +2549,10 @@ describe("cli: logout", () => {
         expect(logout.code).toBe(1);
         expect(logout.stdout).toBe("");
         expect(logout.stderr).toBe(
-          "fx logout: failed to durably remove saved fx login\n",
+          "gm logout: failed to durably remove saved gm login\n",
         );
         expect(existsSync(authPath)).toBe(true);
-        expect(JSON.parse(status.stdout).auth).toBe("fx login");
+        expect(JSON.parse(status.stdout).auth).toBe("gm login");
         expect(issuer.requests).toEqual([]);
       } finally {
         chmodSync(fxDir, 0o700);
@@ -2564,7 +2564,7 @@ describe("cli: logout", () => {
   );
 
   test(
-    "fx logout deletes only the saved login and keeps environment credentials available",
+    "gm logout deletes only the saved login and keeps environment credentials available",
     async () => {
       const home = mkdtempSync(join(tmpdir(), "fx-e2e-logout-env-"));
       const authPath = join(home, ".fx", "auth.json");
@@ -2648,7 +2648,7 @@ describe("cli: logout", () => {
   );
 
   test(
-    "fx logout leaves an active API key unchanged when no login exists",
+    "gm logout leaves an active API key unchanged when no login exists",
     async () => {
       const home = mkdtempSync(join(tmpdir(), "fx-e2e-logout-no-login-"));
       const apiToken = "logout-existing-api-key";
@@ -2663,7 +2663,7 @@ describe("cli: logout", () => {
         const status = await runFx(["status", "--json"], { env });
 
         expect(logout.code).toBe(0);
-        expect(logout.stdout).toBe("No fx login session found.\n");
+        expect(logout.stdout).toBe("No gm login session found.\n");
         expect(logout.stderr).toBe("");
         expect(JSON.parse(status.stdout)).toMatchObject({
           auth: "AI_GATEWAY_API_KEY",
@@ -2679,7 +2679,7 @@ describe("cli: logout", () => {
   );
 
   test.skipIf(platform() !== "darwin")(
-    "fx logout leaves the macOS Keychain API key untouched",
+    "gm logout leaves the macOS Keychain API key untouched",
     async () => {
       const runId = `${process.pid}-${Date.now()}`;
       const account = `fx-e2e-logout-${runId}`;
@@ -2721,7 +2721,7 @@ describe("cli: logout", () => {
         expect(existsSync(join(home, ".fx", "auth.json"))).toBe(false);
         expect(stored.status).toBe(0);
         expect(stored.stdout.trim()).toBe(keychainToken);
-        expect(JSON.parse(status.stdout).auth).not.toBe("fx login");
+        expect(JSON.parse(status.stdout).auth).not.toBe("gm login");
         expect(logout.stdout).not.toContain(keychainToken);
         expect(status.stdout).not.toContain(keychainToken);
       } finally {
@@ -2740,7 +2740,7 @@ describe("cli: logout", () => {
 
 describe("cli: setup", () => {
   test(
-    "fx setup is a top-level command and fails cleanly when Keychain is disabled",
+    "gm setup is a top-level command and fails cleanly when Keychain is disabled",
     async () => {
       const r = await runFx(["setup"], {
         env: { ...NO_GATEWAY_AUTH, FX_DISABLE_KEYCHAIN: "1" },
@@ -2748,31 +2748,31 @@ describe("cli: setup", () => {
       expect(r.code).toBe(1);
       expect(r.stdout).toBe("");
       expect(r.stderr).toBe(
-        "fx setup is deprecated and stops working in fx 0.0.18; use fx login vercel --api-key\n" +
-          "fx setup: stored API keys are disabled by FX_DISABLE_KEYCHAIN\n",
+        "gm setup is deprecated and stops working in gm 0.0.18; use gm login vercel --api-key\n" +
+          "gm setup: stored API keys are disabled by FX_DISABLE_KEYCHAIN\n",
       );
     },
     TIMEOUT,
   );
 
   test(
-    "fx login --api-key replaces fx setup and is only for vercel",
+    "gm login --api-key replaces gm setup and is only for vercel",
     async () => {
       for (const args of [["login", "--api-key"], ["login", "vercel", "--api-key"]]) {
         const disabled = await runFx(args, { env: { ...NO_GATEWAY_AUTH, FX_DISABLE_KEYCHAIN: "1" } });
         expect(disabled.code).toBe(1);
         expect(disabled.stdout).toBe("");
-        expect(disabled.stderr).toBe("fx login: stored API keys are disabled by FX_DISABLE_KEYCHAIN\n");
+        expect(disabled.stderr).toBe("gm login: stored API keys are disabled by FX_DISABLE_KEYCHAIN\n");
       }
 
       const noTerminal = await runFx(["login", "--api-key"], { env: { ...NO_GATEWAY_AUTH } });
       expect(noTerminal.code).toBe(1);
-      expect(noTerminal.stderr).toBe("fx login: an interactive terminal is required to paste an API key\n");
+      expect(noTerminal.stderr).toBe("gm login: an interactive terminal is required to paste an API key\n");
 
-      const usage = "usage: fx login [vercel|codex|grok] [--api-key]\n";
+      const usage = "usage: gm login [vercel|codex|grok] [--api-key]\n";
       const cases: [string[], string][] = [
-        [["login", "codex", "--api-key"], "fx login: --api-key works only with vercel\n"],
-        [["login", "--bogus"], "fx login: unknown flag --bogus\n" + usage],
+        [["login", "codex", "--api-key"], "gm login: --api-key works only with vercel\n"],
+        [["login", "--bogus"], "gm login: unknown flag --bogus\n" + usage],
         [["login", "vercel", "codex"], usage],
       ];
       for (const [args, stderr] of cases) {
@@ -2786,7 +2786,7 @@ describe("cli: setup", () => {
   );
 
   test(
-    "fx setup never invokes the configured Vercel CLI",
+    "gm setup never invokes the configured Vercel CLI",
     async () => {
       const runId = `${process.pid}-${Date.now()}`;
       const fakeDir = mkdtempSync(join(tmpdir(), "fx-e2e-vercel-cli-"));
@@ -2814,7 +2814,7 @@ exit 99
         });
         expect(r.code).toBe(1);
         expect(r.stdout).toBe("");
-        expect(r.stderr).toContain("fx setup is deprecated and stops working in fx 0.0.18; use fx login vercel --api-key\n");
+        expect(r.stderr).toContain("gm setup is deprecated and stops working in gm 0.0.18; use gm login vercel --api-key\n");
         expect(r.stderr).toContain("interactive terminal is required");
         expect(existsSync(invocationLog)).toBe(false);
       } finally {
@@ -2871,7 +2871,7 @@ describe("cli: stored key file backend", () => {
 
 describe("cli: Keychain authentication", () => {
   test.skipIf(platform() !== "darwin")(
-    "fx ask reads an existing Keychain credential without onboarding",
+    "gm ask reads an existing Keychain credential without onboarding",
     async () => {
       const runId = `${process.pid}-${Date.now()}`;
       const account = `fx-e2e-ask-${runId}`;
@@ -3159,7 +3159,7 @@ describe("cli: missing durable home", () => {
 
 describe("cli: sessions", () => {
   test(
-    "fx sessions --json returns valid sessions JSON",
+    "gm sessions --json returns valid sessions JSON",
     async () => {
       const home = mkdtempSync(join(tmpdir(), "fx-e2e-sessions-empty-"));
       try {
@@ -3177,7 +3177,7 @@ describe("cli: sessions", () => {
   );
 
   test(
-    "fx sessions text shows named, unnamed, and renamed sessions",
+    "gm sessions text shows named, unnamed, and renamed sessions",
     async () => {
       const root = mkdtempSync(join(tmpdir(), "fx-e2e-session-names-"));
       try {
@@ -3262,7 +3262,7 @@ describe("cli: sessions", () => {
   );
 
   test(
-    "fx sessions text applies daylight saving time for each session's own date",
+    "gm sessions text applies daylight saving time for each session's own date",
     async () => {
       const root = mkdtempSync(join(tmpdir(), "fx-e2e-session-dst-"));
       try {
@@ -3489,7 +3489,7 @@ describe("cli: sessions", () => {
         const failure = JSON.parse(detail.stdout);
         expect(failure.code).toBe("InvalidSessionFormat");
         expect(failure.error).toContain("AccessDenied");
-        expect(failure.error).toContain("run `fx doctor`");
+        expect(failure.error).toContain("run `gm doctor`");
         expect(snapshotTree(join(home, ".fx"))).toEqual(before);
       } finally {
         rmSync(root, { recursive: true, force: true });
@@ -3675,7 +3675,7 @@ describe("cli: sessions", () => {
   );
 
   test(
-    "fx sessions --json ignores malformed and oversized list caches",
+    "gm sessions --json ignores malformed and oversized list caches",
     async () => {
       for (const cached of ["{", "x".repeat(4 * 1024 * 1024 + 1)]) {
         const root = mkdtempSync(join(tmpdir(), "fx-e2e-sessions-cache-"));
@@ -3805,17 +3805,17 @@ describe("cli: sessions", () => {
 
 describe("cli: removed task and background commands", () => {
   test(
-    "fx task, fx tasks, and fx background are not commands",
+    "gm task, gm tasks, and gm background are not commands",
     async () => {
       for (const command of ["task", "tasks"]) {
         const result = await runFx([command], { env: NO_GATEWAY_AUTH });
         expect(result.code).toBe(2);
-        expect(result.stderr).toContain(`fx: unknown command ${command} (did you mean ask?)`);
+        expect(result.stderr).toContain(`gm: unknown command ${command} (did you mean ask?)`);
       }
 
       const background = await runFx(["background"], { env: NO_GATEWAY_AUTH });
       expect(background.code).toBe(1);
-      expect(background.stderr).toContain("fx requires an interactive terminal (TTY).");
+      expect(background.stderr).toContain("gm requires an interactive terminal (TTY).");
     },
     TIMEOUT,
   );
@@ -3887,7 +3887,7 @@ describe("cli: models", () => {
     },
   ]) {
     test(
-      `fx models renders exact text for ${scenario.name}`,
+      `gm models renders exact text for ${scenario.name}`,
       async () => {
         const home = createIsolatedTestHome();
         const gateway = startFakeGateway([], {
@@ -3927,7 +3927,7 @@ describe("cli: models", () => {
   }
 
   test(
-    "fx models retries a rejected API key exactly once without authentication",
+    "gm models retries a rejected API key exactly once without authentication",
     async () => {
       for (const rejectedStatus of [401, 403]) {
         const home = createIsolatedTestHome();
@@ -3986,7 +3986,7 @@ describe("cli: models", () => {
   );
 
   test(
-    "fx models --json describes each Gateway model's name, efforts, and speed lanes",
+    "gm models --json describes each Gateway model's name, efforts, and speed lanes",
     async () => {
       const home = createIsolatedTestHome();
       const gateway = startFakeGateway([], {
@@ -4033,7 +4033,7 @@ describe("cli: models", () => {
   );
 
   test(
-    "fx models preserves network and 5xx failures without anonymous retry",
+    "gm models preserves network and 5xx failures without anonymous retry",
     async () => {
       const unavailableHome = createIsolatedTestHome();
       const gateway = startFakeGateway([], {
@@ -4080,7 +4080,7 @@ describe("cli: models", () => {
         const text = await runFx(["models"], { env });
         expect(text.code).not.toBe(0);
         expect(text.stderr).toBe(
-          "fx models: could not list models: couldn't connect to AI Gateway; check your network connection or firewall\n",
+          "gm models: could not list models: couldn't connect to AI Gateway; check your network connection or firewall\n",
         );
 
 
@@ -4091,7 +4091,7 @@ describe("cli: models", () => {
         const selection = await runFx(["provider", "gateway"], { env });
         expect(selection.code).not.toBe(0);
         expect(selection.stderr).toBe(
-          "fx provider: couldn't connect to AI Gateway to load the target model catalog; check your network connection or firewall\n",
+          "gm provider: couldn't connect to AI Gateway to load the target model catalog; check your network connection or firewall\n",
         );
         expect(JSON.parse(readFileSync(settingsPath, "utf8")).provider).toBe("codex");
       } finally {
@@ -4132,7 +4132,7 @@ describe("cli: models", () => {
     },
   ]) {
     test(
-      `fx models preserves ${scenario.name} without anonymous retry`,
+      `gm models preserves ${scenario.name} without anonymous retry`,
       async () => {
         const home = createIsolatedTestHome();
         const gateway = startFakeGateway([], { models: scenario.response });
@@ -4156,7 +4156,7 @@ describe("cli: models", () => {
   }
 
   test(
-    "cancelling fx models does not retry anonymously",
+    "cancelling gm models does not retry anonymously",
     async () => {
       const home = createIsolatedTestHome();
       const gateway = startFakeGateway([], {
@@ -4196,7 +4196,7 @@ describe("cli: models", () => {
   );
 
   test(
-    "fx models rejects E2E gateway redirects without contacting the target",
+    "gm models rejects E2E gateway redirects without contacting the target",
     async () => {
       const home = createIsolatedTestHome();
       const captureRequests: string[] = [];
@@ -4259,7 +4259,7 @@ describe("cli: models", () => {
         "requested_access=public_only credential_source=none effective_access=public_only public_only_reason=no_credential anonymous_fallback=false outcome=loaded failure_category=none http_status=none retryable=none",
     },
     {
-      name: "uses the selected fx login team catalog",
+      name: "uses the selected gm login team catalog",
       seedFxLogin: true,
       expiredFxLogin: false,
       authEnv: {},
@@ -4270,7 +4270,7 @@ describe("cli: models", () => {
         "requested_access=authenticated credential_source=fx_login effective_access=authenticated public_only_reason=none anonymous_fallback=false outcome=loaded failure_category=none http_status=none retryable=none",
     },
     {
-      name: "refreshes an expired fx login before loading the selected team catalog",
+      name: "refreshes an expired gm login before loading the selected team catalog",
       seedFxLogin: true,
       expiredFxLogin: true,
       authEnv: {},
@@ -4302,7 +4302,7 @@ describe("cli: models", () => {
     },
   ]) {
     test(
-      `fx models --json ${scenario.name}`,
+      `gm models --json ${scenario.name}`,
       async () => {
         const root = mkdtempSync(join(tmpdir(), "fx-e2e-team-models-"));
         const requests: Array<{ headers: Headers; teamId: string | null }> = [];
@@ -4431,7 +4431,7 @@ describe("cli: models", () => {
   }
 
   test.skipIf(!HAS_API_KEY)(
-    "fx models --json returns valid models JSON",
+    "gm models --json returns valid models JSON",
     async () => {
       const r = await runFx(["models", "--json"], { timeoutMs: 30_000 });
       expect(r.code).toBe(0);
@@ -4447,7 +4447,7 @@ describe("cli: models", () => {
 
 describe("cli: credits", () => {
   test(
-    "fx credits --json preserves Gateway HTTP denial details",
+    "gm credits --json preserves Gateway HTTP denial details",
     async () => {
       const home = createIsolatedTestHome();
       const requests: Array<{
@@ -4506,7 +4506,7 @@ describe("cli: credits", () => {
   );
 
   test.skipIf(!HAS_API_KEY)(
-    "fx credits --json returns credits JSON or exits non-zero",
+    "gm credits --json returns credits JSON or exits non-zero",
     async () => {
       const r = await runFx(["credits", "--json"], { timeoutMs: 30_000 });
       if (r.code === 0 && r.stdout.trim()) {
@@ -4522,7 +4522,7 @@ describe("cli: credits", () => {
 
 describe("cli: replay failures", () => {
   test(
-    "fx replay --json preserves structured failures for missing and malformed tapes",
+    "gm replay --json preserves structured failures for missing and malformed tapes",
     async () => {
       const root = mkdtempSync(join(tmpdir(), "fx-e2e-replay-json-errors-"));
       try {
@@ -4552,7 +4552,7 @@ describe("cli: replay failures", () => {
 
 describe("cli: ask input validation", () => {
   test(
-    "fx ask rejects invalid UTF-8 stdin before Gateway or session effects",
+    "gm ask rejects invalid UTF-8 stdin before Gateway or session effects",
     async () => {
       const root = mkdtempSync(join(tmpdir(), "fx-e2e-ask-invalid-utf8-"));
       const home = join(root, "home");
@@ -4602,7 +4602,7 @@ describe("cli: ask input validation", () => {
 
 describe("cli: session", () => {
   test(
-    "fx session with no id exits non-zero or shows usage",
+    "gm session with no id exits non-zero or shows usage",
     async () => {
       const r = await runFx(["session"]);
       expect(r.code).not.toBe(0);
@@ -4611,7 +4611,7 @@ describe("cli: session", () => {
   );
 
   test(
-    "fx session exact id hides managed child detail",
+    "gm session exact id hides managed child detail",
     async () => {
       const root = mkdtempSync(join(tmpdir(), "fx-e2e-private-child-detail-"));
       try {
@@ -4680,13 +4680,13 @@ describe("cli: session", () => {
 
 describe("cli: interactive startup", () => {
   test(
-    "fx explains a first argument it can't take as a command or a prompt",
+    "gm explains a first argument it can't take as a command or a prompt",
     async () => {
       const cases: Array<[string[], string]> = [
-        [["fix", "the", "login", "bug"], 'fx: put the prompt in quotes: fx "fix the login bug"\n'],
-        [["stauts"], "fx: unknown command stauts (did you mean status?)\n"],
-        [["--print"], 'fx: --print isn\'t an fx flag; to run one request and exit, use fx ask "<prompt>"\n'],
-        [[""], "fx: the prompt is empty\n"],
+        [["fix", "the", "login", "bug"], 'gm: put the prompt in quotes: gm "fix the login bug"\n'],
+        [["stauts"], "gm: unknown command stauts (did you mean status?)\n"],
+        [["--print"], 'gm: --print isn\'t an gm flag; to run one request and exit, use gm ask "<prompt>"\n'],
+        [[""], "gm: the prompt is empty\n"],
       ];
       for (const [args, stderr] of cases) {
         const r = await runFx(args, { env: NO_GATEWAY_AUTH });
@@ -4697,7 +4697,7 @@ describe("cli: interactive startup", () => {
       for (const args of [["--modle", "x"], ["fix it", "--modle=x"]]) {
         const r = await runFx(args, { env: NO_GATEWAY_AUTH });
         expect(r.code, args.join(" ")).toBe(2);
-        expect(r.stderr.split("\n")[0]).toBe("fx: unknown flag --modle (did you mean --model?)");
+        expect(r.stderr.split("\n")[0]).toBe("gm: unknown flag --modle (did you mean --model?)");
       }
     },
     TIMEOUT,
@@ -4774,7 +4774,7 @@ describe("cli: interactive startup", () => {
           const r = await runFx(args, { env: { HOME: home } });
           expect(r.code).toBe(1);
           expect(r.stdout).toBe("");
-          expect(r.stderr).toBe("fx requires an interactive terminal (TTY).\n");
+          expect(r.stderr).toBe("gm requires an interactive terminal (TTY).\n");
           expect(readdirSync(home)).toEqual([]);
         } finally {
           rmSync(home, { recursive: true, force: true });
@@ -4788,10 +4788,10 @@ describe("cli: interactive startup", () => {
     "command flag errors name the flag and the last repeated flag wins",
     async () => {
       const failures: [string[], string][] = [
-        [["status", "--jsno"], "fx status: unknown flag --jsno (did you mean --json?)\nusage: fx status [--json]\n"],
-        [["sessions", "--limit"], "fx sessions: --limit needs a value\n"],
-        [["usage", "--perod", "7d"], "fx usage: unknown flag --perod (did you mean --period?)\n"],
-        [["workspace", "--json=1"], "fx workspace: --json doesn't take a value\n"],
+        [["status", "--jsno"], "gm status: unknown flag --jsno (did you mean --json?)\nusage: gm status [--json]\n"],
+        [["sessions", "--limit"], "gm sessions: --limit needs a value\n"],
+        [["usage", "--perod", "7d"], "gm usage: unknown flag --perod (did you mean --period?)\n"],
+        [["workspace", "--json=1"], "gm workspace: --json doesn't take a value\n"],
       ];
       for (const [args, stderr] of failures) {
         const home = realpathSync(mkdtempSync(join(tmpdir(), "fx-e2e-flag-errors-")));
@@ -4821,11 +4821,11 @@ describe("cli: interactive startup", () => {
     "removed resume spellings exit two and name the replacement",
     async () => {
       const cases: [string[], string][] = [
-        [["--resume-last"], "fx: --resume-last was removed; use fx --resume last\n"],
-        [["--resume-session.v3"], "fx: --resume-<id> was removed; use fx --resume <id>\n"],
-        [["resume", "last"], "fx: fx resume was removed; use fx --resume [last|<id>] or fx session resume [last|<id>]\n"],
-        [["session", "resume", "--id", "session.v3"], "fx session resume: --id was removed; use fx session resume <id>\n"],
-        [["session", "resume", "--resume", "--last"], "fx session resume: --resume --last was removed; use fx session resume last\n"],
+        [["--resume-last"], "gm: --resume-last was removed; use gm --resume last\n"],
+        [["--resume-session.v3"], "gm: --resume-<id> was removed; use gm --resume <id>\n"],
+        [["resume", "last"], "gm: gm resume was removed; use gm --resume [last|<id>] or gm session resume [last|<id>]\n"],
+        [["session", "resume", "--id", "session.v3"], "gm session resume: --id was removed; use gm session resume <id>\n"],
+        [["session", "resume", "--resume", "--last"], "gm session resume: --resume --last was removed; use gm session resume last\n"],
       ];
 
       for (const [args, stderr] of cases) {
@@ -4847,7 +4847,7 @@ describe("cli: interactive startup", () => {
 
 describe("cli: pr", () => {
   test(
-    "fx pr without gateway auth exits non-zero",
+    "gm pr without gateway auth exits non-zero",
     async () => {
       const home = mkdtempSync(join(tmpdir(), "fx-e2e-noauth-"));
       try {
@@ -4866,7 +4866,7 @@ describe("cli: pr", () => {
 
 describe("cli: issue", () => {
   test(
-    "fx issue without gateway auth exits non-zero",
+    "gm issue without gateway auth exits non-zero",
     async () => {
       const home = mkdtempSync(join(tmpdir(), "fx-e2e-noauth-"));
       try {
@@ -4885,7 +4885,7 @@ describe("cli: issue", () => {
 
 describe("cli: ask success", () => {
   test(
-    "fx ask binds an explicitly invoked skill into the prompt",
+    "gm ask binds an explicitly invoked skill into the prompt",
     async () => {
       const root = mkdtempSync(join(tmpdir(), "fx-e2e-ask-explicit-skill-"));
       const home = join(root, "home");
@@ -4951,7 +4951,7 @@ describe("cli: ask success", () => {
   );
 
   test(
-    "fx ask stdin prompts above the old 1 MiB limit reach Gateway byte-for-byte",
+    "gm ask stdin prompts above the old 1 MiB limit reach Gateway byte-for-byte",
     async () => {
       const root = mkdtempSync(join(tmpdir(), "fx-e2e-ask-large-stdin-"));
       const home = join(root, "home");
@@ -5013,7 +5013,7 @@ describe("cli: ask success", () => {
   );
 
   test(
-    "fx ask stdin resource overflow has distinct text and JSON errors",
+    "gm ask stdin resource overflow has distinct text and JSON errors",
     async () => {
       const oversized = Buffer.alloc(8 * 1024 * 1024 + 1, 0x78);
 
@@ -5025,7 +5025,7 @@ describe("cli: ask success", () => {
       expect(textResult.code).toBe(1);
       expect(textResult.stdout).toBe("");
       expect(textResult.stderr).toBe(
-        "fx ask: prompt exceeds the local input safety limit\n",
+        "gm ask: prompt exceeds the local input safety limit\n",
       );
 
       const jsonResult = await runFx(["ask", "--json", "--auto", "--no-save"], {
@@ -5043,7 +5043,7 @@ describe("cli: ask success", () => {
   );
 
   test(
-    "fx ask sends catalog-backed portable reasoning",
+    "gm ask sends catalog-backed portable reasoning",
     async () => {
       const root = mkdtempSync(join(tmpdir(), "fx-e2e-ask-portable-reasoning-"));
       const home = join(root, "home");
@@ -5206,7 +5206,7 @@ describe("cli: ask success", () => {
       json: false,
     },
   ])(
-    "fx ask usage $name",
+    "gm ask usage $name",
     async ({ reportedUsage, expectedUsage, toolLoop, json }) => {
       const root = mkdtempSync(join(tmpdir(), "fx-e2e-ask-usage-"));
       const answer = "Usage fixture complete.\n";
@@ -5217,7 +5217,7 @@ describe("cli: ask success", () => {
                 type: "tool-call",
                 toolCallId: "read_usage_fixture",
                 toolName: "run_code",
-                input: JSON.stringify({ body: `return gm.read_file(${JSON.stringify({ path: "fixture.txt" })});` }),
+                input: JSON.stringify({ body: `return fx.read_file(${JSON.stringify({ path: "fixture.txt" })});` }),
               }
             : { type: "text-delta", id: "answer_1", delta: answer },
           {
@@ -5718,7 +5718,7 @@ describe("cli: ask success", () => {
   );
 
   test.skipIf(!HAS_API_KEY)(
-    "fx ask --json --no-save --auto returns valid JSON with output",
+    "gm ask --json --no-save --auto returns valid JSON with output",
     async () => {
       const r = await runFx(
         ["ask", "--json", "--no-save", "--auto", "Say exactly: hello world"],
@@ -5740,7 +5740,7 @@ describe("cli: ask success", () => {
 
 describe("cli: error handling", () => {
   test(
-    "fx ask rejects unknown options before a model turn and -- preserves literal prompt text",
+    "gm ask rejects unknown options before a model turn and -- preserves literal prompt text",
     async () => {
       const root = mkdtempSync(join(tmpdir(), "fx-e2e-ask-options-"));
       const home = join(root, "home");
@@ -5767,7 +5767,7 @@ describe("cli: error handling", () => {
           timeoutMs: TIMEOUT,
         });
         expect(rejected.code).toBe(2);
-        expect(rejected.stderr).toContain("usage: fx ask");
+        expect(rejected.stderr).toContain("usage: gm ask");
         expect(gateway.requests).toHaveLength(0);
 
         const literal = await runFx(
@@ -5802,7 +5802,7 @@ describe("cli: error handling", () => {
   );
 
   test(
-    "fx ask with no prompt exits 2",
+    "gm ask with no prompt exits 2",
     async () => {
       const r = await runFx(["ask"]);
       expect(r.code).toBe(2);
@@ -5812,18 +5812,18 @@ describe("cli: error handling", () => {
   );
 
   test(
-    "fx with a mistyped command exits 2",
+    "gm with a mistyped command exits 2",
     async () => {
 
       const r = await runFx(["statsu"]);
       expect(r.code).toBe(2);
-      expect(r.stderr).toBe("fx: unknown command statsu (did you mean status?)\n");
+      expect(r.stderr).toBe("gm: unknown command statsu (did you mean status?)\n");
     },
     TIMEOUT,
   );
 
   test(
-    "fx ask explains no-save resume conflicts before a model turn",
+    "gm ask explains no-save resume conflicts before a model turn",
     async () => {
       const root = mkdtempSync(join(tmpdir(), "fx-e2e-ask-resume-no-save-"));
       const home = join(root, "home");
@@ -5854,10 +5854,10 @@ describe("cli: error handling", () => {
           expect(rejected.code).toBe(2);
           expect(rejected.stdout).toBe("");
           expect(rejected.stderr).toContain(
-            "fx ask: --no-save cannot be used with --resume",
+            "gm ask: --no-save cannot be used with --resume",
           );
           expect(rejected.stderr).toContain(
-            "usage: fx ask [--permission-mode <mode>|--ask|--auto|--full-access] [--provider <name>] [--model <id>] [--effort <level>] [--fast|--no-fast] [--ultrafast|--no-ultrafast] [--provider-order <a,b,...>] [--provider-strict|--no-provider-strict] [--image PATH] [--system TEXT] [--append-system-prompt TEXT] [--json] [--output-format <format>] [--quiet] [--prompt-permissions] [--permission-prompts MODE] [--bare] [--allowed-tools <rules>] [--timeout <seconds>] [--config <key=value>] [--settings <file-or-json>] [--max-turns <n>] [--no-save] [--no-color] [--resume <last|<id>>] [--] <prompt>",
+            "usage: gm ask [--permission-mode <mode>|--ask|--auto|--full-access] [--provider <name>] [--model <id>] [--effort <level>] [--fast|--no-fast] [--ultrafast|--no-ultrafast] [--provider-order <a,b,...>] [--provider-strict|--no-provider-strict] [--image PATH] [--system TEXT] [--append-system-prompt TEXT] [--json] [--output-format <format>] [--quiet] [--prompt-permissions] [--permission-prompts MODE] [--bare] [--allowed-tools <rules>] [--timeout <seconds>] [--config <key=value>] [--settings <file-or-json>] [--max-turns <n>] [--no-save] [--no-color] [--resume <last|<id>>] [--] <prompt>",
           );
         }
         expect(gateway.requests).toHaveLength(0);
@@ -5883,12 +5883,12 @@ describe("cli: workspace access", () => {
         { env: enabled },
       );
       expect(help.code).toBe(0);
-      expect(help.stdout.startsWith("fx ask\n\n")).toBe(true);
+      expect(help.stdout.startsWith("gm ask\n\n")).toBe(true);
       expect(help.stderr).toBe("");
 
       const missing = await runFx(["--add-dir"], { env: enabled });
       expect(missing.code).toBe(2);
-      expect(missing.stderr).toContain("fx: --add-dir needs a value\n");
+      expect(missing.stderr).toContain("gm: --add-dir needs a value\n");
       expect(missing.stderr).not.toContain("InvalidFlag");
 
 
@@ -5898,15 +5898,15 @@ describe("cli: workspace access", () => {
         { env: enabled },
       );
       expect(duplicate.code).toBe(1);
-      expect(duplicate.stderr).toBe("fx requires an interactive terminal (TTY).\n");
+      expect(duplicate.stderr).toBe("gm requires an interactive terminal (TTY).\n");
 
       const badMode = await runFx(["--permission-mode", "never"], { env: enabled });
       expect(badMode.code).toBe(2);
-      expect(badMode.stderr).toContain("fx: --permission-mode accepts ask, auto, yolo, dontAsk, or plan\n");
+      expect(badMode.stderr).toContain("gm: --permission-mode accepts ask, auto, yolo, dontAsk, or plan\n");
 
       const beforeCommand = await runFx(["--auto", "status"], { env: enabled });
       expect(beforeCommand.code).toBe(2);
-      expect(beforeCommand.stderr).toBe("fx: agent-run flags such as --permission-mode apply to a session and to fx ask, fx pr, fx issue, and fx acp\n");
+      expect(beforeCommand.stderr).toBe("gm: agent-run flags such as --permission-mode apply to a session and to gm ask, gm pr, gm issue, and gm acp\n");
     },
     TIMEOUT,
   );
@@ -6302,7 +6302,7 @@ describe("cli: MCP profile", () => {
 
       const list = await runFx(["mcp", "list"], { cwd: root, env });
       expect(list.code).toBe(1);
-      expect(list.stderr).toBe("fx mcp: ~/.fx/mcp.json isn't a plain file; replace it with one\n");
+      expect(list.stderr).toBe("gm mcp: ~/.fx/mcp.json isn't a plain file; replace it with one\n");
 
       const add = await runFx(["mcp", "add", "probe", "--", "/bin/echo", "hi"], { cwd: root, env });
       expect(add.code).toBe(1);
@@ -6315,30 +6315,30 @@ describe("cli: MCP profile", () => {
     }
   });
 
-  test.skipIf(platform() === "win32")("list, add, and ask say what's wrong with an ~/.fx/mcp.json fx can't read", async () => {
+  test.skipIf(platform() === "win32")("list, add, and ask say what's wrong with an ~/.fx/mcp.json gm can't read", async () => {
     const linkLoop = "~/.fx/mcp.json is a link that loops or passes through too many links; replace it with a plain file";
-    const tooLarge = "~/.fx/mcp.json is over 1 MB, the most fx reads; make it smaller";
+    const tooLarge = "~/.fx/mcp.json is over 1 MB, the most gm reads; make it smaller";
     const cases = [
       {
         label: "link loop",
         make: (path: string) => symlinkSync("mcp.json", path),
-        list: `fx mcp: ${linkLoop}\n`,
+        list: `gm mcp: ${linkLoop}\n`,
         add: "Couldn't add probe to ~/.fx/mcp.json: it is a link that loops or passes through too many links; replace it with a plain file.\n",
-        ask: `fx ask: ${linkLoop}\n`,
+        ask: `gm ask: ${linkLoop}\n`,
       },
       {
         label: "over 1 MB",
         make: (path: string) =>
           writeFileSync(path, JSON.stringify({ mcpServers: {}, pad: "x".repeat(1024 * 1024) }), { mode: 0o600 }),
-        list: `fx mcp: ${tooLarge}\n`,
-        add: "Couldn't add probe to ~/.fx/mcp.json: it is over 1 MB, the most fx reads; make it smaller.\n",
-        ask: `fx ask: ${tooLarge}\n`,
+        list: `gm mcp: ${tooLarge}\n`,
+        add: "Couldn't add probe to ~/.fx/mcp.json: it is over 1 MB, the most gm reads; make it smaller.\n",
+        ask: `gm ask: ${tooLarge}\n`,
       },
       {
         label: "fifo",
 
         make: (path: string) => expect(spawnSync("mkfifo", [path]).status).toBe(0),
-        ask: "fx ask: ~/.fx/mcp.json isn't a plain file; replace it with one\n",
+        ask: "gm ask: ~/.fx/mcp.json isn't a plain file; replace it with one\n",
       },
     ];
     for (const item of cases) {
@@ -6407,7 +6407,7 @@ describe("cli: MCP profile", () => {
       env: { HOME: undefined, ...NO_GATEWAY_AUTH },
     });
     expect(missingHome.code).toBe(1);
-    expect(missingHome.stderr).toBe("fx mcp: HOME is not set to an absolute path\n");
+    expect(missingHome.stderr).toBe("gm mcp: HOME is not set to an absolute path\n");
 
 
 
@@ -6418,7 +6418,7 @@ describe("cli: MCP profile", () => {
         env: { HOME: "relative/home", ...NO_GATEWAY_AUTH },
       });
       expect(relativeHome.code).toBe(1);
-      expect(relativeHome.stderr).toBe("fx mcp: HOME is not set to an absolute path\n");
+      expect(relativeHome.stderr).toBe("gm mcp: HOME is not set to an absolute path\n");
       expect(readdirSync(cwd)).toEqual([]);
     } finally {
       rmSync(cwd, { recursive: true, force: true });
@@ -6431,7 +6431,7 @@ describe("cli: MCP profile", () => {
         { env: { HOME: flagHome, ...NO_GATEWAY_AUTH } },
       );
       expect(flagged.code).toBe(2);
-      expect(flagged.stderr).toStartWith("fx mcp add: unknown flag --nosuch\nusage: fx mcp add");
+      expect(flagged.stderr).toStartWith("gm mcp add: unknown flag --nosuch\nusage: gm mcp add");
     } finally {
       rmSync(flagHome, { recursive: true, force: true });
     }
@@ -6474,25 +6474,25 @@ describe("cli: completion", () => {
     return words.map((word) => `'${word}'`).join(" ");
   }
 
-  test("fx completion takes one shell name", async () => {
+  test("gm completion takes one shell name", async () => {
     const home = mkdtempSync(join(tmpdir(), "fx-completion-usage-"));
     try {
       const unknown = await runFx(["completion", "tcsh"], { env: { HOME: home } });
       expect(unknown.code).toBe(2);
       expect(unknown.stdout).toBe("");
-      expect(unknown.stderr).toBe("fx completion: unknown shell tcsh; choose bash, zsh, or fish\nusage: fx completion bash|zsh|fish\n");
+      expect(unknown.stderr).toBe("gm completion: unknown shell tcsh; choose bash, zsh, or fish\nusage: gm completion bash|zsh|fish\n");
       const none = await runFx(["completion"], { env: { HOME: home } });
       expect(none.code).toBe(2);
-      expect(none.stderr).toBe("usage: fx completion bash|zsh|fish\n");
+      expect(none.stderr).toBe("usage: gm completion bash|zsh|fish\n");
       const help = await runFx(["completion", "--help"], { env: { HOME: home } });
       expect(help.code).toBe(0);
-      expect(help.stdout).toContain('Commands:\n  bash  Load it with: eval "$(fx completion bash)"\n');
+      expect(help.stdout).toContain('Commands:\n  bash  Load it with: eval "$(gm completion bash)"\n');
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
   }, TIMEOUT);
 
-  test("fx completion bash completes words, flags, values, and setting keys", async () => {
+  test("gm completion bash completes words, flags, values, and setting keys", async () => {
     const home = realpathSync(mkdtempSync(join(tmpdir(), "fx-completion-bash-")));
     try {
       const script = await writeScript("bash", home);
@@ -6513,7 +6513,7 @@ describe("cli: completion", () => {
     }
   }, TIMEOUT);
 
-  test.skipIf(!shellAvailable("zsh"))("fx completion zsh offers the same candidates", async () => {
+  test.skipIf(!shellAvailable("zsh"))("gm completion zsh offers the same candidates", async () => {
     const home = realpathSync(mkdtempSync(join(tmpdir(), "fx-completion-zsh-")));
     try {
       const script = await writeScript("zsh", home);
@@ -6538,7 +6538,7 @@ describe("cli: completion", () => {
     }
   }, TIMEOUT);
 
-  test.skipIf(!shellAvailable("fish"))("fx completion fish offers the same candidates", async () => {
+  test.skipIf(!shellAvailable("fish"))("gm completion fish offers the same candidates", async () => {
     const home = realpathSync(mkdtempSync(join(tmpdir(), "fx-completion-fish-")));
     try {
       const script = await writeScript("fish", home);

@@ -163,7 +163,7 @@ test "native_browser execute frames Runtime.evaluate and settles its step" {
         &session,
         "inspect-title",
         result.step_id,
-        "{\"id\":\"thebird-9\",\"result\":{\"result\":{\"type\":\"string\",\"value\":\"fx native browser\"}}}",
+        "{\"id\":\"thebird-9\",\"result\":{\"result\":{\"type\":\"string\",\"value\":\"gm native browser\"}}}",
     );
     defer cdp.responseOwnedDeinit(alloc, response);
     try std.testing.expect(response.error_message == null);

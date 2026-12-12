@@ -934,7 +934,7 @@ test "common Stop continues once with original history and joined presentation" 
     try expectBodyNotContains(
         &follow_gateway,
         0,
-        "Continue the turn. fx hook context",
+        "Continue the turn. gm hook context",
     );
 }
 

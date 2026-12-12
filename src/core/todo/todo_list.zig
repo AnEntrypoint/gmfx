@@ -293,7 +293,7 @@ pub const State = struct {
             @memset(claimed, false);
             for (drafts) |draft| {
                 const base_index = if (draft.id) |id|
-                    indexOfId(self.items, id) orelse return reject(alloc, "TodoList: no todo has id \"{s}\"; fx assigns ids and shows them in the list, so leave id out for a new item", .{id})
+                    indexOfId(self.items, id) orelse return reject(alloc, "TodoList: no todo has id \"{s}\"; gm assigns ids and shows them in the list, so leave id out for a new item", .{id})
                 else
                     unclaimedTitle(self.items, claimed, draft.title orelse "");
                 if (base_index) |index| {
@@ -463,7 +463,7 @@ pub const State = struct {
         }
         if (entry.evidence) |evidence| {
             if (evidence.len == 0 or evidence.len > max_evidence_bytes or !evidenceKnown(evidence, env.history, self.turn_messages)) {
-                return try problem(alloc, "TodoList: evidence \"{s}\" is not the id of a tool call fx holds for this session; pass the id of the tool call whose result shows \"{s}\"", .{ evidence[0..@min(evidence.len, max_evidence_bytes)], item.title });
+                return try problem(alloc, "TodoList: evidence \"{s}\" is not the id of a tool call gm holds for this session; pass the id of the tool call whose result shows \"{s}\"", .{ evidence[0..@min(evidence.len, max_evidence_bytes)], item.title });
             }
             const changed = if (item.evidence) |known| !std.mem.eql(u8, known, evidence) else true;
             if (changed) {
@@ -735,7 +735,7 @@ test "an update changes only the named todo and an unknown id is refused" {
     try std.testing.expectEqual(Status.in_progress, state.items[1].status);
     try std.testing.expectEqualStrings("test again", state.items[1].title);
     try expectRejected(try state.apply(std.testing.allocator, .{ .update = &.{.{ .id = "t9", .status = .done }} }, .{}), "no todo has id \"t9\"");
-    try expectRejected(try state.apply(std.testing.allocator, .{ .replace = &.{.{ .id = "t9", .title = "x", .status = .done }} }, .{}), "fx assigns ids");
+    try expectRejected(try state.apply(std.testing.allocator, .{ .replace = &.{.{ .id = "t9", .title = "x", .status = .done }} }, .{}), "gm assigns ids");
     try std.testing.expectEqual(@as(u64, 2), state.revision);
 }
 

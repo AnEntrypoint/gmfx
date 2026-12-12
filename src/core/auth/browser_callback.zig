@@ -391,7 +391,7 @@ pub fn writeResponse(stream: std.Io.net.Stream, outcome: Response, cors_origin: 
             .status = "400 Bad Request",
             .body = comptime callbackPage(
                 "Authorization failed",
-                "Return to fx for details.",
+                "Return to gm for details.",
             ),
         },
         .unrelated => .{
@@ -455,7 +455,7 @@ fn setSocketTimeouts(socket: std.posix.socket_t) void {
     }
 }
 
-test "callback tab icon decodes to the fx logo" {
+test "callback tab icon decodes to the gm logo" {
     const prefix = "data:image/svg+xml;base64,";
     try std.testing.expect(std.mem.startsWith(u8, callback_icon, prefix));
     const encoded = callback_icon[prefix.len..];

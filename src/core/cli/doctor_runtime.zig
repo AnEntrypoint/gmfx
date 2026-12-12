@@ -316,12 +316,12 @@ fn appendStateChecks(checks: *std.ArrayList(Check), alloc: Allocator) !void {
     defer report.deinit(alloc);
     try appendCheck(checks, alloc, "state", .ok, "sessions ready");
     for (report.damaged.items) |id| {
-        const detail = try alloc.print("session {s} has a damaged log; `fx session recover {s}` copies its good turns", .{ id, id });
+        const detail = try alloc.print("session {s} has a damaged log; `gm session recover {s}` copies its good turns", .{ id, id });
         try appendCheckOwned(checks, alloc, "session", .warn, detail);
     }
     for (report.stuck.items) |stuck| try appendStuckCheck(checks, alloc, stuck);
     for (report.kept_children) |kept| {
-        const detail = try alloc.print("session {s}, a subagent an older fx saved, is kept as it is: {s}", .{ kept.id, kept.reason });
+        const detail = try alloc.print("session {s}, a subagent an older gm saved, is kept as it is: {s}", .{ kept.id, kept.reason });
         try appendCheckOwned(checks, alloc, "session", .ok, detail);
     }
 
@@ -340,7 +340,7 @@ fn appendStateChecks(checks: *std.ArrayList(Check), alloc: Allocator) !void {
     }
     const convertible = report.unconverted - report.stuck.items.len;
     if (convertible > 0) {
-        const detail = try alloc.print("{d} session(s) saved by an older fx will be converted when first opened", .{convertible});
+        const detail = try alloc.print("{d} session(s) saved by an older gm will be converted when first opened", .{convertible});
         try appendCheckOwned(checks, alloc, "sessions", .ok, detail);
     }
     try appendSessionsCountCheck(checks, alloc, report.sessions, report.latest orelse "", report.unconverted > 0);
@@ -349,15 +349,15 @@ fn appendStateChecks(checks: *std.ArrayList(Check), alloc: Allocator) !void {
 fn appendStuckCheck(checks: *std.ArrayList(Check), alloc: Allocator, stuck: session_adapter.Doctor.Stuck) !void {
     const detail = switch (stuck.recover) {
         .without_rules => try alloc.print(
-            "session {s} saved by an older fx can't be converted: {s}; `fx session recover {s}` copies its conversation without its saved permission rules",
+            "session {s} saved by an older gm can't be converted: {s}; `gm session recover {s}` copies its conversation without its saved permission rules",
             .{ stuck.id, stuck.reason, stuck.id },
         ),
         .good_turns => try alloc.print(
-            "session {s} saved by an older fx can't be converted: {s}; `fx session recover {s}` copies its good turns",
+            "session {s} saved by an older gm can't be converted: {s}; `gm session recover {s}` copies its good turns",
             .{ stuck.id, stuck.reason, stuck.id },
         ),
         .nothing => try alloc.print(
-            "session {s} saved by an older fx can't be converted: {s}; nothing in it can be copied, so it is kept as it is",
+            "session {s} saved by an older gm can't be converted: {s}; nothing in it can be copied, so it is kept as it is",
             .{ stuck.id, stuck.reason },
         ),
     };
@@ -639,7 +639,7 @@ fn appendUnusedExtensionCheck(
         try out.writer.print("{s} ({s})", .{ server.configured_name, reason });
     }
     try out.writer.writeAll(
-        "; fix: set \"enabled\": true in the MCP config for a disabled server, or run fx mcp approve <name> for a workspace server awaiting approval",
+        "; fix: set \"enabled\": true in the MCP config for a disabled server, or run gm mcp approve <name> for a workspace server awaiting approval",
     );
     try appendCheckOwned(checks, alloc, "extensions", .warn, try out.toOwnedSlice());
 }
@@ -924,7 +924,7 @@ test "doctor names configured MCP servers that are disabled or awaiting approval
         checks.items[0].detail,
         "2 configured MCP server(s) not in use: off (disabled), team (awaiting approval); fix:",
     ) != null);
-    try std.testing.expect(std.mem.find(u8, checks.items[0].detail, "fx mcp approve <name>") != null);
+    try std.testing.expect(std.mem.find(u8, checks.items[0].detail, "gm mcp approve <name>") != null);
 }
 
 test "doctor adds no extensions check when every configured MCP server is in use" {

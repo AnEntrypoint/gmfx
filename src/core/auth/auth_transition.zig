@@ -101,7 +101,7 @@ test "logout fallback prefers Gateway then the remaining subscription" {
     }
 }
 
-test "default logout honors an active fx login before other subscriptions" {
+test "default logout honors an active gm login before other subscriptions" {
     for ([_]model_provider.ProviderId{ .codex, .grok }) |other| {
         var facts: LogoutFacts = .{
             .requested = null,

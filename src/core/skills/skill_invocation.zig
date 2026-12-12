@@ -322,9 +322,9 @@ fn renderSkillUsedNote(alloc: Allocator, plan: []const PlannedSkill) ![]u8 {
         try model_context_encoding.writeScalar(&out.writer, name);
     }
     try out.writer.writeAll(if (many)
-        ", and fx sent their full text with that message. If they still apply, load them again with the skill tool, using their names from the skill catalog.\n" ++ skill_used_close_tag
+        ", and gm sent their full text with that message. If they still apply, load them again with the skill tool, using their names from the skill catalog.\n" ++ skill_used_close_tag
     else
-        ", and fx sent its full text with that message. If it still applies, load it again with the skill tool, using its name from the skill catalog.\n" ++ skill_used_close_tag);
+        ", and gm sent its full text with that message. If it still applies, load it again with the skill tool, using its name from the skill catalog.\n" ++ skill_used_close_tag);
     return out.toOwnedSlice();
 }
 

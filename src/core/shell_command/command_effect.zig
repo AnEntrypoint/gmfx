@@ -2057,8 +2057,8 @@ fn checkShellParity(command: []const u8, mode: ParityMode) !void {
         if (mode == .if_run_without_review) return;
 
         std.testing.expectEqualStrings(
-            try arena.print("fx runs without review: {s}", .{command}),
-            try arena.print("fx reviews: {s}", .{command}),
+            try arena.print("gm runs without review: {s}", .{command}),
+            try arena.print("gm reviews: {s}", .{command}),
         ) catch {};
         return error.TestExpectedReviewFreeCommand;
     }
@@ -2367,7 +2367,7 @@ const parity_probe_commands = [_][]const u8{
     "printf '%s\\n' a b",
 };
 
-test "shell parity: fx runs every review-free command form as sh, dash, bash, and zsh parse it" {
+test "shell parity: gm runs every review-free command form as sh, dash, bash, and zsh parse it" {
     const os = @import("builtin").target.os.tag;
     if (os != .macos and os != .linux) return error.SkipZigTest;
     var failures: usize = 0;

@@ -3986,14 +3986,14 @@ fn useFxHomeFromEnv(raw_env: RawEnviron) !void {
     const value = rawEnvValue(raw_env, "FX_HOME") orelse return;
     profile_paths.useFxHome(value, rawEnvValue(raw_env, "HOME")) catch |err| {
         try writeStderrFast(switch (err) {
-            error.FxHomeNotAbsolute => "fx: FX_HOME must be an absolute path\n",
-            error.FxHomeIsRoot => "fx: FX_HOME can't be the root folder\n",
-            error.FxHomeIsHome => "fx: FX_HOME can't be your home folder; fx keeps its folder private\n",
+            error.FxHomeNotAbsolute => "gm: FX_HOME must be an absolute path\n",
+            error.FxHomeIsRoot => "gm: FX_HOME can't be the root folder\n",
+            error.FxHomeIsHome => "gm: FX_HOME can't be your home folder; gm keeps its folder private\n",
         });
         exitFast(1);
     };
     if (namesNonFolderRaw(value)) {
-        try writeStderrFast("fx: FX_HOME must name a folder, but it or a folder above it is a file\n");
+        try writeStderrFast("gm: FX_HOME must name a folder, but it or a folder above it is a file\n");
         exitFast(1);
     }
 
@@ -4075,7 +4075,7 @@ fn runNonBenchmark(raw_args: []const [*:0]const u8, raw_env: RawEnviron, cli_arg
 
     const alloc = processAllocator();
     const auth_mode = credentials.parseAuthMode(rawEnvValue(raw_env, "FX_AUTH_MODE")) catch {
-        try writeStderrFast("fx: FX_AUTH_MODE must be local or host-managed\n");
+        try writeStderrFast("gm: FX_AUTH_MODE must be local or host-managed\n");
         exitFast(1);
     };
     const cfg = if (cli_args.len == 0)
@@ -4438,7 +4438,7 @@ test "lightweight local commands do not request early threaded io" {
     }
 }
 
-test "process io connects through a reachable address while fx tasks hold every async slot" {
+test "process io connects through a reachable address while gm tasks hold every async slot" {
     const Fake = struct {
         var base: std.Io.VTable = undefined;
         var vtable: std.Io.VTable = undefined;

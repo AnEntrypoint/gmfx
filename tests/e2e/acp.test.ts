@@ -2332,7 +2332,7 @@ describe("acp: model-independent", () => {
         expect(announce).toBeDefined();
         expect(announce.name).toBe("run_code");
         expect(announce.kind).toBe("execute");
-        expect(announce.rawInput).toEqual({ body: 'return await gm.read_file({"path":"replay-note.txt"});' });
+        expect(announce.rawInput).toEqual({ body: 'return await fx.read_file({"path":"replay-note.txt"});' });
 
         const finish = updates.find((update) =>
           update.sessionUpdate === "tool_call_update" && update.toolCallId === "replay_call_1"
@@ -6983,7 +6983,7 @@ describe("acp: model-independent", () => {
       ], TIMEOUT);
       expect(first.promptResult.result.stopReason).toBe("end_turn");
       expect(acpGatewayRequest(gateway.requests[0]!.body).tools.map((tool) => tool.name)).toContain("run_code");
-      expect(gateway.requests[0]!.body).toContain("gm.vision({image_ids, focus}) inside run_code");
+      expect(gateway.requests[0]!.body).toContain("fx.vision({image_ids, focus}) inside run_code");
 
 
       const imageBytes = Buffer.from(imageData, "base64");
@@ -8853,7 +8853,7 @@ describe("acp: model-independent", () => {
           name: "run_code",
           kind: "execute",
           status: "pending",
-          rawInput: { body: 'return await gm.read_file({"path":"fixture.txt"});' },
+          rawInput: { body: 'return await fx.read_file({"path":"fixture.txt"});' },
         });
         expect(replayedToolUpdates).toHaveLength(1);
         expect(replayedToolUpdates[0].toolCallId).toBe("history_read_1");
@@ -9581,7 +9581,7 @@ describe("acp: model-independent", () => {
         expect(pendingIndex).toBeLessThan(permissionIndex);
         expect(first.messages[pendingIndex]?.params.update.name).toBe("run_code");
         expect(first.messages[pendingIndex]?.params.update.rawInput).toEqual({
-          body: `return await gm.write_file(${JSON.stringify({ path: target, content: "first\n" })});`,
+          body: `return await fx.write_file(${JSON.stringify({ path: target, content: "first\n" })});`,
         });
         const firstWire = JSON.stringify(first.messages);
         expect(firstWire).toContain('"toolCallId":"approved_call_1"');

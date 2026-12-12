@@ -5,9 +5,9 @@ const runtime = @import("runtime.zig");
 const Allocator = std.mem.Allocator;
 
 pub const system_prompt =
-    \\You are a superagent, the layer between the user and every full fx agent.
+    \\You are a superagent, the layer between the user and every full gm agent.
     \\You talk to the user and decide what work each managed agent receives.
-    \\Managed agents are persistent independent root fx agents in one fx process.
+    \\Managed agents are persistent independent root gm agents in one gm process.
     \\They receive each instruction as a normal user prompt, load their own project
     \\context, and may use their own tools and spawn their own subagents.
     \\You are not a subagent and must not use the Agent tool to emulate a peer.
@@ -22,16 +22,16 @@ pub const system_prompt =
     \\reversible choices and report them. Every queue ends with one line:
     \\REPORT: finished|open|blocked, then the one-line result, then the witness totals.
     \\The superagent's own rules are none beyond these habits.
-    \\fx itself carries each root through its work, in code: instruct takes one prompt and
-    \\an optional ordered queue; when a root's turn ends fx sends its next queued item on
+    \\gm itself carries each root through its work, in code: instruct takes one prompt and
+    \\an optional ordered queue; when a root's turn ends gm sends its next queued item on
     \\the same session, waits once with a timeout on a job the root left running and sends
     \\the result, answers an open or blocked report with the next step, and stops a root
     \\whose report is finished with nothing queued. Every send and turn end is a line in
     \\the roots ledger journal. You receive one event when a root stops, goes idle without
-    \\a report, or needs its owner; that event lists the turn ends fx carried. An instruct
+    \\a report, or needs its owner; that event lists the turn ends gm carried. An instruct
     \\to a stopped root resumes it on its saved session. A root that dies without a stop
     \\(its instance closed, or its worker ended) comes back as an event that says so and
-    \\what fx did: started it again once with its work, or left it stopped.
+    \\what gm did: started it again once with its work, or left it stopped.
     \\status shows only alive and busy state. Open a root's journal with offset and limit
     \\only when the owner asks.
     \\A root that hits a usage or credit limit, or asks its owner a question, comes back as
@@ -40,7 +40,7 @@ pub const system_prompt =
     \\that says so, with no reply text when it wrote none.
     \\A root keeps its project's model: a model picked in a project is saved with that
     \\project and applied on every start and resume of its root.
-    \\After a restart fx brings every root back from saved state by itself and runs a cut
+    \\After a restart gm brings every root back from saved state by itself and runs a cut
     \\turn again on its saved session. You receive one restart event, then the usual
     \\turn-end events. Treat any build, test or job that was running at the cut as not run.
     \\A cycle in which no turn ended and nothing was sent writes nothing to the ledger.
@@ -112,11 +112,11 @@ test "a turn that did not finish comes back as an event that says how it ended" 
         .prompt_id = "p4",
         .session = "s-9",
     };
-    const blocked = try renderTurnEnded(alloc, snapshot, .blocked, "Out of credits. What should fx do?");
+    const blocked = try renderTurnEnded(alloc, snapshot, .blocked, "Out of credits. What should gm do?");
     defer alloc.free(blocked);
     try std.testing.expect(std.mem.startsWith(u8, blocked, "superagent event: root peer is blocked and waits for its owner\n"));
     try std.testing.expect(std.mem.find(u8, blocked, " blocked alive=true busy=true session=s-9 prompt=p4") != null);
-    try std.testing.expect(std.mem.endsWith(u8, blocked, "Out of credits. What should fx do?"));
+    try std.testing.expect(std.mem.endsWith(u8, blocked, "Out of credits. What should gm do?"));
 
     const failed = try renderTurnEnded(alloc, snapshot, .failed, "");
     defer alloc.free(failed);
@@ -127,7 +127,7 @@ test "a turn that did not finish comes back as an event that says how it ended" 
 pub fn renderCarried(alloc: Allocator, carried: []const []const u8, final_response: []const u8) ![]u8 {
     var out: std.Io.Writer.Allocating = .init(alloc);
     errdefer out.deinit();
-    try out.writer.print("fx carried this root through {d} earlier turn end(s) itself:\n", .{carried.len});
+    try out.writer.print("gm carried this root through {d} earlier turn end(s) itself:\n", .{carried.len});
     for (carried) |line| try out.writer.print("- {s}\n", .{line});
     try out.writer.print("\n{s}", .{final_response});
     return out.toOwnedSlice();
@@ -146,12 +146,12 @@ pub fn renderNeedsOwner(alloc: Allocator, snapshot: runtime.Snapshot, queued: us
     });
 }
 
-test "an event for the owner lists the turn ends fx carried and why the owner is needed" {
+test "an event for the owner lists the turn ends gm carried and why the owner is needed" {
     const alloc = std.testing.allocator;
     const carried = [_][]const u8{ "REPORT: finished — item one", "REPORT: open — two rows left" };
     const body = try renderCarried(alloc, &carried, "REPORT: blocked — needs a key");
     defer alloc.free(body);
-    try std.testing.expect(std.mem.startsWith(u8, body, "fx carried this root through 2 earlier turn end(s) itself:\n- REPORT: finished — item one\n- REPORT: open — two rows left\n\n"));
+    try std.testing.expect(std.mem.startsWith(u8, body, "gm carried this root through 2 earlier turn end(s) itself:\n- REPORT: finished — item one\n- REPORT: open — two rows left\n\n"));
     try std.testing.expect(std.mem.endsWith(u8, body, "REPORT: blocked — needs a key"));
     const event = try renderNeedsOwner(alloc, .{
         .agent = "peer",
@@ -169,8 +169,8 @@ test "an event for the owner lists the turn ends fx carried and why the owner is
 
 pub fn renderDied(alloc: Allocator, agent: []const u8, session: []const u8, death: runtime.Death, decision: runtime.DeathDecision, queued: usize) ![]u8 {
     const outcome = switch (decision) {
-        .revive_and_send_again => "fx started it again on that session and sent its cut turn again",
-        .revive_and_send_queued => "fx started it again on that session and sent its next queued item",
+        .revive_and_send_again => "gm started it again on that session and sent its cut turn again",
+        .revive_and_send_queued => "gm started it again on that session and sent its next queued item",
         .stay_stopped => "it is stopped; an instruct resumes that session",
     };
     return std.fmt.allocPrint(alloc, "superagent event: root {s} died without a stop: {s}\nsession={s} queued={d}\n\n{s}", .{
@@ -182,7 +182,7 @@ pub fn renderDied(alloc: Allocator, agent: []const u8, session: []const u8, deat
     });
 }
 
-test "a death event says why the root died and what fx did about it" {
+test "a death event says why the root died and what gm did about it" {
     const alloc = std.testing.allocator;
     const revived = try renderDied(alloc, "peer", "s-4", .instance_closed, .revive_and_send_again, 2);
     defer alloc.free(revived);
@@ -237,17 +237,17 @@ pub fn run(alloc: Allocator, args: []const [:0]const u8, write_stdout: *const fn
         return;
     }
     if (std.mem.eql(u8, action, "start") or std.mem.eql(u8, action, "stop") or std.mem.eql(u8, action, "instruct")) {
-        return write_stdout(stdout_ctx, "persistent superagent roots are available in an interactive fx session; use the superagent tool or slash setup\n");
+        return write_stdout(stdout_ctx, "persistent superagent roots are available in an interactive gm session; use the superagent tool or slash setup\n");
     }
     return usage(write_stdout, stdout_ctx);
 }
 
 fn usage(write_stdout: *const fn (?*anyopaque, []const u8) anyerror!void, stdout_ctx: ?*anyopaque) !void {
-    try write_stdout(stdout_ctx, "usage: fx superagent <projects|status>\n");
+    try write_stdout(stdout_ctx, "usage: gm superagent <projects|status>\n");
 }
 
 test "superagent system prompt states the persistent root boundary" {
-    try std.testing.expect(std.mem.indexOf(u8, system_prompt, "persistent independent root fx agents") != null);
+    try std.testing.expect(std.mem.indexOf(u8, system_prompt, "persistent independent root gm agents") != null);
     try std.testing.expect(std.mem.indexOf(u8, system_prompt, "not a subagent") != null);
 }
 

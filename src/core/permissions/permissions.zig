@@ -87,7 +87,7 @@ pub const PermissionTargetKind = enum {
 
 pub const web_search_permission = "WebSearch";
 pub const web_fetch_permission = "FetchURL";
-pub const yolo_warning_text = "Full access enabled: fx permission checks disabled";
+pub const yolo_warning_text = "Full access enabled: gm permission checks disabled";
 
 pub fn isWebSearchToolName(tool_name: []const u8) bool {
     return std.mem.eql(u8, tool_name, web_search_permission);
@@ -3679,7 +3679,7 @@ test "permission rules glob over MCP tool names" {
     try std.testing.expect(!ruleMatchesPermission("mcp__fixture__echo", "mcp__fixture__echo_two", null));
 }
 
-test "Kimi tool names in rules bind to the fx permission categories" {
+test "Kimi tool names in rules bind to the gm permission categories" {
     try std.testing.expect(ruleMatchesPermission("Bash", "bash", "run_command"));
     try std.testing.expect(ruleMatchesPermission("Read", "read", "read_file"));
     try std.testing.expect(ruleMatchesPermission("Grep", "grep", "grep_files"));

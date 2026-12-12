@@ -3457,11 +3457,11 @@ fn formatAcpElicitationMessage(
 ) ![]u8 {
     return switch (request.mode) {
         .form => alloc.print(
-            "fx received a form request from MCP server {s}. {s}",
+            "gm received a form request from MCP server {s}. {s}",
             .{ server_name, request.message },
         ),
         .url => alloc.print(
-            "fx received a URL request from MCP server {s} for host {s}. {s}",
+            "gm received a URL request from MCP server {s} for host {s}. {s}",
             .{ server_name, request.url_host orelse "unknown", request.message },
         ),
         .unknown => error.McpInputRequired,

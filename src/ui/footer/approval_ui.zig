@@ -1317,12 +1317,12 @@ fn appendFileApprovalAmendmentLabel(
             0 => {
                 try out.appendSlice(alloc, fileApprovalVerb(request));
                 try out.appendSlice(alloc, " once, ");
-                try appendApprovalPlaceholder(alloc, out, "and tell fx what to do next");
+                try appendApprovalPlaceholder(alloc, out, "and tell gm what to do next");
             },
             2 => {
                 try appendFileApprovalDenialLabel(alloc, out, request);
                 try out.appendSlice(alloc, ", ");
-                try appendApprovalPlaceholder(alloc, out, "and tell fx what to do differently");
+                try appendApprovalPlaceholder(alloc, out, "and tell gm what to do differently");
             },
             else => {},
         }
@@ -1846,8 +1846,8 @@ fn planReviewChoiceLabel(approval: ApprovalProjection, choice: u8) []const u8 {
 
 fn approvalAmendmentLabel(choice: u8) []const u8 {
     return switch (choice) {
-        0 => "1. Yes, and tell fx what to do next",
-        2 => "3. No, and tell fx what to do differently",
+        0 => "1. Yes, and tell gm what to do next",
+        2 => "3. No, and tell gm what to do differently",
         else => "",
     };
 }
@@ -1855,8 +1855,8 @@ fn approvalAmendmentLabel(choice: u8) []const u8 {
 fn approvalAmendmentPlaceholder(approval: ApprovalProjection, choice: u8) []const u8 {
     if (isPlanReview(approval)) return if (choice == 2) plan_mode.review_revise_placeholder else "";
     return switch (choice) {
-        0 => "and tell fx what to do next",
-        2 => "and tell fx what to do differently",
+        0 => "and tell gm what to do next",
+        2 => "and tell gm what to do differently",
         else => "",
     };
 }
@@ -2041,7 +2041,7 @@ fn approvalReasonLine(
     if (dynamic_mcp) {
         return std.mem.print(
             buf,
-            "  {s}Reason:{s} This MCP tool needs approval before fx can send the request.",
+            "  {s}Reason:{s} This MCP tool needs approval before gm can send the request.",
             .{ dim, r },
         ) catch "  Reason: MCP tool approval required";
     }
@@ -2056,7 +2056,7 @@ fn approvalReasonLine(
     {
         return std.mem.print(buf, "  {s}Reason:{s} This action changes files in your workspace.", .{ dim, r }) catch "  Reason: file change requires approval";
     }
-    return std.mem.print(buf, "  {s}Reason:{s} This action needs approval before fx can continue.", .{ dim, r }) catch "  Reason: permission required";
+    return std.mem.print(buf, "  {s}Reason:{s} This action needs approval before gm can continue.", .{ dim, r }) catch "  Reason: permission required";
 }
 
 fn approvalActionLine(buf: []u8, label: []const u8, target: []const u8) []const u8 {
@@ -2379,9 +2379,9 @@ test "goal start prompt renders its title, notice, objective, option rows and th
 
     const expected = [_]struct { row: u16, text: []const u8 }{
         .{ .row = 2, .text = "Start a goal with approvals on?" },
-        .{ .row = 3, .text = "Always Ask mode asks you before fx runs commands" },
+        .{ .row = 3, .text = "Always Ask mode asks you before gm runs commands" },
         .{ .row = 4, .text = "Start goal: ship the parser" },
-        .{ .row = 5, .text = "Best if you want fx to keep working while you are away." },
+        .{ .row = 5, .text = "Best if you want gm to keep working while you are away." },
         .{ .row = 6, .text = "1. Switch to Never Ask and start" },
         .{ .row = 7, .text = "2. Switch to Ask When Needed and start" },
         .{ .row = 8, .text = "3. Start in Always Ask" },
@@ -2396,7 +2396,7 @@ test "goal start prompt renders its title, notice, objective, option rows and th
     prompt.decision.choice_index = 2;
     var described = try composeApprovalPanelRow(alloc, prompt.projection().?, 200, 5, total);
     defer described.deinit(alloc);
-    try std.testing.expect(std.mem.find(u8, described.items, "Keep approvals on. fx will ask before risky actions") != null);
+    try std.testing.expect(std.mem.find(u8, described.items, "Keep approvals on. gm will ask before risky actions") != null);
 
     var compact_subject = try composeApprovalPanelRow(alloc, prompt.projection().?, 200, 2, interaction_state.approval_panel_rows_compact);
     defer compact_subject.deinit(alloc);
@@ -3074,7 +3074,7 @@ test "approval panel amendment starts with a dim placeholder and cursor" {
     defer row.deinit(std.testing.allocator);
 
     const cursor_start = std.mem.find(u8, row.items, "\x1b[7ma") orelse return error.TestExpectedEqual;
-    const placeholder_remainder = std.mem.find(u8, row.items, "nd tell fx what to do next") orelse return error.TestExpectedEqual;
+    const placeholder_remainder = std.mem.find(u8, row.items, "nd tell gm what to do next") orelse return error.TestExpectedEqual;
     try std.testing.expect(cursor_start < placeholder_remainder);
     try std.testing.expect(std.mem.find(u8, row.items, ui_render.statusline_style) != null);
 }

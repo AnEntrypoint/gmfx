@@ -98,7 +98,7 @@ const skill_required = [_][]const u8{"skill"};
 const capability_search_description =
     "Search installed skills and configured MCP tools for a capability. Matching MCP tools become callable on your next step.";
 const install_skill_description =
-    "Install a skill into fx's skill storage when the user asks. Pass the source as given; fx checks it.";
+    "Install a skill into gm's skill storage when the user asks. Pass the source as given; gm checks it.";
 const select_tools_description =
     "Make one or more configured MCP tools callable on your next step. Pass their exact names, such as mcp__server__tool.";
 const read_mcp_resource_description =
@@ -968,7 +968,7 @@ pub const wait_for = ToolSpec{
             .properties = &.{
                 .{ .name = "timeout", .json_type = .integer, .description = "Seconds to wait, 1 to 600." },
                 .{ .name = "task_id", .json_type = .string, .description = "Wait for this task only and return its output. Omit to wait for any running task of this agent." },
-                .{ .name = "pid", .json_type = .integer, .description = "Wait for this process ID to exit, for a process fx did not start. Cannot be combined with task_id." },
+                .{ .name = "pid", .json_type = .integer, .description = "Wait for this process ID to exit, for a process gm did not start. Cannot be combined with task_id." },
             },
             .required = &.{"timeout"},
             .additional_properties = false,
@@ -1116,10 +1116,10 @@ pub const superagent = ToolSpec{
             .properties = &.{
                 .{ .name = "action", .json_type = .string, .description = "One of list_projects, start, stop, status, instruct, journal." },
                 .{ .name = "agent", .json_type = .string, .description = "Peer name, usually its project directory name." },
-                .{ .name = "prompt", .json_type = .string, .description = "A complete user prompt for one managed root fx session." },
+                .{ .name = "prompt", .json_type = .string, .description = "A complete user prompt for one managed root gm session." },
                 .{ .name = "cwd", .json_type = .string, .description = "Project folder for the persistent peer root." },
                 .{ .name = "session", .json_type = .string, .description = "Optional saved session id to resume when the peer root starts." },
-                .{ .name = "queue", .json_type = .array, .description = "instruct only: later prompts for the same root, in order. fx sends each one when the turn before it ends.", .shape = &.{ .array_values = .{ .json_type = .string } } },
+                .{ .name = "queue", .json_type = .array, .description = "instruct only: later prompts for the same root, in order. gm sends each one when the turn before it ends.", .shape = &.{ .array_values = .{ .json_type = .string } } },
                 .{ .name = "offset", .json_type = .integer, .description = "journal only: first byte to return. Defaults to 0." },
                 .{ .name = "limit", .json_type = .integer, .description = "journal only: most bytes to return. Defaults to 4000." },
             },
@@ -2096,7 +2096,7 @@ test "built-in install_skill owns product metadata and schema" {
 
     try std.testing.expectEqualStrings("install_skill", install_skill.name);
     try std.testing.expect(std.mem.find(u8, install_skill.description, "when the user asks") != null);
-    try std.testing.expect(std.mem.find(u8, install_skill.description, "fx checks it") != null);
+    try std.testing.expect(std.mem.find(u8, install_skill.description, "gm checks it") != null);
     try std.testing.expect(std.mem.find(u8, install_skill.description, "load an already-installed skill") == null);
     try std.testing.expect(std.mem.find(u8, schema_json, "\"source\":{\"type\":\"string\"") != null);
     try std.testing.expect(std.mem.find(u8, schema_json, "\"skill\":{\"type\":\"string\"") != null);

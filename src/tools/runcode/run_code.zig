@@ -440,18 +440,18 @@ pub fn freddieCli(alloc: std.mem.Allocator, args: []const []const u8, ctx_base: 
         } else break;
     }
     if (index >= args.len) {
-        try std.Io.File.stderr().writeStreamingAll(io_mod.getIo(), "usage: fx freddie [--js-root <dir>] [--permission-mode <mode>] <profile> [args...]\n");
+        try std.Io.File.stderr().writeStreamingAll(io_mod.getIo(), "usage: gm freddie [--js-root <dir>] [--permission-mode <mode>] <profile> [args...]\n");
         return 2;
     }
     const root = (try resolveFreddieRoot(alloc, js_root, io_mod.getenv("FX_JS_ROOT"), ctx_base.workspace_root, io_mod.homeDir())) orelse {
-        try std.Io.File.stderr().writeStreamingAll(io_mod.getIo(), "fx freddie: no freddie checkout found (looked for apps/cli/src/bin.js under --js-root, FX_JS_ROOT, <project>/.fx/js and ~/.fx/js)\n");
+        try std.Io.File.stderr().writeStreamingAll(io_mod.getIo(), "gm freddie: no freddie checkout found (looked for apps/cli/src/bin.js under --js-root, FX_JS_ROOT, <project>/.fx/js and ~/.fx/js)\n");
         return 2;
     };
     defer alloc.free(root);
     const entry = try std.fs.path.join(alloc, &.{ root, freddie_entry });
     defer alloc.free(entry);
     if (comptime !build_options.edgejs) {
-        try std.Io.File.stderr().writeStreamingAll(io_mod.getIo(), "fx freddie: this build has no JavaScript engine; build with -Dedgejs=<dir>\n");
+        try std.Io.File.stderr().writeStreamingAll(io_mod.getIo(), "gm freddie: this build has no JavaScript engine; build with -Dedgejs=<dir>\n");
         return 2;
     }
     var ctx = ctx_base;

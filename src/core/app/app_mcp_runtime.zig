@@ -199,7 +199,7 @@ fn untrustedProjectServersWarningChecked(
     return try std.fmt.allocPrint(
         alloc,
         "Warning: this folder is not trusted; skipped {d} project-level MCP {s}: {s}.\n" ++
-            "  Run `fx` here and choose \"Trust this folder\", or set KIMI_CODE_TRUST_WORKSPACE=1, to enable them.\n\n",
+            "  Run `gm` here and choose \"Trust this folder\", or set KIMI_CODE_TRUST_WORKSPACE=1, to enable them.\n\n",
         .{ skipped, if (skipped == 1) "server" else "servers", names.written() },
     );
 }
@@ -312,7 +312,7 @@ pub const State = struct {
         self.reloadHost(alloc, workspace_root, registry) catch |err| {
             debug_trace.logf("mcp", "MCP reload failed err={s}", .{@errorName(err)});
             const sink = self.host_sink orelse return true;
-            sink.push(std.heap.c_allocator.print("The MCP config changed, but fx couldn't load it: {s}. Your current servers are still active.", .{mcp_verbs.describe(err)}) catch return true, true);
+            sink.push(std.heap.c_allocator.print("The MCP config changed, but gm couldn't load it: {s}. Your current servers are still active.", .{mcp_verbs.describe(err)}) catch return true, true);
         };
         return true;
     }
@@ -685,7 +685,7 @@ pub const State = struct {
             error.OutOfMemory => return err,
             else => {
                 const sink = self.host_sink orelse return;
-                sink.push(try a.dupe(u8, "/mcp: that command line has an unmatched quote or a character fx doesn't take here."), true);
+                sink.push(try a.dupe(u8, "/mcp: that command line has an unmatched quote or a character gm doesn't take here."), true);
                 return;
             },
         };
@@ -721,7 +721,7 @@ pub const State = struct {
         const thread = std.Thread.spawn(.{}, VerbJob.run, .{job}) catch |err| {
             _ = self.host_verbs.fetchSub(1, .acq_rel);
             debug_trace.logf("mcp", "MCP command not started verb={s} err={s}", .{ if (args.len > 0) args[0] else "", @errorName(err) });
-            const notice = a.print("fx couldn't start /mcp {s}: {s}. Nothing was changed; try it again.", .{ if (args.len > 0) args[0] else "", mcp_verbs.describe(err) }) catch null;
+            const notice = a.print("gm couldn't start /mcp {s}: {s}. Nothing was changed; try it again.", .{ if (args.len > 0) args[0] else "", mcp_verbs.describe(err) }) catch null;
             job.free();
             a.destroy(job);
             if (self.host_sink) |sink| if (notice) |text| sink.push(text, true);
@@ -1074,7 +1074,7 @@ pub const State = struct {
             }
             var arena: std.heap.ArenaAllocator = .init(a);
             const tools = job.list(arena.allocator()) catch |err| switch (err) {
-                error.OutOfMemory => mcp_menu.Tools{ .failed = "fx ran out of memory" },
+                error.OutOfMemory => mcp_menu.Tools{ .failed = "gm ran out of memory" },
                 else => mcp_menu.Tools{ .failed = "the server stopped answering" },
             };
             const sink = self.host_sink orelse return arena.deinit();
@@ -1597,7 +1597,7 @@ test "a headless run in an untrusted folder is warned about the project MCP serv
     try std.testing.expect(std.mem.endsWith(
         u8,
         warning,
-        ".\n  Run `fx` here and choose \"Trust this folder\", or set KIMI_CODE_TRUST_WORKSPACE=1, to enable them.\n\n",
+        ".\n  Run `gm` here and choose \"Trust this folder\", or set KIMI_CODE_TRUST_WORKSPACE=1, to enable them.\n\n",
     ));
 
     try std.testing.expect(untrustedProjectServersWarning(alloc, home, root, true) == null);
@@ -1722,5 +1722,5 @@ test "the host loads again when its config files change outside the session, onc
     }
     try std.testing.expectEqual(@as(usize, 1), notices.len);
     try std.testing.expect(notices[0].warning);
-    try std.testing.expectEqualStrings("The MCP config changed, but fx couldn't load it: ~/.fx/mcp.json isn't valid JSON. Your current servers are still active.", notices[0].text);
+    try std.testing.expectEqualStrings("The MCP config changed, but gm couldn't load it: ~/.fx/mcp.json isn't valid JSON. Your current servers are still active.", notices[0].text);
 }

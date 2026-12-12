@@ -379,7 +379,7 @@ const NativeMutation = struct {
     }
 
     pub fn restamp(self: *NativeMutation) void {
-        self.stamp_ms = leased_lock.restamp(self.lock.file, "auth", "fx login");
+        self.stamp_ms = leased_lock.restamp(self.lock.file, "auth", "gm login");
     }
 
     fn stamped(self: *NativeMutation) KeychainBackend {
@@ -417,7 +417,7 @@ const NativeMutation = struct {
     }
 
     pub fn deinit(self: *Mutation) void {
-        debug_trace.logf("auth", "fx login lock released stamp={d} at={d}", .{ self.stamp_ms, io_mod.awakeMilliTimestamp() });
+        debug_trace.logf("auth", "gm login lock released stamp={d} at={d}", .{ self.stamp_ms, io_mod.awakeMilliTimestamp() });
         self.lock.release();
         self.fx_dir.close();
         self.* = undefined;
@@ -830,7 +830,7 @@ fn lockMutationWithBackend(
         wait_ms,
         ops,
         "auth",
-        "fx login",
+        "gm login",
     ) catch |err| return session_presence.storageError(auth_file_name, err);
     var lock = taken.lock;
     errdefer lock.release();
@@ -1179,7 +1179,7 @@ fn testKeychainMutation(dir: std.Io.Dir, keychain: KeychainBackend) !Mutation {
     );
 }
 
-test "the fx login lock is stamped before each Keychain call made under it" {
+test "the gm login lock is stamped before each Keychain call made under it" {
     const alloc = std.testing.allocator;
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();

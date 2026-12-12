@@ -301,7 +301,7 @@ pub const top_level_specs = [_]TopLevelSpec{
         .summary = "Run a JavaScript body through the embedded edge.js runtime",
         .options = &run_code_options,
         .details = &.{
-            "The body receives fx (the leaf verbs, one per fx tool), require (relative files), and tjs as undefined.",
+            "The body receives gm (the leaf verbs, one per gm tool), require (relative files), and tjs as undefined.",
             "gm js <file> is the short form: the file is the first argument, and a .mjs file runs as esm.",
             "Prints one JSON line: {ok, value | error, console, console_dropped}. Exits 1 when the body fails.",
             "The same runner serves the run_code tool the model sees.",

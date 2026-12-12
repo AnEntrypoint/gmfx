@@ -644,7 +644,7 @@ test "prompts/list names the working loop and the system prompt" {
     const got = try exchange(&session, "{\"jsonrpc\":\"2.0\",\"id\":16,\"method\":\"prompts/list\"}\n");
     defer std.testing.allocator.free(got);
     try std.testing.expectEqualStrings(
-        "{\"jsonrpc\":\"2.0\",\"id\":16,\"result\":{\"prompts\":[{\"name\":\"fx-working-loop\",\"description\":\"The fx working loop: the default habits for planning, batching, waiting, verifying and reporting.\",\"arguments\":[]},{\"name\":\"fx-system\",\"description\":\"The default fx system prompt, with the working loop as its last section.\",\"arguments\":[]}]}}\n",
+        "{\"jsonrpc\":\"2.0\",\"id\":16,\"result\":{\"prompts\":[{\"name\":\"fx-working-loop\",\"description\":\"The gm working loop: the default habits for planning, batching, waiting, verifying and reporting.\",\"arguments\":[]},{\"name\":\"fx-system\",\"description\":\"The default gm system prompt, with the working loop as its last section.\",\"arguments\":[]}]}}\n",
         got,
     );
 }
@@ -654,7 +654,7 @@ test "prompts/get returns the working loop as a user message" {
     defer session.deinit();
     const got = try exchange(&session, "{\"jsonrpc\":\"2.0\",\"id\":17,\"method\":\"prompts/get\",\"params\":{\"name\":\"fx-working-loop\"}}\n");
     defer std.testing.allocator.free(got);
-    try std.testing.expect(std.mem.startsWith(u8, got, "{\"jsonrpc\":\"2.0\",\"id\":17,\"result\":{\"description\":\"The fx working loop: the default habits"));
+    try std.testing.expect(std.mem.startsWith(u8, got, "{\"jsonrpc\":\"2.0\",\"id\":17,\"result\":{\"description\":\"The gm working loop: the default habits"));
     try std.testing.expect(std.mem.indexOf(u8, got, "\"text\":\"# Working loop\\n") != null);
     try std.testing.expect(std.mem.indexOf(u8, got, ",\"messages\":[{\"role\":\"user\",\"content\":{\"type\":\"text\",\"text\":\"") != null);
     try std.testing.expect(std.mem.endsWith(u8, got, "\"}}]}}\n"));
@@ -672,7 +672,7 @@ test "tools/call runs a read-only tool inside the workspace" {
     const io = std.testing.io;
     var tmp = std.testing.tmpDir(.{ .iterate = true });
     defer tmp.cleanup();
-    try tmp.dir.writeFile(io, .{ .sub_path = "note.txt", .data = "hello from fx\n" });
+    try tmp.dir.writeFile(io, .{ .sub_path = "note.txt", .data = "hello from gm\n" });
     const workspace = try io_mod.dirRealpathAlloc(std.testing.allocator, tmp.dir, ".");
     defer std.testing.allocator.free(workspace);
     var session = Session.init(std.testing.allocator, null);

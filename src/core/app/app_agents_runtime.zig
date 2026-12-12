@@ -714,7 +714,7 @@ pub fn Runtime(comptime App: type) type {
             if (child) |value| if (value.agent.role == .subagent) return value.displayName();
             if (openInstanceCount(app) <= 1) return "main";
             const number = instanceNumber(app, child) orelse return "fx";
-            return std.mem.print(buf, "fx {d}", .{number}) catch "fx";
+            return std.mem.print(buf, "gm {d}", .{number}) catch "fx";
         }
 
         pub fn instanceNumber(app: *App, child: ?*ChildAgent) ?usize {
@@ -1236,7 +1236,7 @@ pub fn Runtime(comptime App: type) type {
             const total = openInstanceCount(app);
             if (total <= 1) return "main";
             const position = instanceNumber(app, app.agent_on_screen) orelse 1;
-            return std.mem.print(buf, "fx {d}/{d}", .{ position, total }) catch "fx";
+            return std.mem.print(buf, "gm {d}/{d}", .{ position, total }) catch "fx";
         }
 
         pub fn rootInstance(app: *App, child: *const ChildAgent) *AppAgent {

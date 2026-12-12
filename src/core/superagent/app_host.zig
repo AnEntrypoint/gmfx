@@ -441,9 +441,9 @@ fn AppHost(comptime App: type) type {
             }
             self.saveLedger();
             const text = if (held)
-                try std.fmt.allocPrint(alloc, "queued on persistent agent {s} behind its running work ({d} queued); fx sends each queued item when the turn before it ends, so do not instruct it again", .{ root.name, root.queue.items.len })
+                try std.fmt.allocPrint(alloc, "queued on persistent agent {s} behind its running work ({d} queued); gm sends each queued item when the turn before it ends, so do not instruct it again", .{ root.name, root.queue.items.len })
             else if (root.queue.items.len > 0)
-                try std.fmt.allocPrint(alloc, "sent as a normal root user prompt to persistent agent {s}, with {d} more queued; fx sends each queued item when the turn before it ends", .{ root.name, root.queue.items.len })
+                try std.fmt.allocPrint(alloc, "sent as a normal root user prompt to persistent agent {s}, with {d} more queued; gm sends each queued item when the turn before it ends", .{ root.name, root.queue.items.len })
             else
                 try std.fmt.allocPrint(alloc, "queued as a normal root user prompt on persistent agent {s}", .{root.name});
             return .{
@@ -765,7 +765,7 @@ fn AppHost(comptime App: type) type {
             started.sends = sends;
             started.turn_ends = turn_ends;
             if (lost_job_wait) {
-                const text = runtime.jobResultPrompt(alloc, "fx lost this root while it waited for the job, so the job's result was not read. Check the job yourself.") catch return;
+                const text = runtime.jobResultPrompt(alloc, "gm lost this root while it waited for the job, so the job's result was not read. Check the job yourself.") catch return;
                 defer alloc.free(text);
                 self.send(started, text, "runtime") catch |err| self.handToOwner(started, "", @errorName(err));
                 return;
