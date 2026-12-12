@@ -354,11 +354,11 @@ test "FetchURL keeps the timeout the model gave so the tool can refuse it, while
 
 fn wrapBody(alloc: std.mem.Allocator, body: []const u8, format: Format) ![:0]u8 {
     switch (format) {
-        .cjs => return std.fmt.allocPrintSentinel(alloc, "(async function body(gm, require, tjs) {{{s}\n}})", .{body}, 0),
+        .cjs => return std.fmt.allocPrintSentinel(alloc, "(async function body(fx, require, tjs) {{{s}\n}})", .{body}, 0),
         .esm => {
             const hoisted = try imports.hoist(alloc, body);
             defer hoisted.deinit(alloc);
-            return std.fmt.allocPrintSentinel(alloc, "{s}export default async function body(gm, require, tjs) {{{s}\n}}\n", .{ hoisted.imports, hoisted.code }, 0);
+            return std.fmt.allocPrintSentinel(alloc, "{s}export default async function body(fx, require, tjs) {{{s}\n}}\n", .{ hoisted.imports, hoisted.code }, 0);
         },
     }
 }

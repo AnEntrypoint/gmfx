@@ -1867,9 +1867,9 @@ const playwriter_route_tool = blk: {
     break :blk tool;
 };
 
-const gm_route_tool = blk: {
+const fx_route_tool = blk: {
     var tool = run_code_route_tool;
-    tool.name = "gm_run_code";
+    tool.name = "fx_run_code";
     break :blk tool;
 };
 
@@ -1902,9 +1902,9 @@ test "run_code_route refuses a denied call and never executes it" {
     try std.testing.expectEqual(@as(usize, 0), run_code_route_calls);
 }
 
-test "run_code_route sends gm and playwriter named calls through the same gate" {
+test "run_code_route sends fx and playwriter named calls through the same gate" {
     run_code_route_calls = 0;
-    const registry = Registry{ .tools = &.{ playwriter_route_tool, gm_route_tool } };
+    const registry = Registry{ .tools = &.{ playwriter_route_tool, fx_route_tool } };
 
     const denied_playwriter = try dispatchToolCall(.{ .allocator = std.testing.allocator }, registry, .{
         .id = "route-playwriter-denied",
@@ -1915,22 +1915,22 @@ test "run_code_route sends gm and playwriter named calls through the same gate" 
     try std.testing.expectEqual(.failure, denied_playwriter.status);
     try expectPermissionDeniedBody(denied_playwriter.body, "playwriter_execute", .permission_required);
 
-    const denied_gm = try dispatchToolCall(.{ .allocator = std.testing.allocator }, registry, .{
-        .id = "route-gm-denied",
-        .name = "gm_run_code",
+    const denied_fx = try dispatchToolCall(.{ .allocator = std.testing.allocator }, registry, .{
+        .id = "route-fx-denied",
+        .name = "fx_run_code",
         .arguments_json = "deny",
     });
-    defer denied_gm.deinit(std.testing.allocator);
-    try expectPermissionDeniedBody(denied_gm.body, "gm_run_code", .permission_required);
+    defer denied_fx.deinit(std.testing.allocator);
+    try expectPermissionDeniedBody(denied_fx.body, "fx_run_code", .permission_required);
     try std.testing.expectEqual(@as(usize, 0), run_code_route_calls);
 
-    const allowed_gm = try dispatchToolCall(.{ .allocator = std.testing.allocator, .permission_mode = .yolo }, registry, .{
-        .id = "route-gm-allowed",
-        .name = "gm_run_code",
+    const allowed_fx = try dispatchToolCall(.{ .allocator = std.testing.allocator, .permission_mode = .yolo }, registry, .{
+        .id = "route-fx-allowed",
+        .name = "fx_run_code",
         .arguments_json = "deny",
     });
-    defer allowed_gm.deinit(std.testing.allocator);
-    try std.testing.expectEqual(.success, allowed_gm.status);
+    defer allowed_fx.deinit(std.testing.allocator);
+    try std.testing.expectEqual(.success, allowed_fx.status);
     try std.testing.expectEqual(@as(usize, 1), run_code_route_calls);
 }
 
