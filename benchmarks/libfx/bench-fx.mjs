@@ -83,7 +83,7 @@ async function runChild() {
   const agent = await createFxEngine({
     backend,
     nativeAddon: resolve(repoRoot, "zig-out/lib/libfx.node"),
-    wasm: resolve(repoRoot, "zig-out/bin/gm-core.wasm"),
+    wasm: resolve(repoRoot, "zig-out/bin/fx-core.wasm"),
     fetch: tracedFetch,
     home: repoRoot,
     workspaceRoot: repoRoot,

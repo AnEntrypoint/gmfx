@@ -12,7 +12,7 @@ import { createFxEngine, createMemoryPersistence } from "../node.js";
 const backend = process.argv[2] || "native";
 const scriptDir = fileURLToPath(new URL(".", import.meta.url));
 const addon = resolve(scriptDir, "../../zig-out/lib/libfx.node");
-const wasm = await readFile(resolve(scriptDir, "../../zig-out/bin/gm-core.wasm"));
+const wasm = await readFile(resolve(scriptDir, "../../zig-out/bin/fx-core.wasm"));
 const usage = { inputTokens: { total: 1 }, outputTokens: { total: 1 } };
 
 

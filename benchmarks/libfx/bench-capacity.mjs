@@ -91,7 +91,7 @@ async function quiesce() {
 const options = {
   backend,
   nativeAddon: resolve(root, "zig-out/lib/libfx.node"),
-  wasm: resolve(root, "zig-out/bin/gm-core.wasm"),
+  wasm: resolve(root, "zig-out/bin/fx-core.wasm"),
   fetch(input, init) {
     return fetch(init.method === "GET" ? `http://127.0.0.1:${server.address().port}/models` : input, init);
   },

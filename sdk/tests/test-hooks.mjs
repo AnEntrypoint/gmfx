@@ -12,7 +12,7 @@ const base = {
   backend,
   nativeAddon: new URL("../../zig-out/lib/libfx.node", import.meta.url),
   ...(backend === "wasm"
-    ? { wasm: await readFile(new URL("../../zig-out/bin/gm-core.wasm", import.meta.url)) }
+    ? { wasm: await readFile(new URL("../../zig-out/bin/fx-core.wasm", import.meta.url)) }
     : {}),
   apiKey: "hook-fixture-credential",
   model: "fixture/hooks",

@@ -19,7 +19,7 @@ const agent = await createFxEngine({
   model: "sdk/step-model",
   ...(backend === "native"
     ? { nativeAddon: resolve(scriptDir, "../../zig-out/lib/libfx.node") }
-    : { wasm: await readFile(resolve(scriptDir, "../../zig-out/bin/gm-core.wasm")) }),
+    : { wasm: await readFile(resolve(scriptDir, "../../zig-out/bin/fx-core.wasm")) }),
   fetch(_url, init = {}) {
     if (init.method === "GET") {
       return Response.json({ object: "list", data: [{ id: "sdk/step-model", type: "language", tags: ["tool-use"] }] });

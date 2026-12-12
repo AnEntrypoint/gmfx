@@ -334,7 +334,7 @@
         }]) : { instructions: "", tools: [] };
         agent = await createFxEngine({
           wasm: location.hostname === "localhost" || location.hostname === "127.0.0.1"
-            ? "../zig-out/bin/gm-core.wasm"
+            ? "../zig-out/bin/fx-core.wasm"
             : "./fx-core.wasm",
           apiKey: localStorage.getItem("FX_API_KEY") || "sdk-test-key",
           ...(initialModel ? { model: initialModel } : {}),

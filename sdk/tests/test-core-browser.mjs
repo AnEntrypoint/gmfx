@@ -226,7 +226,7 @@ try {
         expression: `(async () => {
           const expect = ${expect.toString()};
           const { createFxEngine } = await import('/sdk/browser.js');
-          const response = await fetch('/zig-out/bin/gm-core.wasm', { cache: 'no-store' });
+          const response = await fetch('/zig-out/bin/fx-core.wasm', { cache: 'no-store' });
           expect(response.ok, 'local core WASM fetch failed: ' + response.status);
           const wasm = await response.arrayBuffer();
           const astra = 'openai/gpt-6-astra';

@@ -29,7 +29,7 @@ if (!worldRoot || !existsSync(join(worldRoot, "node_modules/@workflow/world-loca
 const { createWorld } = await import(pathToFileURL(join(worldRoot, "node_modules/@workflow/world-local/dist/index.js")).href);
 const scriptDir = fileURLToPath(new URL(".", import.meta.url));
 const addon = resolve(scriptDir, "../../zig-out/lib/libfx.node");
-const wasm = backend === "wasm" ? await readFile(resolve(scriptDir, "../../zig-out/bin/gm-core.wasm")) : null;
+const wasm = backend === "wasm" ? await readFile(resolve(scriptDir, "../../zig-out/bin/fx-core.wasm")) : null;
 const usage = { inputTokens: { total: 1 }, outputTokens: { total: 1 } };
 
 const textOf = (message) => typeof message.content === "string"

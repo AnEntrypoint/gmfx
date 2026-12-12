@@ -44,7 +44,7 @@ export function sleep(ms, signal) {
 let wasmBytes = null;
 
 export async function agentOptions({ backend, fetch, tools = [], checkpoint, persistence, sessionId }) {
-  if (backend === "wasm") wasmBytes ??= await readFile(resolve(repoRoot, "zig-out/bin/gm-core.wasm"));
+  if (backend === "wasm") wasmBytes ??= await readFile(resolve(repoRoot, "zig-out/bin/fx-core.wasm"));
   return {
     backend,
     nativeAddon: resolve(repoRoot, "zig-out/lib/libfx.node"),

@@ -51,7 +51,7 @@ let activeSample = 0;
 const agent = await createFxEngine({
   backend,
   nativeAddon: resolve(root, "zig-out/lib/libfx.node"),
-  ...(backend === "wasm" ? { wasm: await readFile(resolve(root, "zig-out/bin/gm-core.wasm")) } : {}),
+  ...(backend === "wasm" ? { wasm: await readFile(resolve(root, "zig-out/bin/fx-core.wasm")) } : {}),
   fetch(input, init) {
     return fetch(init.method === "GET" ? `http://127.0.0.1:${server.address().port}/models` : input, init);
   },

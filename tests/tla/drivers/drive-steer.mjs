@@ -43,7 +43,7 @@ const verbose = args.includes("--verbose");
 let seed = Number(option("seed", 1));
 const here = fileURLToPath(new URL(".", import.meta.url));
 const addon = resolve(here, "../../../zig-out/lib/libfx.node");
-const wasm = backend === "wasm" ? await readFile(resolve(here, "../../../zig-out/bin/gm-core.wasm")) : undefined;
+const wasm = backend === "wasm" ? await readFile(resolve(here, "../../../zig-out/bin/fx-core.wasm")) : undefined;
 const { appWorldAt, closeAppWorlds } = durabilityKind === "world" ? await import("../../../sdk/tests/app-world.mjs") : {};
 const durableInternals = Symbol.for("libfx.durableInternals");
 const stepTimeoutMs = 8000;

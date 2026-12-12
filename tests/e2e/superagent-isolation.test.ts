@@ -24,7 +24,7 @@ const WAITING = "isolation waiting for the root event";
 const STATUS_SEEN = "isolation status seen";
 const EVENT_SEEN = "isolation event received";
 const HYPERAGENT = "/workspace/hyperagent";
-const FOREIGN_NAMES = ["airc", "gm", "gm-core", "hyperagent", "tmux", "script", "screen"];
+const FOREIGN_NAMES = ["airc", "gm", "fx-core", "hyperagent", "tmux", "script", "screen"];
 
 const roots: string[] = [];
 const gateways: Array<{ stop(): void }> = [];

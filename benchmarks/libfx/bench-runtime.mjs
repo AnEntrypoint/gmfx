@@ -82,7 +82,7 @@ const tracedFetch = async (input, init = {}) => {
 const agentOptions = (gatewayChatUrl) => ({
   backend,
   nativeAddon: resolve(root, "zig-out/lib/libfx.node"),
-  wasm: resolve(root, "zig-out/bin/gm-core.wasm"),
+  wasm: resolve(root, "zig-out/bin/fx-core.wasm"),
   fetch: tracedFetch,
   apiKey: "runtime-benchmark-key",
   gatewayChatUrl,

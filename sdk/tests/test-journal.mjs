@@ -13,7 +13,7 @@ const sourceBackend = process.argv[2] || "native";
 const targetBackend = process.argv[3] || "wasm";
 const scriptDir = fileURLToPath(new URL(".", import.meta.url));
 const addon = resolve(scriptDir, "../../zig-out/lib/libfx.node");
-const wasm = await readFile(resolve(scriptDir, "../../zig-out/bin/gm-core.wasm"));
+const wasm = await readFile(resolve(scriptDir, "../../zig-out/bin/fx-core.wasm"));
 const usage = { inputTokens: { total: 1 }, outputTokens: { total: 1 } };
 
 const textOf = (message) => typeof message.content === "string"

@@ -53,7 +53,7 @@ const baseOptions = {
   model: "sdk/tool-model",
   ...(backend === "native"
     ? { nativeAddon: resolve(scriptDir, "../../zig-out/lib/libfx.node") }
-    : { wasm: await readFile(resolve(scriptDir, "../../zig-out/bin/gm-core.wasm")) }),
+    : { wasm: await readFile(resolve(scriptDir, "../../zig-out/bin/fx-core.wasm")) }),
 };
 
 async function collectTurn(agent, input) {

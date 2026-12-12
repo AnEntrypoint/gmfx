@@ -165,13 +165,13 @@ jobs:
       - name: Shrink core WASM surface with wasm-opt
         run: |
           npm ci --prefix sdk/tools
-          node sdk/scripts/optimize-wasm.mjs zig-out/bin/gm-core.wasm
+          node sdk/scripts/optimize-wasm.mjs zig-out/bin/fx-core.wasm
 
       - name: Share core WASM surface with SDK jobs
         uses: actions/upload-artifact@v4
         with:
           name: sdk-wasm
-          path: zig-out/bin/gm-core.wasm
+          path: zig-out/bin/fx-core.wasm
           if-no-files-found: error
           retention-days: 1
 

@@ -105,7 +105,7 @@ const baseOptions = {
   apiKey: "sdk-images-test-key",
   ...(backend === "native"
     ? { nativeAddon: resolve(scriptDir, "../../zig-out/lib/libfx.node") }
-    : { wasm: await readFile(resolve(scriptDir, "../../zig-out/bin/gm-core.wasm")) }),
+    : { wasm: await readFile(resolve(scriptDir, "../../zig-out/bin/fx-core.wasm")) }),
 };
 const createAgent = (gateway, overrides) =>
   createFxEngine({ ...baseOptions, fetch: gateway.fetch, ...overrides });
