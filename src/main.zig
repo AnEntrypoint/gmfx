@@ -2090,6 +2090,7 @@ const App = struct {
 
     fn effectiveToolSet(self: *const App, agent: *const agents.Agent) tool_set_contract.ToolSet {
         if (comptime host_profile.tools) {
+            if (agent == &self.main_agent) return builtin_tools.root_set;
             if (agent.profile_tools) |profile_tools| return profile_tools;
             return builtin_tools.advertisementSetForTower(
                 self.web_search_runtime.provider != null,

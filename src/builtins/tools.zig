@@ -1366,6 +1366,16 @@ pub fn isReadOnlyToolName(name: []const u8) bool {
     return false;
 }
 
+pub const root_order = [_][]const u8{"superagent"};
+
+const root_tools = [_]tool_dispatch.Tool{superagent};
+
+pub const root_set = tool_set_contract.ToolSet{
+    .registry = .{ .tools = root_tools[0..] },
+    .order = root_order[0..],
+    .read_only_tool_names = &.{},
+};
+
 pub const advertisement_set = tool_set_contract.ToolSet{
     .registry = registry,
     .order = advertisement_order[0..],
@@ -2557,4 +2567,17 @@ test "NotifyUser is advertised only when the session reports notification suppor
     const open = advertisementSetFor(true, false, true);
     try std.testing.expect(nameInSet(open.order, "NotifyUser"));
     try std.testing.expect(nameInSet(open.order, "WaitFor"));
+}
+
+test "the root agent is offered only the superagent tool, and a child agent keeps run_code alone" {
+    var root = try tool_projection.buildModelToolProjectionForSet(std.testing.allocator, root_set, .{});
+    defer root.deinit(std.testing.allocator);
+    try std.testing.expectEqual(@as(usize, 1), root.advertised_names.len);
+    try std.testing.expectEqualStrings("superagent", root.advertised_names[0]);
+    try std.testing.expect(!tool_projection.containsName(root.advertised_names, "run_code"));
+
+    var child = try tool_projection.buildModelToolProjectionForSet(std.testing.allocator, advertisement_set, .{});
+    defer child.deinit(std.testing.allocator);
+    try std.testing.expectEqual(@as(usize, 1), child.advertised_names.len);
+    try std.testing.expectEqualStrings("run_code", child.advertised_names[0]);
 }
