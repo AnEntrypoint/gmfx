@@ -132,7 +132,7 @@ async function waitForFileText(path: string, text: string): Promise<void> {
 
 
 test(
-  "a second fx waits for another's slow login refresh and uses its login",
+  "a second gm waits for another's slow login refresh and uses its login",
   async () => {
     const home = mkdtempSync(join(tmpdir(), "fx-auth-refresh-slow-holder-e2e-"));
     let markRefreshStarted = () => {};
@@ -270,7 +270,7 @@ function startFakeSubscription(provider: Subscription, refreshedAccessToken: str
 
 for (const provider of ["codex", "grok"] as const) {
   test(
-    `a second fx waits for another's slow ${provider} login refresh and uses its login`,
+    `a second gm waits for another's slow ${provider} login refresh and uses its login`,
     async () => {
       const home = mkdtempSync(join(tmpdir(), `fx-auth-refresh-slow-${provider}-e2e-`));
       let markRefreshStarted = () => {};
@@ -392,7 +392,7 @@ test(
         logoutResult.code,
         `stdout: ${logoutResult.stdout}\nstderr: ${logoutResult.stderr}`,
       ).toBe(0);
-      expect(logoutResult.stdout).toBe("Signed out of fx.\n");
+      expect(logoutResult.stdout).toBe("Signed out of gm.\n");
       expect(tokenRequestCount).toBe(1);
       expect(existsSync(join(home, ".fx", "auth.json"))).toBe(false);
       const revocations = oauth.requests.filter(
@@ -414,7 +414,7 @@ test(
 );
 
 test(
-  "fx ask refreshes an expired login then forces one refresh and retry after 401",
+  "gm ask refreshes an expired login then forces one refresh and retry after 401",
   async () => {
     const home = mkdtempSync(join(tmpdir(), "fx-auth-refresh-e2e-"));
     const oauth = startFakeOAuth(
@@ -520,14 +520,14 @@ test(
         `stdout: ${status.stdout}\nstderr: ${status.stderr}`,
       ).toBe(0);
       const statusJson = JSON.parse(status.stdout);
-      expect(statusJson.auth).toBe("fx login");
+      expect(statusJson.auth).toBe("gm login");
       expect(statusJson.auth_expired).toBe(true);
       expect(statusJson.auth_refreshable).toBe(true);
 
       const doctor = await runFx(["doctor", "--json"], { env, timeoutMs: TIMEOUT });
       expect(doctor.code).toBe(0);
       const doctorJson = JSON.parse(doctor.stdout);
-      expect(doctorJson.auth).toBe("fx login");
+      expect(doctorJson.auth).toBe("gm login");
       expect(doctorJson.auth_expired).toBe(true);
       const authCheck = doctorJson.checks.find(
         (check: { name: string }) => check.name === "auth",
@@ -549,7 +549,7 @@ test(
 );
 
 test(
-  "fx ask keeps a failed API key selected when login also exists",
+  "gm ask keeps a failed API key selected when login also exists",
   async () => {
     const home = mkdtempSync(join(tmpdir(), "fx-auth-source-failure-e2e-"));
     const tracePath = join(home, "trace.log");
@@ -669,7 +669,7 @@ test(
       );
       expect(rejected.code).toBe(1);
       expect(rejected.stderr).toBe(
-        "fx ask: AI_GATEWAY_API_KEY authentication failed · HTTP 401\n",
+        "gm ask: AI_GATEWAY_API_KEY authentication failed · HTTP 401\n",
       );
       const rejectedJson = JSON.parse(rejected.stdout);
       expect(rejectedJson).toMatchObject({ exit_code: 1, steps: 0, tool_calls: [] });
@@ -770,7 +770,7 @@ test(
 
       const logout = await runFx(["logout"], { env, timeoutMs: TIMEOUT });
       expect(logout.code).toBe(0);
-      expect(logout.stdout).toBe("Signed out of fx.\n");
+      expect(logout.stdout).toBe("Signed out of gm.\n");
       expect(logout.stderr).toBe("");
 
       expect(
@@ -840,7 +840,7 @@ test(
       });
 
       expect(logout.code).toBe(0);
-      expect(logout.stdout).toBe("Signed out of fx.\n");
+      expect(logout.stdout).toBe("Signed out of gm.\n");
       expect(logout.stderr).toBe("");
       expect(invalidIssuer.requests).toEqual([]);
       expect(logout.stdout).not.toContain("expired-access-token");

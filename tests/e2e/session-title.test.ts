@@ -72,7 +72,7 @@ function titleRequests(gateway: ReturnType<typeof startTitleAwareGateway>) {
   return gateway.titleRequests;
 }
 
-test("fx ask generates a model title for a fresh session", async () => {
+test("gm ask generates a model title for a fresh session", async () => {
   const root = createFixtureRoot("ask");
   const gateway = startTitleAwareGateway();
   try {
@@ -103,7 +103,7 @@ test("fx ask generates a model title for a fresh session", async () => {
   }
 });
 
-test("fx ask keeps the derived title when session_titles is off", async () => {
+test("gm ask keeps the derived title when session_titles is off", async () => {
   const root = createFixtureRoot("disabled", JSON.stringify({ session_titles: false }));
   const gateway = startTitleAwareGateway();
   try {
@@ -121,7 +121,7 @@ test("fx ask keeps the derived title when session_titles is off", async () => {
   }
 });
 
-test("fx ask keeps the derived title when the title model output is unusable", async () => {
+test("gm ask keeps the derived title when the title model output is unusable", async () => {
   const root = createFixtureRoot("unusable");
   const gateway = startDynamicFakeGateway(_raw => fakeGatewayFinalText("MAIN_ANSWER_OK"), {
     models: [{ id: MAIN_MODEL, type: "language", tags: ["tool-use"] }],
@@ -144,7 +144,7 @@ test("fx ask keeps the derived title when the title model output is unusable", a
   }
 });
 
-test("fx ask exits soon after its answer while the title request never answers", async () => {
+test("gm ask exits soon after its answer while the title request never answers", async () => {
   const root = createFixtureRoot("title-hang");
   let titleArrived = false;
   const gateway = startDynamicFakeGateway(_raw => fakeGatewayFinalText("MAIN_ANSWER_OK"), {
@@ -186,7 +186,7 @@ test("fx ask exits soon after its answer while the title request never answers",
   }
 }, 45_000);
 
-test("fx ask keeps a generated title that arrives soon after its answer", async () => {
+test("gm ask keeps a generated title that arrives soon after its answer", async () => {
   const root = createFixtureRoot("title-late");
   const gateway = startDynamicFakeGateway(_raw => fakeGatewayFinalText("MAIN_ANSWER_OK"), {
     models: [{ id: MAIN_MODEL, type: "language", tags: ["tool-use"] }],
@@ -207,7 +207,7 @@ test("fx ask keeps a generated title that arrives soon after its answer", async 
   }
 }, 45_000);
 
-test("fx ask exits promptly on SIGINT while its title request never answers", async () => {
+test("gm ask exits promptly on SIGINT while its title request never answers", async () => {
   const root = createFixtureRoot("interrupt");
   let chatArrived!: () => void;
   let titleArrived!: () => void;

@@ -76,7 +76,7 @@ test.skipIf(!tmuxAvailable())("Trust and continue records the folder and the nex
   }
 }, TIMEOUT);
 
-test.skipIf(!tmuxAvailable())("Exit leaves fx with a zero status before any session is created", async () => {
+test.skipIf(!tmuxAvailable())("Exit leaves gm with a zero status before any session is created", async () => {
   const profile = new Profile("workspace-trust-exit");
   let passed = false;
   let session: TmuxSession | undefined;

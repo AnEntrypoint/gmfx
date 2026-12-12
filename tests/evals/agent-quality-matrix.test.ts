@@ -16,7 +16,7 @@ import {
 
 const INITIAL_OR_RUNNABLE_PROMPTS = [
   "Investigate how this repo changelog works in the GitHub repo.",
-  "Look for changes/last commits in fx.",
+  "Look for changes/last commits in gm.",
   "Find where slash commands are defined.",
   "Find every use of command policy.",
   "Investigate how command policy is wired in this repo.",

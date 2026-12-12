@@ -173,7 +173,7 @@ export const AGENT_QUALITY_BASELINE_MATRIX: readonly AgentQualityMatrixRow[] = [
   },
   {
     id: "git-history-local",
-    userPrompt: "Look for changes/last commits in fx.",
+    userPrompt: "Look for changes/last commits in gm.",
     failureCategory: "local search",
     expectedFirstTool: {
       category: "local git command",

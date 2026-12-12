@@ -72,7 +72,7 @@ const fixtureServer = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-describe("fx mcp", () => {
+describe("gm mcp", () => {
   test("add writes each file and keeps every key it doesn't know", async () => {
 
     const root = createRoot('{"theme":"dark","mcp":{"old":{"command":"true","environment":{"A":"1"},"startupTimeoutMs":1.50}}}');
@@ -120,7 +120,7 @@ describe("fx mcp", () => {
 
     const bad = await mcp(root, "add", "bad name", "https://b/mcp");
     expect(bad.code).toBe(2);
-    expect(bad.stderr).toStartWith("'bad name' can't be a server name: use letters, digits, '-' and '_'.\nusage: fx mcp add ");
+    expect(bad.stderr).toStartWith("'bad name' can't be a server name: use letters, digits, '-' and '_'.\nusage: gm mcp add ");
     const notUrl = await mcp(root, "add", "web2", "mcp.example");
     expect(notUrl.code).toBe(2);
     expect(notUrl.stderr).toStartWith("'mcp.example' isn't a URL. A stdio server's command goes after --.\n");
@@ -223,7 +223,7 @@ describe("fx mcp", () => {
 
     const empty = await mcp(createRoot(), "list");
     expect(empty.code).toBe(0);
-    expect(empty.stdout).toBe("No MCP servers configured. Add one with: fx mcp add NAME URL\n");
+    expect(empty.stdout).toBe("No MCP servers configured. Add one with: gm mcp add NAME URL\n");
   });
 
   test("show connects to a server and lists its tools; a broken one exits 1", async () => {
@@ -247,7 +247,7 @@ describe("fx mcp", () => {
 
     const unknown = await mcp(root, "show", "nope");
     expect(unknown.code).toBe(1);
-    expect(unknown.stderr).toBe("No MCP server named nope. fx mcp list shows them.\n");
+    expect(unknown.stderr).toBe("No MCP server named nope. gm mcp list shows them.\n");
   });
 
   test("a variable a header can't carry holds its server back instead of aborting fx", async () => {
@@ -310,7 +310,7 @@ describe("fx mcp", () => {
     expect(profile.code).toBe(1);
 
     expect(profile.stderr).toBe(
-      "fx mcp remove: --profile is deprecated and stops working in fx 0.0.18; use --global\nNo MCP server named twin in ~/.fx/mcp.json.\n",
+      "gm mcp remove: --profile is deprecated and stops working in fx 0.0.18; use --global\nNo MCP server named twin in ~/.fx/mcp.json.\n",
     );
   });
 
@@ -372,23 +372,23 @@ describe("fx mcp", () => {
     const root = createRoot();
     const overview = await mcp(root);
     expect(overview.code).toBe(0);
-    expect(overview.stdout).toStartWith("usage: fx mcp COMMAND\n\n  list [--json]               configured servers; never connects\n");
+    expect(overview.stdout).toStartWith("usage: gm mcp COMMAND\n\n  list [--json]               configured servers; never connects\n");
     const verbHelp = await mcp(root, "remove", "-h");
     expect(verbHelp.code).toBe(0);
-    expect(verbHelp.stdout).toBe("usage: fx mcp remove [--global | --project | --scope user|project|local] NAME\n");
+    expect(verbHelp.stdout).toBe("usage: gm mcp remove [--global | --project | --scope user|project|local] NAME\n");
 
     const unknownVerb = await mcp(root, "nope");
     expect(unknownVerb.code).toBe(2);
-    expect(unknownVerb.stderr).toStartWith("'nope' isn't an fx mcp command.\nusage: fx mcp COMMAND\n");
+    expect(unknownVerb.stderr).toStartWith("'nope' isn't an gm mcp command.\nusage: gm mcp COMMAND\n");
     const badFlag = await mcp(root, "logout", "--json", "x");
     expect(badFlag.code).toBe(2);
-    expect(badFlag.stderr).toBe("fx mcp logout: unknown flag --json\nusage: fx mcp logout NAME\n");
+    expect(badFlag.stderr).toBe("gm mcp logout: unknown flag --json\nusage: gm mcp logout NAME\n");
 
     for (const [args, message] of [
-      [["auth", "x"], "fx mcp auth is now fx mcp login NAME.\n"],
-      [["trust", "approve", "x"], "fx mcp trust is now fx mcp approve NAME and fx mcp reject NAME.\n"],
-      [["path"], "fx mcp path is gone: fx mcp list shows each server's file.\n"],
-      [["list", "--connect"], "fx mcp list --connect is now fx mcp show NAME.\n"],
+      [["auth", "x"], "gm mcp auth is now gm mcp login NAME.\n"],
+      [["trust", "approve", "x"], "gm mcp trust is now gm mcp approve NAME and gm mcp reject NAME.\n"],
+      [["path"], "gm mcp path is gone: gm mcp list shows each server's file.\n"],
+      [["list", "--connect"], "gm mcp list --connect is now gm mcp show NAME.\n"],
     ] as const) {
       const old = await mcp(root, ...args);
       expect(old.code).toBe(2);
@@ -398,7 +398,7 @@ describe("fx mcp", () => {
     expect(existsSync(root.profilePath)).toBe(false);
   });
 
-  test("fx mcp commands keep a trace when FX_TRACE_LOG asks for one", async () => {
+  test("gm mcp commands keep a trace when FX_TRACE_LOG asks for one", async () => {
     const root = createRoot({ mcp: { noisy: { command: "sh", args: ["-c", "echo trace-me >&2; exit 3"], startupTimeoutMs: 2_000 } } });
     const trace = join(root.home, "trace.log");
     const show = await runFx(["mcp", "show", "noisy"], { cwd: root.workspace, env: { ...root.env, FX_TRACE_LOG: trace, FX_TRACE_SCOPES: "mcp" }, timeoutMs: 20_000 });
@@ -602,7 +602,7 @@ describe("/mcp in the shell", () => {
     }
   }, 90_000);
 
-  test.skipIf(!tmuxAvailable())("a server added by fx mcp outside the session waits for the next session, and one removed stays listed as removed", async () => {
+  test.skipIf(!tmuxAvailable())("a server added by gm mcp outside the session waits for the next session, and one removed stays listed as removed", async () => {
     const root = createRoot({ mcpServers: { fixture: fixtureServer() } });
     gateway = startFakeGateway([fakeGatewayFinalText("first done"), fakeGatewayFinalText("second done")], {
       models: [{ id: "openai/gpt-5", type: "language", tags: ["tool-use"] }],
@@ -709,7 +709,7 @@ describe("/mcp in the shell", () => {
 
       await tui.sendText("/mcp list");
       await tui.waitForText("No MCP servers configured", 10_000);
-      expect(await tui.captureFullScrollback()).toContain(".mcp.json server 'unknown' was skipped: fx can't read it.");
+      expect(await tui.captureFullScrollback()).toContain(".mcp.json server 'unknown' was skipped: gm can't read it.");
       await tui.kill();
       tui = null;
       gateway.stop();
@@ -897,7 +897,7 @@ describe("/mcp in the shell", () => {
     failureNotes = null;
   }, 90_000);
 
-  test.skipIf(!tmuxAvailable() || !existsSync("/usr/bin/prlimit"))("a menu choice that cannot start its thread says so, changes nothing, and fx keeps running", async () => {
+  test.skipIf(!tmuxAvailable() || !existsSync("/usr/bin/prlimit"))("a menu choice that cannot start its thread says so, changes nothing, and gm keeps running", async () => {
     const root = createRoot({ mcpServers: { web: { type: "http", url: "https://w.example/mcp" } } });
     gateway = startFakeGateway([], { models: [{ id: "openai/gpt-5", type: "language", tags: ["tool-use"] }] });
     const tracePath = join(root.home, "fx-trace.log");
@@ -963,8 +963,8 @@ describe("/mcp in the shell", () => {
   }, 60_000);
 });
 
-describe("fx ask", () => {
-  test("fx ask names unapproved project servers and the command that approves them", async () => {
+describe("gm ask", () => {
+  test("gm ask names unapproved project servers and the command that approves them", async () => {
     const root = createRoot(undefined, { mcpServers: { proj: fixtureServer() } });
     gateway = startFakeGateway([fakeGatewayFinalText("done")], { models: [{ id: "openai/gpt-5", type: "language", tags: ["tool-use"] }] });
     const result = await runFx(["ask", "--no-save", "hello"], {
@@ -973,7 +973,7 @@ describe("fx ask", () => {
       timeoutMs: 30_000,
     });
     expect(result.stderr).toContain("Warning: this folder is not trusted; skipped 1 project-level MCP server: proj.");
-    expect(result.stderr).toContain("fx ask: skipped unapproved project MCP servers: proj. Approve with fx mcp approve <name> before retrying.");
+    expect(result.stderr).toContain("gm ask: skipped unapproved project MCP servers: proj. Approve with gm mcp approve <name> before retrying.");
   }, 60_000);
 
   test("a project server whose name holds an escape sequence is skipped with an escaped note, never printed raw", async () => {
@@ -996,13 +996,13 @@ describe("fx ask", () => {
       timeoutMs: 30_000,
     });
     expect(ask.stderr).toContain(note);
-    expect(ask.stderr).toContain("fx ask: skipped unapproved project MCP servers: proj. Approve");
+    expect(ask.stderr).toContain("gm ask: skipped unapproved project MCP servers: proj. Approve");
     expect(ask.stdout + ask.stderr).not.toContain("\u001b");
   }, 60_000);
 
   test("a profile with both mcpServers and mcp names each server it leaves out", async () => {
     const root = createRoot({ mcpServers: { alpha: fixtureServer() }, mcp: { beta: fixtureServer() } });
-    const note = "note: ~/.fx/mcp.json server 'beta' was skipped: the file has both \"mcpServers\" and \"mcp\", and fx reads only \"mcpServers\"; merge them into one.";
+    const note = "note: ~/.fx/mcp.json server 'beta' was skipped: the file has both \"mcpServers\" and \"mcp\", and gm reads only \"mcpServers\"; merge them into one.";
 
     const list = await runFx(["mcp", "list"], { cwd: root.workspace, env: root.env, timeoutMs: 30_000 });
     expect(list.code).toBe(0);

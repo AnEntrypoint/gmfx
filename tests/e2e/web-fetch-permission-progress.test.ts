@@ -44,7 +44,7 @@ describe("FetchURL permission progress", () => {
       ]);
 
       expect(result.code).toBe(1);
-      expect(result.stderr).toContain("fx needs access to Vercel AI Gateway. Run fx login to sign in, fx login vercel --api-key to use an API key, or set AI_GATEWAY_API_KEY.");
+      expect(result.stderr).toContain("gm needs access to Vercel AI Gateway. Run gm login to sign in, gm login vercel --api-key to use an API key, or set AI_GATEWAY_API_KEY.");
       expectNoFetchProgress(result.stderr);
     },
     TIMEOUT,

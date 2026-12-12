@@ -755,7 +755,7 @@ test.skipIf(!tmuxAvailable())(
   60_000,
 );
 
-test("fx ask exit ends its untimed background task within one second", async () => {
+test("gm ask exit ends its untimed background task within one second", async () => {
   const fixture = createFixture("fx-task-ask-exit-");
   const pidPath = join(fixture.root, "ask.pid");
   const gateway = startFakeGateway([

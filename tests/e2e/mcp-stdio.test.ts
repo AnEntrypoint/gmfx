@@ -368,7 +368,7 @@ async function waitForTtyAskExit(
     await Bun.sleep(25);
   }
   throw new Error(
-    `Timed out waiting for terminal fx ask to exit.\n${await session.captureFullScrollback()}`,
+    `Timed out waiting for terminal gm ask to exit.\n${await session.captureFullScrollback()}`,
   );
 }
 
@@ -415,7 +415,7 @@ describe("modern MCP stdio compatibility", () => {
       expect(approval).toContain("Allow this MCP tool call?");
       expect(approval).toContain(TOOL_NAME);
       expect(approval).toContain(
-        "This MCP tool needs approval before fx can send the request.",
+        "This MCP tool needs approval before gm can send the request.",
       );
       expect(approval).toContain("3. Deny");
       expect(
@@ -512,7 +512,7 @@ describe("modern MCP stdio compatibility", () => {
     }
   }, 20_000);
 
-  test("fx ask skips pending workspace MCP and uses it after explicit trust", async () => {
+  test("gm ask skips pending workspace MCP and uses it after explicit trust", async () => {
     const root = createRoot("workspace-ask", MODERN_FIXTURE);
     moveProfileFixtureToWorkspace(root);
     const projectPath = join(root.workspace, ".mcp.json");
@@ -584,7 +584,7 @@ describe("modern MCP stdio compatibility", () => {
     await expectFixtureProcessesExited(readWire(root.wireLogPath));
   }, 35_000);
 
-  test("fx ask reports rejected workspace MCP entries on stderr", async () => {
+  test("gm ask reports rejected workspace MCP entries on stderr", async () => {
     const root = createRoot("workspace-invalid-entry", MODERN_FIXTURE);
     moveProfileFixtureToWorkspace(root);
     const projectPath = join(root.workspace, ".mcp.json");
@@ -689,14 +689,14 @@ describe("modern MCP stdio compatibility", () => {
       });
       expect(result.code).toBe(0);
       expect(JSON.parse(result.stdout).output).toContain("OVERSIZED_REPLY_DONE");
-      expect(first).toContain("its reply was larger than fx reads in one message, so fx restarted the server");
+      expect(first).toContain("its reply was larger than gm reads in one message, so fx restarted the server");
       expect(first).not.toContain("the server went away");
       const wire = readWire(root.wireLogPath);
       expect(wire.filter((entry) => entry.message.method === "tools/call")).toHaveLength(1);
       await expectFixtureProcessesExited(wire);
     }, 60_000);
 
-    test("fx ask keeps a big MCP result whole behind a handle, and read_tool_result reaches its end", async () => {
+    test("gm ask keeps a big MCP result whole behind a handle, and read_tool_result reaches its end", async () => {
       const root = bigResultRoot("big-result-stored");
       let stored = "";
       let read = "";
@@ -729,7 +729,7 @@ describe("modern MCP stdio compatibility", () => {
       expect(read).toContain("SBXF2_TAIL:hello");
     }, 45_000);
 
-    test("fx ask --no-save cuts a big MCP result to the model's limit instead of failing it", async () => {
+    test("gm ask --no-save cuts a big MCP result to the model's limit instead of failing it", async () => {
       const root = bigResultRoot("big-result-unsaved");
       let cut = "";
       gateway = startFakeGateway([
@@ -981,7 +981,7 @@ describe("modern MCP stdio compatibility", () => {
     expect(existsSync(root.wireLogPath)).toBe(false);
   }, 30_000);
 
-  test("fx ask skips workspace MCP when profile choices are unreadable", async () => {
+  test("gm ask skips workspace MCP when profile choices are unreadable", async () => {
     const root = createRoot("workspace-choice-failure", MODERN_FIXTURE, {
       recordLaunchAttempts: true,
     });
@@ -1189,7 +1189,7 @@ describe("modern MCP stdio compatibility", () => {
     60_000,
   );
 
-  test("a resumed fx ask runs a direct call to an MCP tool an earlier turn loaded", async () => {
+  test("a resumed gm ask runs a direct call to an MCP tool an earlier turn loaded", async () => {
     const root = createRoot("ask-later-turn-direct-call", MODERN_FIXTURE);
     const firstGateway = startToolGateway("FIRST_ASK_DONE");
     gateway = firstGateway;
@@ -1724,7 +1724,7 @@ describe("modern MCP stdio compatibility", () => {
   }, 30_000);
 
 
-  test("fx mcp show reports how a stdio server that exits during startup ended", async () => {
+  test("gm mcp show reports how a stdio server that exits during startup ended", async () => {
     const root = createRoot("startup-exit", LEGACY_FIXTURE, {
       mode: "startup_exit",
       recordLaunchAttempts: true,
@@ -1756,7 +1756,7 @@ describe("modern MCP stdio compatibility", () => {
 
 
 
-  test("fx mcp show ends the start of a 2025 stdio server that answers with a line that isn't JSON, and quotes it", async () => {
+  test("gm mcp show ends the start of a 2025 stdio server that answers with a line that isn't JSON, and quotes it", async () => {
     const root = createRoot("startup-garbage", LEGACY_FIXTURE, {
       mode: "startup_garbage",
       recordLaunchAttempts: true,
@@ -1788,7 +1788,7 @@ describe("modern MCP stdio compatibility", () => {
   }, 60_000);
 
 
-  test("fx mcp show quotes the stdout line a 2026 stdio server wrote instead of answering", async () => {
+  test("gm mcp show quotes the stdout line a 2026 stdio server wrote instead of answering", async () => {
     const root = createRoot("modern-startup-garbage", MODERN_FIXTURE, {
       mode: "startup_garbage",
       recordLaunchAttempts: true,
@@ -1815,7 +1815,7 @@ describe("modern MCP stdio compatibility", () => {
     await expectProcessesExited(launches);
   }, 30_000);
 
-  test("fx ask search tells the model why a named stdio server failed to start", async () => {
+  test("gm ask search tells the model why a named stdio server failed to start", async () => {
     const root = createRoot("ask-startup-exit", LEGACY_FIXTURE, {
       mode: "startup_exit",
       recordLaunchAttempts: true,
@@ -1852,7 +1852,7 @@ describe("modern MCP stdio compatibility", () => {
     await expectProcessesExited(readAttemptedPids(root.launchLogPath));
   }, 30_000);
 
-  test("fx ask tells the model why a stopped stdio server could not restart", async () => {
+  test("gm ask tells the model why a stopped stdio server could not restart", async () => {
     const root = createRoot("ask-restart-failed", MODERN_FIXTURE, {
       mode: "exit_after_result",
       recordLaunchAttempts: true,
@@ -1994,7 +1994,7 @@ exec "$FX_MCP_FIXTURE_RUNTIME" "$FX_MCP_FIXTURE_PATH"`,
       },
     ] as const
   ) {
-    test(`fx ask calls the ${fixture.label} stdio fixture`, async () => {
+    test(`gm ask calls the ${fixture.label} stdio fixture`, async () => {
       const root = createRoot(`ask-${fixture.label}`, fixture.path, {
         recordLaunchAttempts: true,
       });
@@ -2153,8 +2153,8 @@ exec "$FX_MCP_FIXTURE_RUNTIME" "$FX_MCP_FIXTURE_PATH"`,
 
   for (const loading of ["top-level", "deferred"] as const) {
     const title = loading === "deferred"
-      ? "with tool_select on, fx ask does not start an unused deferred MCP server"
-      : "fx ask starts an enabled MCP server to offer its tools at the top level, and stops it when the turn ends";
+      ? "with tool_select on, gm ask does not start an unused deferred MCP server"
+      : "gm ask starts an enabled MCP server to offer its tools at the top level, and stops it when the turn ends";
     test(title, async () => {
       const root = createRoot(`ask-unused-${loading}`, MODERN_FIXTURE, {
         recordLaunchAttempts: true,
@@ -2193,7 +2193,7 @@ exec "$FX_MCP_FIXTURE_RUNTIME" "$FX_MCP_FIXTURE_PATH"`,
     }, 15_000);
   }
 
-  test("fx ask accepts the official legacy SDK Draft 7 tool schema", async () => {
+  test("gm ask accepts the official legacy SDK Draft 7 tool schema", async () => {
     const root = createRoot("ask-legacy-draft7", LEGACY_FIXTURE, {
       mode: "draft7_schema",
     });
@@ -2224,7 +2224,7 @@ exec "$FX_MCP_FIXTURE_RUNTIME" "$FX_MCP_FIXTURE_PATH"`,
     await expectFixtureProcessesExited(wire);
   });
 
-  test("fx ask lets the legacy server validate Draft 7 arguments", async () => {
+  test("gm ask lets the legacy server validate Draft 7 arguments", async () => {
     const root = createRoot("ask-legacy-draft7-invalid", LEGACY_FIXTURE, {
       mode: "draft7_schema",
       draft7Pattern: "^\\S+$",
@@ -2257,7 +2257,7 @@ exec "$FX_MCP_FIXTURE_RUNTIME" "$FX_MCP_FIXTURE_PATH"`,
     await expectFixtureProcessesExited(wire);
   });
 
-  test("fx ask routes legacy stdio progress", async () => {
+  test("gm ask routes legacy stdio progress", async () => {
     const root = createRoot("ask-legacy-progress", LEGACY_FIXTURE, {
       mode: "progress",
     });
@@ -2282,7 +2282,7 @@ exec "$FX_MCP_FIXTURE_RUNTIME" "$FX_MCP_FIXTURE_PATH"`,
     await expectFixtureProcessesExited(wire);
   }, 30_000);
 
-  test("noninteractive fx ask returns typed input-required without fabricating a continuation", async () => {
+  test("noninteractive gm ask returns typed input-required without fabricating a continuation", async () => {
     const root = createRoot("ask-mrtr", MODERN_FIXTURE, {
       mode: "mrtr_input_required",
     });
@@ -2303,7 +2303,7 @@ exec "$FX_MCP_FIXTURE_RUNTIME" "$FX_MCP_FIXTURE_PATH"`,
     expect(JSON.parse(result.stdout).output).toContain("MRTR Ask boundary complete.");
     expect(activeGateway.requests).toHaveLength(3);
     expect(toolResultText(activeGateway.requests[2]?.body ?? "", "call_mcp")).toBe(
-      "MCP server 'fixture' ended the call: the server asked for input fx can't give.",
+      "MCP server 'fixture' ended the call: the server asked for input gm can't give.",
     );
     expect(activeGateway.requests[1]?.body).not.toContain("inputResponses");
     const wire = readWire(root.wireLogPath);
@@ -2315,7 +2315,7 @@ exec "$FX_MCP_FIXTURE_RUNTIME" "$FX_MCP_FIXTURE_PATH"`,
     await expectFixtureProcessesExited(wire);
   }, 30_000);
 
-  test("fx ask tells the model that a stdio call outlived its operation timeout", async () => {
+  test("gm ask tells the model that a stdio call outlived its operation timeout", async () => {
     const root = createRoot("ask-operation-timeout", MODERN_FIXTURE, {
       mode: "stall_operation",
       operationTimeoutMs: 1_500,
@@ -2843,7 +2843,7 @@ exec "$FX_MCP_FIXTURE_RUNTIME" "$FX_MCP_FIXTURE_PATH"`,
   }, 30_000);
 
   test.skipIf(!tmuxAvailable())(
-    "interactive fx ask validates and submits a modern MCP form elicitation",
+    "interactive gm ask validates and submits a modern MCP form elicitation",
     async () => {
       const root = createRoot("ask-interactive-mrtr", MODERN_FIXTURE, {
         mode: "mrtr_input_required",
@@ -2895,7 +2895,7 @@ exec "$FX_MCP_FIXTURE_RUNTIME" "$FX_MCP_FIXTURE_PATH"`,
   );
 
   test.skipIf(!tmuxAvailable())(
-    "interactive fx ask puts a server's form question to the user",
+    "interactive gm ask puts a server's form question to the user",
     async () => {
       const root = createRoot("ask-interactive-mrtr-v2", MODERN_FIXTURE, {
         mode: "mrtr_input_required",
@@ -2929,7 +2929,7 @@ exec "$FX_MCP_FIXTURE_RUNTIME" "$FX_MCP_FIXTURE_PATH"`,
       expect(calls[1]?.message.params?.inputResponses).toEqual({
         confirm: { action: "accept", content: { confirmed: true } },
       });
-      expect(await tui.captureFullScrollback()).not.toContain("the server asked for input fx can't give");
+      expect(await tui.captureFullScrollback()).not.toContain("the server asked for input gm can't give");
 
       await tui.kill();
       tui = null;
@@ -2939,7 +2939,7 @@ exec "$FX_MCP_FIXTURE_RUNTIME" "$FX_MCP_FIXTURE_PATH"`,
 
   for (const legacyVersion of ["2025-06-18", "2025-11-25"] as const) {
     test.skipIf(!tmuxAvailable())(
-      `interactive fx ask handles negotiated ${legacyVersion} direct elicitation/create`,
+      `interactive gm ask handles negotiated ${legacyVersion} direct elicitation/create`,
       async () => {
         const root = createRoot(`ask-legacy-direct-${legacyVersion}`, LEGACY_FIXTURE, {
           mode: "direct_form",
@@ -3282,7 +3282,7 @@ exec "$FX_MCP_FIXTURE_RUNTIME" "$FX_MCP_FIXTURE_PATH"`,
   );
 
   test.skipIf(!tmuxAvailable())(
-    "interactive fx ask validates Unicode patterns, edits, and submits every form field kind",
+    "interactive gm ask validates Unicode patterns, edits, and submits every form field kind",
     async () => {
       const root = createRoot("ask-interactive-full-form", MODERN_FIXTURE, {
         mode: "mrtr_full_form",
@@ -3396,7 +3396,7 @@ exec "$FX_MCP_FIXTURE_RUNTIME" "$FX_MCP_FIXTURE_PATH"`,
   );
 
   test.skipIf(!tmuxAvailable())(
-    "interactive fx ask retries a URL browser failure without prefetching",
+    "interactive gm ask retries a URL browser failure without prefetching",
     async () => {
       let targetRequests = 0;
       const target = Bun.serve({
@@ -3479,7 +3479,7 @@ exec "$FX_MCP_FIXTURE_RUNTIME" "$FX_MCP_FIXTURE_PATH"`,
   );
 
   test.skipIf(!tmuxAvailable())(
-    "interactive fx ask can refuse a URL without launching a browser",
+    "interactive gm ask can refuse a URL without launching a browser",
     async () => {
       let targetRequests = 0;
       const target = Bun.serve({
@@ -3545,7 +3545,7 @@ exec "$FX_MCP_FIXTURE_RUNTIME" "$FX_MCP_FIXTURE_PATH"`,
   );
 
 
-  test("fx ask shows a 2026 server's progress notes", async () => {
+  test("gm ask shows a 2026 server's progress notes", async () => {
     const progressRoot = createRoot("ask-progress", MODERN_FIXTURE, {
       mode: "progress",
     });
@@ -3745,7 +3745,7 @@ exec "$FX_MCP_FIXTURE_RUNTIME" "$FX_MCP_FIXTURE_PATH"`,
   );
 
   test(
-    "fx mcp show reports a ready stdio server without its environment's values",
+    "gm mcp show reports a ready stdio server without its environment's values",
     async () => {
       const root = createRoot("health-output", MODERN_FIXTURE);
       const profilePath = join(root.home, ".fx", "mcp.json");
@@ -3780,7 +3780,7 @@ exec "$FX_MCP_FIXTURE_RUNTIME" "$FX_MCP_FIXTURE_PATH"`,
     35_000,
   );
 
-  test("fx ask performs one fresh-discovery restart without replaying the failed call", async () => {
+  test("gm ask performs one fresh-discovery restart without replaying the failed call", async () => {
     const root = createRoot("ask-restart", MODERN_FIXTURE, {
       mode: "crash_once",
       restartLimit: 1,
@@ -3846,11 +3846,11 @@ describe("MCP stdio servers", () => {
     ["2026", MODERN_FIXTURE, MODERN_RESULT],
     ["2025", LEGACY_FIXTURE, LEGACY_RESULT],
   ] as const) {
-    test(`fx ask selects and calls a ${era} stdio tool`, async () => {
+    test(`gm ask selects and calls a ${era} stdio tool`, async () => {
 
       const root = createRoot(`v2-call-${era}`, fixture, { legacyVersion: "2025-11-25" });
       gateway = startFakeGateway([
-        fakeGatewayToolCall("call_mcp", "run_code", { body: `return await gm.${TOOL_NAME}({ text: "hello" });` }),
+        fakeGatewayToolCall("call_mcp", "run_code", { body: `return await fx.${TOOL_NAME}({ text: "hello" });` }),
         fakeGatewayFinalText(`V2_${era}_DONE`),
       ], {
         models: [{ id: MODEL, type: "language", tags: ["tool-use"] }],
@@ -4006,13 +4006,13 @@ describe("MCP stdio servers", () => {
     await expectFixtureProcessesExited(wire);
   }, 40_000);
 
-  test("fx ask with no way to ask tells the model the server wanted input", async () => {
+  test("gm ask with no way to ask tells the model the server wanted input", async () => {
     const root = createRoot("v2-no-asker", MODERN_FIXTURE, { mode: "mrtr_input_required" });
     gateway = startToolGateway("V2_INPUT_DECLINED_SEEN");
     const result = await ask(root, "Call the MRTR MCP fixture.");
     expect(result.code).toBe(0);
     expect(result.stdout).toContain("V2_INPUT_DECLINED_SEEN");
-    expect(modelSaw()).toContain("the server asked for input fx can't give");
+    expect(modelSaw()).toContain("the server asked for input gm can't give");
   }, 25_000);
 
   for (const loading of ["top-level", "deferred"] as const) {
@@ -4043,7 +4043,7 @@ describe("MCP stdio servers", () => {
 
 
 
-describe("fx mcp call", () => {
+describe("gm mcp call", () => {
   const bridgeRoot = (label: string, settings: Record<string, unknown> = {}, options: RootOptions = {}) => {
     const root = createRoot(label, MODERN_FIXTURE, options);
     const profilePath = join(root.home, ".fx", "mcp.json");
@@ -4086,7 +4086,7 @@ describe("fx mcp call", () => {
     expect(saved.length).toBeGreaterThan(1536 * 1024);
     expect(saved.trimEnd().endsWith("BRIDGE_TAIL:hello")).toBe(true);
 
-    expect(seen).toContain(`fx mcp call: wrote ${Buffer.byteLength(saved)} bytes of text`);
+    expect(seen).toContain(`gm mcp call: wrote ${Buffer.byteLength(saved)} bytes of text`);
     expect(toolCalls(root)).toHaveLength(1);
   }, 60_000);
 
@@ -4201,7 +4201,7 @@ describe("fx mcp call", () => {
     const root = bridgeRoot("bridge-crash", {}, { mode: "crash_always", restartLimit: 0 });
     const seen = await runBridgeCommand(root, callTo("out.txt"));
     expect(seen).toContain("exit=1");
-    expect(seen).toContain("fx mcp call: ");
+    expect(seen).toContain("gm mcp call: ");
     expect(seen).toContain("out=0");
   }, 90_000);
 
@@ -4268,7 +4268,7 @@ describe("fx mcp call", () => {
     return { stdout, stderr, code };
   };
 
-  test("outside a shell call, or against another fx version, a call exits 3", async () => {
+  test("outside a shell call, or against another gm version, a call exits 3", async () => {
     const outside = await runClient({});
     expect(outside.code).toBe(3);
     expect(outside.stderr).toContain("no running fx shell call to reach");
@@ -4277,7 +4277,7 @@ describe("fx mcp call", () => {
     await withFakeBridge('{"v":999,"status":"ok","bytes":0}\n', async (env) => {
       const other = await runClient(env);
       expect(other.code).toBe(3);
-      expect(other.stderr).toContain("another fx version");
+      expect(other.stderr).toContain("another gm version");
       expect(other.stdout).toBe("");
     });
   }, 30_000);
@@ -4337,7 +4337,7 @@ describe("fx mcp call", () => {
     const seen = await runSubagentCommand(root, "--full-access");
     expect(seen).toContain("exit=0");
     expect(seen).toContain("BRIDGE_TAIL:hello");
-    expect(seen).toContain("fx mcp call: wrote");
+    expect(seen).toContain("gm mcp call: wrote");
     expect(seen.length).toBeLessThan(4096);
     const saved = readFileSync(join(root.workspace, "out.txt"), "utf8");
     expect(saved.length).toBeGreaterThan(1536 * 1024);
@@ -4382,7 +4382,7 @@ describe("fx mcp call", () => {
     expect(toolCalls(root).map((entry) => entry.message.params?.arguments?.text)).toEqual(["0", "1", "2"]);
   }, 90_000);
 
-  test("fx mcp call resources, templates and read show a server's resources through the running session", async () => {
+  test("gm mcp call resources, templates and read show a server's resources through the running session", async () => {
     const root = bridgeRoot("bridge-resources");
     const seen = await runBridgeCommand(
       root,
@@ -4408,7 +4408,7 @@ describe("fx mcp call", () => {
     expect(reads.map((entry) => entry.message.params?.uri)).toEqual(["custom://alpha"]);
   }, 90_000);
 
-  test("fx mcp call prompts and prompt list a server's prompts and render one with its arguments", async () => {
+  test("gm mcp call prompts and prompt list a server's prompts and render one with its arguments", async () => {
     const root = bridgeRoot("bridge-prompts");
     const seen = await runBridgeCommand(
       root,
@@ -4437,7 +4437,7 @@ describe("fx mcp call", () => {
     expect(seen).toContain("exit=0");
     const saved = readFileSync(join(root.workspace, "docs.md"), "utf8");
     expect(saved).toBe("# Page: Overview\n\nwrapped docs\n");
-    expect(seen).toContain(`fx mcp call: wrote ${Buffer.byteLength(saved)} bytes of text`);
+    expect(seen).toContain(`gm mcp call: wrote ${Buffer.byteLength(saved)} bytes of text`);
   }, 90_000);
 
   test("list, search, and help describe the agent's tools to a command, and call none", async () => {

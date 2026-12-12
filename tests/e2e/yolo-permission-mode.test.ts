@@ -22,7 +22,7 @@ import {
 } from "./tmux-helpers";
 import { expectPermissionModeContext } from "./permission-mode-context";
 
-const WARNING = "Full access enabled: fx permission checks disabled";
+const WARNING = "Full access enabled: gm permission checks disabled";
 const COMPACT_WARNING = "Full access";
 const YOLO_FOOTER = "full access ·";
 const PERMISSIONS_USAGE = "usage: /permissions [manual|auto|yolo|reset]";
@@ -218,7 +218,7 @@ describe("yolo permission mode", () => {
         },
       });
       expect(configured.code).toBe(0);
-      expect(configured.stderr).toBe("fx: config user: malformed_settings\n");
+      expect(configured.stderr).toBe("gm: config user: malformed_settings\n");
       expect(JSON.parse(configured.stdout).permission_mode).not.toBe("yolo");
       expect(JSON.parse(readFileSync(fixture.settingsPath, "utf8")).permission_mode).toBe(mode);
     },

@@ -250,7 +250,7 @@ describe("version-scoped legacy MCP remote transports", () => {
   }
 
   for (const version of VERSIONS) {
-    test(`fresh fx ask calls Streamable HTTP ${version} with its lifecycle headers`, async () => {
+    test(`fresh gm ask calls Streamable HTTP ${version} with its lifecycle headers`, async () => {
       streamable = startLegacyStreamableHttpFixture(version);
       const root = createRoot(`ask-${version}`, "http", streamable.url);
       gateway = startToolGateway(`${version} complete.`);
@@ -337,7 +337,7 @@ describe("version-scoped legacy MCP remote transports", () => {
     expect(result.code).toBe(0);
 
     const told = /MCP server 'fixture' ended the call[^"\\]*/.exec(gateway.requests[2]?.body ?? "")?.[0] ?? "";
-    expect(told).toContain("its reply was larger than fx reads in one message, so fx dropped it");
+    expect(told).toContain("its reply was larger than gm reads in one message, so fx dropped it");
     expect(told).not.toContain("the server went away");
     expect(streamable.requests.filter((entry) => entry.message?.method === "tools/call")).toHaveLength(1);
     expect(streamable.requests.filter((entry) =>
@@ -833,7 +833,7 @@ describe("version-scoped legacy MCP remote transports", () => {
   }
 
   test.skipIf(!tmuxAvailable())(
-    "/mcp remove ends a 2025 session with a DELETE, lists the server as removed, and fx keeps running",
+    "/mcp remove ends a 2025 session with a DELETE, lists the server as removed, and gm keeps running",
     async () => {
 
 

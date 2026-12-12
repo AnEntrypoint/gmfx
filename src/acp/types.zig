@@ -146,26 +146,26 @@ test "writeNotice writes an ACP v1 notice update" {
 }
 
 pub fn writeToolCallInputDelta(w: *std.Io.Writer, tool_call_id: []const u8, tool_name: []const u8, delta: []const u8) !void {
-    try w.writeAll("{\"sessionUpdate\":\"tool_call_update\",\"toolCallId\":");
+    try w.writeAll("{\"sessionUpdate\":\"tool_input_delta\",\"toolCallId\":");
     try writeJsonStr(tool_call_id, w);
-    try w.writeAll(",\"_meta\":{\"fx\":{\"toolName\":");
+    try w.writeAll(",\"toolName\":");
     try writeJsonStr(tool_name, w);
     try w.writeAll(",\"argumentsDelta\":");
     try writeJsonStr(delta, w);
-    try w.writeAll("}}}");
+    try w.writeAll("}");
 }
 
-test "tool call input delta is a tool_call_update carrying the piece under _meta.fx" {
+test "tool call input delta is its own session update carrying the piece" {
     var out: std.Io.Writer.Allocating = .init(std.testing.allocator);
     defer out.deinit();
     try writeToolCallInputDelta(&out.writer, "call_7", "read_file", "{\"path\":");
     const parsed = try std.json.parseFromSlice(std.json.Value, std.testing.allocator, out.written(), .{});
     defer parsed.deinit();
     const root = parsed.value.object;
-    try std.testing.expectEqualStrings("tool_call_update", root.get("sessionUpdate").?.string);
+    try std.testing.expectEqualStrings("tool_input_delta", root.get("sessionUpdate").?.string);
     try std.testing.expectEqualStrings("call_7", root.get("toolCallId").?.string);
-    try std.testing.expectEqualStrings("read_file", root.get("_meta").?.object.get("fx").?.object.get("toolName").?.string);
-    try std.testing.expectEqualStrings("{\"path\":", root.get("_meta").?.object.get("fx").?.object.get("argumentsDelta").?.string);
+    try std.testing.expectEqualStrings("read_file", root.get("toolName").?.string);
+    try std.testing.expectEqualStrings("{\"path\":", root.get("argumentsDelta").?.string);
 }
 
 pub fn writeAgentThoughtChunk(w: *std.Io.Writer, text: []const u8) !void {

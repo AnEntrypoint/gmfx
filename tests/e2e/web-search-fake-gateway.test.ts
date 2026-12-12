@@ -77,7 +77,7 @@ function outerToolCalls(calls: Array<{ id: string; name: string; input: object }
       type: "tool-call",
       toolCallId: call.id,
       toolName: "run_code",
-      input: { body: `return await gm.${call.name}(${JSON.stringify(call.input)});` },
+      input: { body: `return await fx.${call.name}(${JSON.stringify(call.input)});` },
     })),
     {
       type: "finish",
@@ -526,7 +526,7 @@ describe("web_search Gateway fixture", () => {
   );
 
   test(
-    "default fx ask unadvertised native web_search cannot start a worker",
+    "default gm ask unadvertised native web_search cannot start a worker",
     async () => {
       const root = createIsolatedRoot();
       const gateway = startFakeGateway([
@@ -834,7 +834,7 @@ describe("web_search Gateway fixture", () => {
   );
 
   test(
-    "fx ask preserves the exact GLM model while sending declared Fast",
+    "gm ask preserves the exact GLM model while sending declared Fast",
     async () => {
       const root = createIsolatedRoot("allow", {
         model: "zai/glm-5.2",
@@ -1025,7 +1025,7 @@ describe("web_search Gateway fixture", () => {
   );
 
   test(
-    "default fx ask applies environment model, permission, and step-limit overrides",
+    "default gm ask applies environment model, permission, and step-limit overrides",
     async () => {
       const root = createIsolatedRoot(null, {
         model: OUTER_MODEL,

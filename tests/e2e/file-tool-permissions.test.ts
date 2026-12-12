@@ -84,7 +84,7 @@ async function runWithFakeGateway(
 
 describe("external file permissions", () => {
   test(
-    "fx ask --yolo keeps a configured write denial and writes externally once it is lifted",
+    "gm ask --yolo keeps a configured write denial and writes externally once it is lifted",
     async () => {
       const root = createIsolatedRoot("fx-yolo-permissions-");
       try {
@@ -125,7 +125,7 @@ describe("external file permissions", () => {
         );
         const { gateway: deniedGateway, result: deniedResult } = await yoloWrite();
         expect(deniedResult.stderr).toContain(
-          "Full access enabled: fx permission checks disabled",
+          "Full access enabled: gm permission checks disabled",
         );
         const denied = parseFxJson(deniedResult);
         expect(denied.tool_calls).toEqual([{ name: "run_code", status: "error" }]);
@@ -166,7 +166,7 @@ describe("external file permissions", () => {
   );
 
   test(
-    "fx ask --auto reads and overwrites external paths and holds a rule-denied external write",
+    "gm ask --auto reads and overwrites external paths and holds a rule-denied external write",
     async () => {
       const root = createIsolatedRoot("fx-file-permissions-");
       try {

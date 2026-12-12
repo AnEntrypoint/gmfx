@@ -619,7 +619,7 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
   );
 
   test(
-    "/close on the only open instance ends fx with its resume command",
+    "/close on the only open instance ends gm with its resume command",
     async () => {
       await withHost(answerByLetter, { instances: 2, remainOnExit: true }, async ({ home, session }) => {
         await session.sendText("/close");

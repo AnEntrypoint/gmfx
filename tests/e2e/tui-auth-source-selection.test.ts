@@ -44,7 +44,7 @@ const profileStoredKeyTmuxTest = test.skipIf(!HAS_TMUX || process.platform === "
 const TIMEOUT = 30_000;
 
 function runCodeInput(verb: string, input: object) {
-  return { body: `return await gm.${verb}(${JSON.stringify(input)});` };
+  return { body: `return await fx.${verb}(${JSON.stringify(input)});` };
 }
 
 function runCodeCall(verb: string, input: object) {
@@ -1363,7 +1363,7 @@ tmuxTest("grok fast mode sends the priority service tier", async () => {
 }, 60_000);
 
 for (const otherProvider of ["codex", "grok"] as const) {
-  tmuxTest(`default logout preserves ${otherProvider} when active fx login becomes unreadable`, async () => {
+  tmuxTest(`default logout preserves ${otherProvider} when active gm login becomes unreadable`, async () => {
     home = mkdtempSync(join(tmpdir(), "fx-logout-active-unreadable-"));
     stderrPath = join(home, "stderr.log");
     writeFileSync(stderrPath, "");
@@ -1379,7 +1379,7 @@ for (const otherProvider of ["codex", "grok"] as const) {
       AI_GATEWAY_API_KEY: undefined,
     });
     await session.waitForComposer(TIMEOUT);
-    await readStatusPanel(session, TIMEOUT, (panel) => panelAuth(panel) === "fx login");
+    await readStatusPanel(session, TIMEOUT, (panel) => panelAuth(panel) === "gm login");
     const authPath = join(home, ".fx", "auth.json");
     linkSync(authPath, join(home, "login.alias"));
     await session.sendText("/logout");
@@ -1512,7 +1512,7 @@ tmuxTest("pending Gateway prompt waits for valid saved preferences and a repaire
   writeFileSync(settingsPath, settings);
   await session.sendKeys("Enter");
   await session.waitForPane(
-    (pane) => pane.lastIndexOf("fx needs access to Vercel AI Gateway") > pane.lastIndexOf("Could not load authentication settings"),
+    (pane) => pane.lastIndexOf("gm needs access to Vercel AI Gateway") > pane.lastIndexOf("Could not load authentication settings"),
     TIMEOUT,
   );
   expect(gateway.requests).toHaveLength(0);
@@ -2066,7 +2066,7 @@ tmuxTest(
 );
 
 tmuxTest(
-  "a prompt sent during a running turn queues at once while its fx login refresh is due",
+  "a prompt sent during a running turn queues at once while its gm login refresh is due",
   async () => {
     home = mkdtempSync(join(tmpdir(), "fx-tui-queued-refresh-"));
     stderrPath = join(home, "stderr.log");
@@ -3072,7 +3072,7 @@ tmuxTest(
 );
 
 for (const [provider, help] of [
-  ["gateway", "fx needs access to Vercel AI Gateway."],
+  ["gateway", "gm needs access to Vercel AI Gateway."],
   ["codex", "Codex needs a subscription login."],
   ["grok", "Grok needs a subscription login."],
 ] as const) {
@@ -3097,7 +3097,7 @@ for (const [provider, help] of [
     expect(panel.fields["Auth help"]).toStartWith(help);
     if (provider !== "gateway") {
       expect(panel.fields.Provider).toBe(`${provider === "codex" ? "Codex" : "Grok"} subscription`);
-      expect(panel.fields["Auth help"]).not.toContain("fx needs access to Vercel AI Gateway");
+      expect(panel.fields["Auth help"]).not.toContain("gm needs access to Vercel AI Gateway");
     }
 
     expect(panel.fields.Auth).toBe("missing");
@@ -3157,9 +3157,9 @@ tmuxTest("/status preserves a missing selected login through explicit key recove
   await session.waitForComposer(TIMEOUT);
   await session.sendText("/status");
   const missing = await waitForStatusPanel(session, TIMEOUT, (panel) => panel.fields["Auth help"] !== undefined);
-  expect(await session.captureFullScrollbackEscapes()).toContain("fx login is selected but unavailable.");
+  expect(await session.captureFullScrollbackEscapes()).toContain("gm login is selected but unavailable.");
   await closeStatusPanel(session, TIMEOUT);
-  expect(missing.fields["Auth help"]).toStartWith("fx login is selected but unavailable.");
+  expect(missing.fields["Auth help"]).toStartWith("gm login is selected but unavailable.");
   expect(missing.fields["Auth help"]).toContain("Run /login to reconnect");
   expect(missing.fields["Auth help"]).not.toContain("or set AI_GATEWAY_API_KEY");
   expect(gateway.requests).toHaveLength(0);
@@ -3207,7 +3207,7 @@ for (const provider of ["codex", "grok"] as const) {
     });
     await session.waitForComposer(TIMEOUT);
     await session.sendText("/logout vercel");
-    await session.waitForText("No fx login session found.", TIMEOUT);
+    await session.waitForText("No gm login session found.", TIMEOUT);
     const unavailable = await readStatusPanel(session, TIMEOUT, (panel) => panel.fields["Auth help"] !== undefined);
     expect(unavailable.fields["Auth help"]).toContain("Saved credential storage is unavailable");
     expect(existsSync(credentialPath)).toBe(true);
@@ -3332,10 +3332,10 @@ async function selectFxLoginCredential(pickerSession: TmuxSession): Promise<void
   );
   await pickerSession.sendKeys("Enter");
   const outcome = await pickerSession.waitForPane(
-    (pane) => pane.includes("Switched credential to fx login") || pane.includes("vercel-labs"),
+    (pane) => pane.includes("Switched credential to gm login") || pane.includes("vercel-labs"),
     TIMEOUT,
   );
-  if (!outcome.includes("Switched credential to fx login")) {
+  if (!outcome.includes("Switched credential to gm login")) {
     await pickerSession.sendKeys("Enter");
     await pickerSession.waitForText("Changed Vercel team", TIMEOUT);
   }
@@ -3459,7 +3459,7 @@ tmuxTest(
     await session.waitForText("Vercel team · Search:", TIMEOUT);
     await session.sendKeys("Enter");
     await session.waitForText("Changed Vercel team to Vercel Labs", TIMEOUT);
-    await readStatusPanel(session, TIMEOUT, (panel) => panelAuth(panel) === "fx login");
+    await readStatusPanel(session, TIMEOUT, (panel) => panelAuth(panel) === "gm login");
     expect(savedCredentialSource(home)).toBe("fx_login");
     await session.sendText("use the direct login credential");
     await session.waitForText(DIRECT_LOGIN_RESPONSE, TIMEOUT);
@@ -3470,7 +3470,7 @@ tmuxTest(
     await session.kill();
     session = await startFx(home, stderrPath, gateway, oauth.issuerUrl);
     await session.waitForComposer(TIMEOUT);
-    await readStatusPanel(session, TIMEOUT, (panel) => panelAuth(panel) === "fx login");
+    await readStatusPanel(session, TIMEOUT, (panel) => panelAuth(panel) === "gm login");
     await session.sendText("use the remembered direct login credential");
     await session.waitForText(RESTART_RESPONSE, TIMEOUT);
     expect(gateway.requests[1].headers.get("authorization")).toBe(
@@ -3495,7 +3495,7 @@ tmuxTest(
 );
 
 tmuxTest(
-  "Change team activates and persists fx login ahead of the environment",
+  "Change team activates and persists gm login ahead of the environment",
   async () => {
     home = mkdtempSync(join(tmpdir(), "fx-tui-team-preference-"));
     stderrPath = join(home, "stderr.log");
@@ -3526,7 +3526,7 @@ tmuxTest(
     await session.waitForText("vercel-labs", TIMEOUT);
     await session.sendKeys("Enter");
     await session.waitForText("Changed Vercel team to Vercel Labs", TIMEOUT);
-    await readStatusPanel(session, TIMEOUT, (panel) => panelAuth(panel) === "fx login");
+    await readStatusPanel(session, TIMEOUT, (panel) => panelAuth(panel) === "gm login");
     expect(savedCredentialSource(home)).toBe("fx_login");
 
     const savedAuth = JSON.parse(readFileSync(join(home, ".fx", "auth.json"), "utf8")) as {
@@ -3539,7 +3539,7 @@ tmuxTest(
     await session.kill();
     session = await startFx(home, stderrPath, gateway, oauth.issuerUrl);
     await session.waitForComposer(TIMEOUT);
-    await readStatusPanel(session, TIMEOUT, (panel) => panelAuth(panel) === "fx login");
+    await readStatusPanel(session, TIMEOUT, (panel) => panelAuth(panel) === "gm login");
     await session.sendText("use the selected team after restart");
     await session.waitForText(LOGIN_RESPONSE, TIMEOUT);
     expect(gateway.requests[0].headers.get("authorization")).toBe(`Bearer ${LOGIN_TOKEN}`);
@@ -3550,7 +3550,7 @@ tmuxTest(
 );
 
 tmuxTest(
-  "API key and fx login coexist through selection, restart, login, and logout",
+  "API key and gm login coexist through selection, restart, login, and logout",
   async () => {
     home = mkdtempSync(join(tmpdir(), "fx-tui-auth-lifecycle-"));
     stderrPath = join(home, "stderr.log");
@@ -3586,7 +3586,7 @@ tmuxTest(
     expect(readFileSync(authPath, "utf8")).toBe(seededAuthFile);
 
     await selectFxLoginCredential(session);
-    await readStatusPanel(session, TIMEOUT, (panel) => panelAuth(panel) === "fx login");
+    await readStatusPanel(session, TIMEOUT, (panel) => panelAuth(panel) === "gm login");
     const selectedAuth = JSON.parse(readFileSync(authPath, "utf8")) as {
       team_id?: string;
       team_slug?: string;
@@ -3606,7 +3606,7 @@ tmuxTest(
     await session.waitForComposer(TIMEOUT);
 
 
-    await readStatusPanel(session, TIMEOUT, (panel) => panelAuth(panel) === "fx login");
+    await readStatusPanel(session, TIMEOUT, (panel) => panelAuth(panel) === "gm login");
     expect(JSON.parse(readFileSync(authPath, "utf8")).team_slug).toBe("vercel-labs");
     await session.sendText("use the remembered credential after restart");
     await session.waitForText(RESTART_RESPONSE, TIMEOUT);
@@ -3663,7 +3663,7 @@ tmuxTest(
       (await session.captureFullScrollback()).match(/Signed in to Vercel\./g) ?? [],
     ).toHaveLength(1);
 
-    await readStatusPanel(session, TIMEOUT, (panel) => panelAuth(panel) === "fx login");
+    await readStatusPanel(session, TIMEOUT, (panel) => panelAuth(panel) === "gm login");
     await session.sendText("direct login prompt");
     await session.waitForText(DIRECT_LOGIN_RESPONSE, TIMEOUT);
     expect(gateway.requests).toHaveLength(4);
@@ -3869,7 +3869,7 @@ tmuxTest(
 );
 
 test(
-  "fx login falls back once when a custom OAuth client is invalid",
+  "gm login falls back once when a custom OAuth client is invalid",
   async () => {
     home = mkdtempSync(join(tmpdir(), "fx-tui-login-client-fallback-"));
     writeSeededFxLogin(home);
@@ -3952,7 +3952,7 @@ test(
 );
 
 test(
-  "fx teams validates Gateway before committing and persists fx login",
+  "fx teams validates Gateway before committing and persists gm login",
   async () => {
     home = mkdtempSync(join(tmpdir(), "fx-cli-teams-validation-"));
     gateway = startFakeGateway([]);
@@ -4045,7 +4045,7 @@ test(
   60_000,
 );
 
-test("fx logout clears a remembered fx login source", async () => {
+test("gm logout clears a remembered gm login source", async () => {
   home = mkdtempSync(join(tmpdir(), "fx-cli-logout-preference-"));
   oauth = startFakeOAuth(ACQUIRED_LOGIN_TOKEN);
   writeSeededFxLogin(home, Date.now() + 60 * 60 * 1000, oauth.issuerUrl, "team_123");
@@ -4074,7 +4074,7 @@ test("fx logout clears a remembered fx login source", async () => {
   expect(existsSync(join(home, ".fx", "auth.json"))).toBe(false);
 });
 
-test("fx models does not retry anonymously for an explicit credential", async () => {
+test("gm models does not retry anonymously for an explicit credential", async () => {
   home = mkdtempSync(join(tmpdir(), "fx-cli-models-explicit-auth-"));
   writeSeededFxLogin(home, Date.now() + 60 * 60 * 1000, "https://vercel.com", "team_123");
   writeFileSync(
@@ -4289,20 +4289,20 @@ test("Codex runs from FX_MODEL or --model without a saved model and saves neithe
   expect(existsSync(join(home, ".fx", "settings.json"))).toBe(false);
 });
 
-test("Codex without a model explains the fix and fx provider codex saves one", async () => {
+test("Codex without a model explains the fix and gm provider codex saves one", async () => {
   home = mkdtempSync(join(tmpdir(), "fx-codex-missing-model-"));
   writeSeededChatGptLogin(home);
   chatgptOauth = startFakeChatGptOAuth();
   const env = withoutSavedModelEnv(home, "codex", chatgptOauth.env);
-  const guidance = "no Codex model is selected; run `fx provider codex` to choose one, or set a model for this run with --model or FX_MODEL";
+  const guidance = "no Codex model is selected; run `gm provider codex` to choose one, or set a model for this run with --model or FX_MODEL";
 
   const status = await runFx(["status"], { env, timeoutMs: TIMEOUT });
   expect(status.code).toBe(1);
-  expect(status.stderr).toBe(`fx: ${guidance}\n`);
+  expect(status.stderr).toBe(`gm: ${guidance}\n`);
 
   const ask = await runFx(["ask", "--no-save", "Answer directly."], { env, timeoutMs: TIMEOUT });
   expect(ask.code).toBe(1);
-  expect(ask.stderr).toContain(`fx ask: ${guidance}`);
+  expect(ask.stderr).toContain(`gm ask: ${guidance}`);
 
   const askJson = await runFx(["ask", "--json", "--no-save", "Answer directly."], { env, timeoutMs: TIMEOUT });
   expect(askJson.code).toBe(1);
@@ -4326,7 +4326,7 @@ test("Codex without a model explains the fix and fx provider codex saves one", a
   expect(again.stdout).toContain("Codex is already selected.");
 });
 
-test("Grok runs from FX_MODEL or --model without a saved model and fx provider grok saves one", async () => {
+test("Grok runs from FX_MODEL or --model without a saved model and gm provider grok saves one", async () => {
   home = mkdtempSync(join(tmpdir(), "fx-grok-run-model-"));
   const grok = startFakeGrokOAuth();
   try {
@@ -4338,7 +4338,7 @@ test("Grok runs from FX_MODEL or --model without a saved model and fx provider g
 
     const missing = await runFx(["status"], { env, timeoutMs: TIMEOUT });
     expect(missing.code).toBe(1);
-    expect(missing.stderr).toBe("fx: no Grok model is selected; run `fx provider grok` to choose one, or set a model for this run with --model or FX_MODEL\n");
+    expect(missing.stderr).toBe("gm: no Grok model is selected; run `gm provider grok` to choose one, or set a model for this run with --model or FX_MODEL\n");
 
     const status = await runFx(["status", "--json"], { env: { ...env, FX_MODEL: "grok-4.6" }, timeoutMs: TIMEOUT });
     expect(status.code, status.stderr).toBe(0);
@@ -4607,7 +4607,7 @@ test("Grok logout removes local credentials when remote revocation fails", async
       timeoutMs: TIMEOUT,
     });
     expect(ask.code).toBe(1);
-    expect(ask.stderr).toContain("fx login grok");
+    expect(ask.stderr).toContain("gm login grok");
   } finally {
     grok.stop();
   }
@@ -6005,7 +6005,7 @@ test(
     const login = await runCodexLoginWithBrowser(env);
     expect(login.code).toBe(1);
     expect(login.stdout).not.toContain("Signed in with Codex.");
-    expect(login.stderr).toContain("fx login: could not load the target model catalog (malformed_response)");
+    expect(login.stderr).toContain("gm login: could not load the target model catalog (malformed_response)");
     expect(existsSync(join(home, ".fx", "chatgpt-auth.json"))).toBe(true);
     const settingsPath = join(home, ".fx", "settings.json");
     expect(existsSync(settingsPath)).toBe(false);
@@ -6037,7 +6037,7 @@ test(
       const login = await runGrokLoginWithBrowser(env);
       expect(login.code).toBe(1);
       expect(login.stdout).not.toContain("Signed in with Grok.");
-      expect(login.stderr).toContain("fx login: target model catalog is empty");
+      expect(login.stderr).toContain("gm login: target model catalog is empty");
       expect(existsSync(join(home, ".fx", "grok-auth.json"))).toBe(true);
       expect(existsSync(join(home, ".fx", "settings.json"))).toBe(false);
     } finally {
@@ -6231,7 +6231,7 @@ test(
 );
 
 test(
-  "fx login bounds invalid OAuth client fallback to two device requests",
+  "gm login bounds invalid OAuth client fallback to two device requests",
   async () => {
     home = mkdtempSync(join(tmpdir(), "fx-tui-login-client-fallback-failure-"));
     writeSeededFxLogin(home);
@@ -6274,7 +6274,7 @@ test(
     expect(deviceRequests[1].clientId).toBeDefined();
     expect(deviceRequests[1].clientId).not.toBe("test-client");
     expect(result.stdout).toBe("");
-    expect(result.stderr).toBe("fx login: failed to sign in\n");
+    expect(result.stderr).toBe("gm login: failed to sign in\n");
     expect(result.stderr).not.toContain(oauth.providerDetail);
     expect(readFileSync(authPath, "utf8")).toBe(seededAuthFile);
   },
@@ -6282,7 +6282,7 @@ test(
 );
 
 test(
-  "fx login does not fall back for another OAuth device error",
+  "gm login does not fall back for another OAuth device error",
   async () => {
     home = mkdtempSync(join(tmpdir(), "fx-tui-login-client-no-fallback-"));
     writeSeededFxLogin(home);
@@ -6322,7 +6322,7 @@ test(
     expect(deviceRequests).toHaveLength(1);
     expect(deviceRequests[0].clientId).toBe("test-client");
     expect(result.stdout).toBe("");
-    expect(result.stderr).toBe("fx login: failed to sign in\n");
+    expect(result.stderr).toBe("gm login: failed to sign in\n");
     expect(result.stderr).not.toContain(oauth.providerDetail);
     expect(readFileSync(authPath, "utf8")).toBe(seededAuthFile);
   },
@@ -6354,7 +6354,7 @@ tmuxTest(
     await session.sendText(" preserve this exact prompt");
     const blocked = await session.waitForPane(
       (pane) =>
-        pane.includes("fx needs access to Vercel AI Gateway") &&
+        pane.includes("gm needs access to Vercel AI Gateway") &&
         pane.includes("preserve this exact prompt") &&
         pane.includes("Image 1"),
       TIMEOUT,
@@ -6390,7 +6390,7 @@ tmuxTest(
     });
     await session.waitForComposer(TIMEOUT);
     await selectFxLoginCredential(session);
-    await session.sendText("prove fx login is active before logout");
+    await session.sendText("prove gm login is active before logout");
     await session.waitForText(LOGIN_RESPONSE, TIMEOUT);
     expect(gateway.requests[0].headers.get("authorization")).toBe(`Bearer ${LOGIN_TOKEN}`);
 
@@ -6522,7 +6522,7 @@ tmuxTest(
 );
 
 tmuxTest(
-  "logout preserves an active API key when fx login is inactive",
+  "logout preserves an active API key when gm login is inactive",
   async () => {
     home = mkdtempSync(join(tmpdir(), "fx-tui-logout-inactive-login-"));
     stderrPath = join(home, "stderr.log");
@@ -6548,7 +6548,7 @@ tmuxTest(
 );
 
 tmuxTest(
-  "logout removes an fx login rejected for unsafe permissions",
+  "logout removes an gm login rejected for unsafe permissions",
   async () => {
     home = mkdtempSync(join(tmpdir(), "fx-tui-logout-rejected-login-"));
     stderrPath = join(home, "stderr.log");
@@ -6600,7 +6600,7 @@ tmuxTest(
 
     await session.sendText("/logout");
     const failed = await session.waitForText(
-      "Could not confirm durable fx logout. The active source was recalculated.",
+      "Could not confirm durable gm logout. The active source was recalculated.",
       TIMEOUT,
     );
     expect(failed).not.toContain("Signed out of fx.");
@@ -6657,7 +6657,7 @@ tmuxTest(
         pane.includes("esc to set up later"),
       TIMEOUT,
     );
-    expect(onboarding).not.toMatch(/^\s+fx login\s+/m);
+    expect(onboarding).not.toMatch(/^\s+gm login\s+/m);
     expect(onboarding).not.toContain("Switch credential");
     expect(onboarding).not.toContain("Skip for now");
     expect(gateway.requests).toHaveLength(0);
@@ -6864,7 +6864,7 @@ tmuxTest(
     await session.sendKeys("Enter");
     const failed = await session.waitForPane(
       (pane) =>
-        pane.includes("fx login sign-in expired.") &&
+        pane.includes("gm login sign-in expired.") &&
         pane.includes("press enter to sign in again.") &&
         !pane.includes("Setup"),
       TIMEOUT,
@@ -6896,7 +6896,7 @@ tmuxTest(
 );
 
 tmuxTest(
-  "permanent fx login failure enters repair without retrying or losing the prompt",
+  "permanent gm login failure enters repair without retrying or losing the prompt",
   async () => {
     home = mkdtempSync(join(tmpdir(), "fx-tui-auth-repair-"));
     stderrPath = join(home, "stderr.log");
@@ -6936,7 +6936,7 @@ tmuxTest(
     await session.sendKeys("C-u");
     await session.sendKeys("C-k");
     await session.waitForPane(
-      (pane) => pane.includes("fx login sign-in expired.") && !pane.includes("Thinking"),
+      (pane) => pane.includes("gm login sign-in expired.") && !pane.includes("Thinking"),
       TIMEOUT,
     );
     expect(oauth.requests.filter((request) => request.grantType === "refresh_token")).toHaveLength(1);
@@ -6976,7 +6976,7 @@ tmuxTest(
     await session.sendKeys("Enter");
     await session.waitForText(REFRESH_RECOVERY_RESPONSE, TIMEOUT);
     const full = await session.captureFullScrollback();
-    expect(full.match(/fx login sign-in expired\./g)).toHaveLength(1);
+    expect(full.match(/gm login sign-in expired\./g)).toHaveLength(1);
     expect(gateway.requests).toHaveLength(1);
     expect(gateway.requests[0]!.body).toContain(prompt);
     expect(readFileSync(stderrPath, "utf8")).toBe("");
@@ -6985,7 +6985,7 @@ tmuxTest(
 );
 
 tmuxTest(
-  "cancelled fx login repair allows a later explicit login",
+  "cancelled gm login repair allows a later explicit login",
   async () => {
     home = mkdtempSync(join(tmpdir(), "fx-tui-auth-cancelled-repair-"));
     stderrPath = join(home, "stderr.log");
@@ -7003,7 +7003,7 @@ tmuxTest(
     await session.waitForComposer(TIMEOUT);
     const prompt = "DO_NOT_REPLAY_AFTER_CANCELLED_REPAIR";
     await session.sendText(prompt);
-    await session.waitForText("fx login sign-in expired.", TIMEOUT);
+    await session.waitForText("gm login sign-in expired.", TIMEOUT);
     expect(oauth.requests.filter((request) => request.grantType === "refresh_token")).toHaveLength(1);
 
     await session.sendKeys("Enter");
@@ -7036,7 +7036,7 @@ tmuxTest(
     await session.waitForText("Changed Vercel team to Team Harness", TIMEOUT);
     expect(gateway.requests).toHaveLength(0);
 
-    await session.sendText("use the repaired fx login");
+    await session.sendText("use the repaired gm login");
     await session.waitForText(REFRESH_RECOVERY_RESPONSE, TIMEOUT);
     expect(gateway.requests).toHaveLength(1);
     expect(gateway.requests[0]!.headers.get("authorization")).toBe(
@@ -7297,7 +7297,7 @@ tmuxTest(
 );
 
 tmuxTest(
-  "ready team catalog downgrades after fx login expiry and refresh failure",
+  "ready team catalog downgrades after gm login expiry and refresh failure",
   async () => {
     home = mkdtempSync(join(tmpdir(), "fx-tui-auth-ready-catalog-expiry-"));
     stderrPath = join(home, "stderr.log");
@@ -7362,7 +7362,7 @@ tmuxTest(
     await session.waitForPane(
       (pane) =>
         pane.includes(blockedPrompt) &&
-        pane.includes("fx login sign-in expired.") &&
+        pane.includes("gm login sign-in expired.") &&
         pane.includes("press enter to sign in again.") &&
         !pane.includes("Model provider"),
       TIMEOUT,
@@ -7430,7 +7430,7 @@ tmuxTest(
     const firstFailure = await session.waitForPane(
       (pane) =>
         pane.includes(firstPrompt) &&
-        pane.includes("fx login sign-in expired.") &&
+        pane.includes("gm login sign-in expired.") &&
         pane.includes("press enter to sign in again.") &&
         !pane.includes("Model provider"),
       TIMEOUT,
@@ -7740,7 +7740,7 @@ tmuxTest(
     await session.sendText("/credits");
     const failed = await session.waitForPane(
       (pane) =>
-        pane.includes("fx login sign-in expired.") &&
+        pane.includes("gm login sign-in expired.") &&
         pane.includes("press enter to sign in again.") &&
         pane.includes("/credits"),
       TIMEOUT,

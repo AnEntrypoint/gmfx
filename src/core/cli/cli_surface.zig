@@ -1721,7 +1721,7 @@ fn runNonInteractiveWithDeps(
             } else {
                 try writeStdout(
                     deps,
-                    if (result.session_deleted) "Signed out of fx.\n" else "No gm login session found.\n",
+                    if (result.session_deleted) "Signed out of gm.\n" else "No gm login session found.\n",
                 );
             }
             if (result.remote_revocation_failed) {

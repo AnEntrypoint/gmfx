@@ -36,7 +36,7 @@ const TIMEOUT = 30_000;
 const OUTER_MODEL = "openai/gpt-5";
 const APPROVAL_PROMPT = "Would you like to run the following command?";
 const DEFAULT_COMMAND_APPROVAL_REASON =
-  "Reason: fx needs your approval before running this shell command.";
+  "Reason: gm needs your approval before running this shell command.";
 const COMMAND_ALWAYS_CHOICE = "Yes, and don't ask again for this exact command";
 const COMMAND_YES_CHOICE = "Allow once";
 const COMMAND_NO_CHOICE = "Deny";
@@ -150,7 +150,7 @@ function sse(events: object[], done = true) {
 }
 
 function runCodeInput(verb: string, input: object) {
-  return { body: `return await gm.${verb}(${JSON.stringify(input)});` };
+  return { body: `return await fx.${verb}(${JSON.stringify(input)});` };
 }
 
 function outerToolCalls(calls: Array<{ id: string; name: string; input: object }>) {

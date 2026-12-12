@@ -3204,7 +3204,7 @@ describe("acp: model-independent", () => {
           .map((message) => message.params.update);
         const toolCall = (id: string) => toolCalls.find((update) => update.toolCallId === id);
         for (const id of ["search_http", "select_http", "call_http"]) expect(toolCall(id)?.name).toBe("run_code");
-        expect(toolCall("call_http")?.title).toContain(`gm.`);
+        expect(toolCall("call_http")?.title).toContain(`fx.`);
         expect(client.hookEvents.find(event => event.type === "mcp.start").data).toMatchObject({ callId: "call_http:1", server: "fixture", tool: "echo", transport: "http" });
         expect(client.hookEvents.find(event => event.type === "mcp.request").data.requestIdKind).toBe("engine");
         expect(client.hookEvents.filter(event => event.type === "mcp.end")).toHaveLength(1);
@@ -4590,7 +4590,7 @@ describe("acp: model-independent", () => {
         expect(selected).toContain(
           "Ask the user to add an Authorization header for protected in the editor's MCP server settings, then try again.",
         );
-        expect(selected).not.toContain("fx mcp login");
+        expect(selected).not.toContain("gm mcp login");
 
 
         expect(mcpRequests).toBe(2);
@@ -5268,7 +5268,7 @@ describe("acp: model-independent", () => {
         expect(prompt.promptResult.result.stopReason).toBe("end_turn");
 
 
-        const unanswerable = "MCP server 'fixture' ended the call: the server asked for input fx can't give.";
+        const unanswerable = "MCP server 'fixture' ended the call: the server asked for input gm can't give.";
         expect(gateway.requests).toHaveLength(3);
         expect(acpToolResultText(gateway.requests[2]!.body, "call_mrtr")).toContain(unanswerable);
         const failedUpdate = prompt.messages.find((message) =>
@@ -5346,7 +5346,7 @@ describe("acp: model-independent", () => {
         expect(prompt.promptResult.result.stopReason).toBe("end_turn");
 
 
-        const unanswerable = "MCP server 'fixture' ended the call: the server asked for input fx can't give.";
+        const unanswerable = "MCP server 'fixture' ended the call: the server asked for input gm can't give.";
         expect(gateway.requests).toHaveLength(3);
         expect(acpToolResultText(gateway.requests[2]!.body, "call_unadvertised")).toContain(unanswerable);
         expect(directRequests).toHaveLength(0);
@@ -7324,7 +7324,7 @@ describe("acp: model-independent", () => {
         client = await AcpClient.create({ cwd: root.workspace, env });
         const refused = await client.request("initialize", { protocolVersion: 1 }, 1) as any;
         expect(refused.error?.message).toBe(
-          "no Codex model is selected; run `fx provider codex` to choose one, or set a model for this run with --model or FX_MODEL",
+          "no Codex model is selected; run `gm provider codex` to choose one, or set a model for this run with --model or FX_MODEL",
         );
         await client.close();
 
@@ -8116,8 +8116,8 @@ describe("acp: model-independent", () => {
         });
         const resp = await client.request("initialize", { protocolVersion: 1 }, 1) as any;
         expect(resp.error).toBeDefined();
-        expect(resp.error.message).toContain("fx login");
-        expect(resp.error.message).toContain("fx login vercel --api-key");
+        expect(resp.error.message).toContain("gm login");
+        expect(resp.error.message).toContain("gm login vercel --api-key");
         expect(resp.error.message).not.toContain("fx setup");
         expect(resp.error.message).toContain("AI_GATEWAY_API_KEY");
         expect(client.stderr).toBe("");
@@ -10032,7 +10032,7 @@ describe("acp: model-independent", () => {
   );
 
   test(
-    "fx acp --permission-mode sets the starting mode without saving it",
+    "gm acp --permission-mode sets the starting mode without saving it",
     async () => {
       const root = createIsolatedRoot("fx-acp-permission-flag-");
       const settingsPath = join(root.home, ".fx", "settings.json");
@@ -10062,7 +10062,7 @@ describe("acp: model-independent", () => {
   );
 
   test(
-    "fx status --json lists the modes and the one a new ACP session starts in",
+    "gm status --json lists the modes and the one a new ACP session starts in",
     async () => {
       for (const [saved, expected, acpMode] of [[undefined, "auto", "auto"], ["ask", "ask", "default"], ["yolo", "full-access", "yolo"]] as const) {
         const root = createIsolatedRoot("fx-acp-status-modes-");
@@ -10200,7 +10200,7 @@ describe("acp: model catalog authentication", () => {
           const initialized = await client.request("initialize", { protocolVersion: 1 }, 1) as any;
           if (scenario.expectInitializeFailure) {
             expect(initialized.error).toBeDefined();
-            expect(initialized.error.message).toContain("fx login");
+            expect(initialized.error.message).toContain("gm login");
             expect(gateway.modelRequests).toHaveLength(0);
             return;
           }

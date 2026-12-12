@@ -34,7 +34,7 @@ function runCodeBody(body: string, toolCallId: string) {
 
 function verbCall(verb: string, input: object, toolCallId: string) {
   return sse([
-    { type: "tool-call", toolCallId, toolName: "run_code", input: { body: "return await gm." + verb + "(" + JSON.stringify(input) + ");" } },
+    { type: "tool-call", toolCallId, toolName: "run_code", input: { body: "return await fx." + verb + "(" + JSON.stringify(input) + ");" } },
     finish("tool-calls"),
   ]);
 }

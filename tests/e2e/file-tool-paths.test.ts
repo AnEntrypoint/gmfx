@@ -65,7 +65,7 @@ function toolCall(id: string, name: string, input: object) {
 }
 
 function verbCall(id: string, verb: string, input: object) {
-  return toolCall(id, "run_code", { body: `return await gm.${verb}(${JSON.stringify(input)});` });
+  return toolCall(id, "run_code", { body: `return await fx.${verb}(${JSON.stringify(input)});` });
 }
 
 function permissionDecision() {
@@ -1247,7 +1247,7 @@ describe("filesystem path handling", () => {
   );
 
   test(
-    "registered typed write and edit use one canonical fx ask mutation path",
+    "registered typed write and edit use one canonical gm ask mutation path",
     async () => {
       const root = createIsolatedRoot();
       try {

@@ -384,7 +384,7 @@ pub fn writeResponse(stream: std.Io.net.Stream, outcome: Response, cors_origin: 
             .status = "200 OK",
             .body = comptime callbackPage(
                 "Authorization complete",
-                "You can close this tab and return to fx.",
+                "You can close this tab and return to gm.",
             ),
         },
         .failed => .{

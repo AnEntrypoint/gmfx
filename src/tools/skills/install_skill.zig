@@ -114,7 +114,7 @@ pub fn executeFromSource(alloc: Allocator, skills_dir: []const u8, source: []con
     var out: std.Io.Writer.Allocating = .init(alloc);
     defer out.deinit();
 
-    try out.writer.print("Installed {d} skill(s) into fx.\n", .{result.installed.items.len});
+    try out.writer.print("Installed {d} skill(s) into gm.\n", .{result.installed.items.len});
     for (result.installed.items) |name| {
         try out.writer.writeAll("- ");
         try model_context_encoding.writeScalar(&out.writer, name);
@@ -207,7 +207,7 @@ test "install_skill owner installs local skill source" {
     defer arena_state.deinit();
     const output = try executeFromSource(arena_state.allocator(), skills_dir, repo_root, "workflow");
 
-    try expectContains(output, "Installed 1 skill(s) into fx.");
+    try expectContains(output, "Installed 1 skill(s) into gm.");
     try expectContains(output, "- workflow\n");
     try std.testing.expect(std.mem.find(u8, output, "<skill") == null);
     try std.testing.expect(std.mem.find(u8, output, "use the workflow skill") == null);

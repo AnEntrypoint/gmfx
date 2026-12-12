@@ -50,7 +50,7 @@ async function askOnce(responses: Parameters<typeof startFakeGateway>[0], prompt
 }
 
 describe("a turn ended by a provider limit", () => {
-  test("HTTP 402 ends fx ask as blocked after one request", async () => {
+  test("HTTP 402 ends gm ask as blocked after one request", async () => {
     const { result, requests } = await askOnce(
       [limitResponse(402, { error: { code: "insufficient_quota", message: "The account has no credits left." } })],
       "Say hello after a payment error.",

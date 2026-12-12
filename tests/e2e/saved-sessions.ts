@@ -5,7 +5,7 @@ import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, st
 import { join } from "node:path";
 import { runFx } from "../evals/eval-helpers";
 
-/// A saved session as `fx session --id <id> --json` shows it, whatever the
+/// A saved session as `gm session --id <id> --json` shows it, whatever the
 /// store keeps on disk.
 export type SavedSession = {
   kind: "session_detail";
@@ -23,7 +23,7 @@ export async function savedSession(home: string, id: string): Promise<SavedSessi
     cwd: home,
     env: { HOME: home, FX_SOUND: "0", FX_AUTO_UPGRADE: "0" },
   });
-  if (result.code !== 0) throw new Error(`fx session --id ${id} exited ${result.code}: ${result.stderr}`);
+  if (result.code !== 0) throw new Error(`gm session --id ${id} exited ${result.code}: ${result.stderr}`);
   return JSON.parse(result.stdout);
 }
 
@@ -177,13 +177,13 @@ export function copyV1Fixture(home: string, kind: string, count = 1, workspace?:
   return ids;
 }
 
-/// What `fx ask` writes first when converting a session an older fx saved
+/// What `gm ask` writes first when converting a session an older fx saved
 /// takes over 150 ms (`slow_conversion_text` in
 /// `src/core/session/session_adapter.zig`). A busy runner can make any
 /// conversion that slow.
-const SLOW_CONVERSION_NOTICE = "fx ask: Converting this session from the previous session format…\n";
+const SLOW_CONVERSION_NOTICE = "gm ask: Converting this session from the previous session format…\n";
 
-/// `stderr` from an `fx ask` that opened a copied v1 session, without the one
+/// `stderr` from an `gm ask` that opened a copied v1 session, without the one
 /// slow-conversion notice it may start with.
 export function withoutConversionNotice(stderr: string): string {
   return stderr.startsWith(SLOW_CONVERSION_NOTICE) ? stderr.slice(SLOW_CONVERSION_NOTICE.length) : stderr;

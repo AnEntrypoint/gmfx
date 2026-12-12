@@ -213,7 +213,7 @@ describe.skipIf(SKIP)("superagent roots across a cut and at a limit", () => {
   );
 
   test(
-    "leaving fx with /exit releases the ledger, so the next start resumes nothing",
+    "leaving gm with /exit releases the ledger, so the next start resumes nothing",
     async () => {
       const layout = createLayout();
       let peerRequests = 0;

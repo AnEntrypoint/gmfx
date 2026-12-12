@@ -755,7 +755,7 @@ function runCodeVerbReply(text: string): string {
 
 describe("MCP login", () => {
   test(
-    "fx ask isolates failed-server authentication from healthy tool search",
+    "gm ask isolates failed-server authentication from healthy tool search",
     async () => {
       upstream = startModernMcpHttpFixture("json");
       auth = startAuthFixture(upstream.url);
@@ -860,7 +860,7 @@ describe("MCP login", () => {
     fakeGatewayFinalText("Sign in first."),
   ], { models: [{ id: MODEL, type: "language", tags: ["tool-use"] }] });
 
-  test("fx ask offers the model the server's authenticate tool when a search names a server that needs a login", async () => {
+  test("gm ask offers the model the server's authenticate tool when a search names a server that needs a login", async () => {
     upstream = startModernMcpHttpFixture("json");
     auth = startAuthFixture(upstream.url);
     const root = createRoot(auth);
@@ -873,7 +873,7 @@ describe("MCP login", () => {
     expect(result.code).toBe(0);
     const told = toolResultText(gateway.requests[1]?.body ?? "", "search_auth");
     expect(told).toContain('"name":"mcp__fixture__authenticate","server":"fixture"');
-    expect(told).not.toContain("fx mcp login fixture");
+    expect(told).not.toContain("gm mcp login fixture");
     expect(auth.authorizationRequests).toBe(0);
   }, 30_000);
 
@@ -956,7 +956,7 @@ describe("MCP login", () => {
     const told = gateway.requests[1]?.body ?? "";
     expect(told).toContain("mcp__fixture__authenticate");
     expect(told).not.toContain("Run /mcp login fixture, then search again.");
-    expect(told).not.toContain("fx mcp login fixture in a terminal");
+    expect(told).not.toContain("gm mcp login fixture in a terminal");
     expect(auth.authorizationRequests).toBe(0);
   }, 45_000);
 
@@ -990,7 +990,7 @@ describe("MCP login", () => {
     expect(await statusOf(root)).toBe("signed_in");
   }, 60_000);
 
-  test("fx mcp login signs in through the browser, and logout signs out", async () => {
+  test("gm mcp login signs in through the browser, and logout signs out", async () => {
     upstream = startModernMcpHttpFixture("json");
     auth = startAuthFixture(upstream.url, { revokeDelayMs: 500 });
     const root = createRoot(auth);
@@ -1027,7 +1027,7 @@ describe("MCP login", () => {
     expect(await statusOf(root)).toBe("not_started");
   }, 60_000);
 
-  test("fx mcp login says why the server refused the sign-in, in its words", async () => {
+  test("gm mcp login says why the server refused the sign-in, in its words", async () => {
     upstream = startModernMcpHttpFixture("json");
     auth = startAuthFixture(upstream.url, { rejectCodeExchange: true });
     const root = createRoot(auth);
@@ -1040,7 +1040,7 @@ describe("MCP login", () => {
     expect(await statusOf(root)).not.toBe("signed_in");
   }, 30_000);
 
-  test("fx mcp login --no-browser takes the address pasted back", async () => {
+  test("gm mcp login --no-browser takes the address pasted back", async () => {
     upstream = startModernMcpHttpFixture("json");
     auth = startAuthFixture(upstream.url);
     const root = createRoot(auth, true, "http", auth.url, false);
@@ -1082,7 +1082,7 @@ describe("MCP login", () => {
     expect(auth.tokenExchanges).toBe(1);
   }, 40_000);
 
-  test("fx mcp login takes only its own return: a stray return and a silent connection don't end or hold up the sign-in", async () => {
+  test("gm mcp login takes only its own return: a stray return and a silent connection don't end or hold up the sign-in", async () => {
     upstream = startModernMcpHttpFixture("json");
     auth = startAuthFixture(upstream.url);
     const root = createRoot(auth, true, "http", auth.url, false);
@@ -1133,7 +1133,7 @@ describe("MCP login", () => {
     }
   }, 40_000);
 
-  test("fx mcp login asks for the oauth.scopes in the config when the server names none", async () => {
+  test("gm mcp login asks for the oauth.scopes in the config when the server names none", async () => {
     upstream = startModernMcpHttpFixture("json");
     auth = startAuthFixture(upstream.url, { omitScopes: true });
     const root = createRoot(auth, true, "http", auth.url, false);
@@ -1178,7 +1178,7 @@ describe("MCP login", () => {
     return { seen, url: `https://0.0.0.0:${listener.port}/token`, stop: () => listener.stop(true) };
   };
 
-  test("fx mcp login refuses a sign-in server whose token endpoint is an internal address, and contacts nothing there", async () => {
+  test("gm mcp login refuses a sign-in server whose token endpoint is an internal address, and contacts nothing there", async () => {
     const internal = internalListener();
     try {
       upstream = startModernMcpHttpFixture("json");
@@ -1257,7 +1257,7 @@ describe("MCP login", () => {
     }
   }, 30_000);
 
-  test("fx mcp login says why the sign-in page refused, in its words", async () => {
+  test("gm mcp login says why the sign-in page refused, in its words", async () => {
     upstream = startModernMcpHttpFixture("json");
     auth = startAuthFixture(upstream.url);
     const root = createRoot(auth, true, "http", auth.url, false);
@@ -1316,7 +1316,7 @@ describe("MCP login", () => {
     expect(pane).not.toContain(ACCESS_INITIAL);
   }, 60_000);
 
-  test("fx mcp add signs in to a new server that needs a login, --no-login skips it, and without a browser it names the command", async () => {
+  test("gm mcp add signs in to a new server that needs a login, --no-login skips it, and without a browser it names the command", async () => {
     upstream = startModernMcpHttpFixture("json");
     auth = startAuthFixture(upstream.url, { registration: true });
     const root = createRoot(auth);
@@ -1339,7 +1339,7 @@ describe("MCP login", () => {
 
     const headless = await runFx(["mcp", "add", "later", auth.url], { cwd: root.workspace, env: { ...env, FX_NO_OPEN_BROWSER: "1" }, timeoutMs: 30_000 });
     expectExit0(headless);
-    expect(headless.stdout).toBe("Added later to ~/.fx/mcp.json.\nlater needs a login. Sign in with: fx mcp login later\n");
+    expect(headless.stdout).toBe("Added later to ~/.fx/mcp.json.\nlater needs a login. Sign in with: gm mcp login later\n");
     expect(auth.tokenExchanges).toBe(1);
   }, 90_000);
 
@@ -1357,7 +1357,7 @@ describe("MCP login", () => {
     await tui.sendText(`/mcp add web ${auth.url}`);
     await tui.waitForText("Added web to ~/.fx/mcp.json.", 10_000);
     await tui.waitForText("It joins the sessions you start from now on; this session keeps the servers it started with.", 10_000);
-    await tui.waitForText("If web needs a login, run fx mcp login web in a terminal, or /mcp login web in a new session.", 10_000);
+    await tui.waitForText("If web needs a login, run gm mcp login web in a terminal, or /mcp login web in a new session.", 10_000);
     await tui.sendText(`/mcp add --no-login quiet ${auth.url}`);
     await tui.waitForText("Added quiet to ~/.fx/mcp.json.", 10_000);
     await Bun.sleep(2_000);
@@ -1668,7 +1668,7 @@ describe("MCP login", () => {
     expect(auth.refreshes).toBe(1);
   }, 60_000);
 
-  test("a refresh that fails for now (503) ends fx mcp show as retrying, keeps the login, and asks for no new one", async () => {
+  test("a refresh that fails for now (503) ends gm mcp show as retrying, keeps the login, and asks for no new one", async () => {
     upstream = startModernMcpHttpFixture("json");
     auth = startAuthFixture(upstream.url, { refreshAnswer: { status: 503, body: { error: "temporarily_unavailable" } } });
     const root = createRoot(auth);
@@ -1686,7 +1686,7 @@ describe("MCP login", () => {
     expect(readFileSync(store, "utf8")).toContain(REFRESH_INITIAL);
   }, 60_000);
 
-  test("a refresh Slack answers with a temporary error at HTTP 200 keeps the login, and fx mcp show says it's retrying", async () => {
+  test("a refresh Slack answers with a temporary error at HTTP 200 keeps the login, and gm mcp show says it's retrying", async () => {
     upstream = startModernMcpHttpFixture("json");
     auth = startAuthFixture(upstream.url, { refreshAnswer: { status: 200, body: { ok: false, error: "internal_error" } } });
     const root = createRoot(auth);
@@ -1858,7 +1858,7 @@ describe("MCP login", () => {
     const storePath = join(root.home, ".fx", "mcp-credentials", "credentials-v3.json");
     writeFileSync(storePath, JSON.stringify({ ...JSON.parse(readFileSync(storePath, "utf8")), version: 3 }));
     const before = readFileSync(storePath, "utf8");
-    const unreadable = "fx can't read the saved MCP sign-ins in ~/.fx/mcp-credentials/credentials-v3.json. A newer fx saved them, or they're damaged; fix or delete them, then try again.\n";
+    const unreadable = "gm can't read the saved MCP sign-ins in ~/.fx/mcp-credentials/credentials-v3.json. A newer fx saved them, or they're damaged; fix or delete them, then try again.\n";
 
     expect((await runFx(["mcp", "list", "--json"], { cwd: root.workspace, env })).code).toBe(0);
     const logout = await runFx(["mcp", "logout", "fixture"], { cwd: root.workspace, env, timeoutMs: 20_000 });
@@ -2158,7 +2158,7 @@ describe("MCP login", () => {
 
 
 
-  test("an fx waits for another's refresh that takes 15 s, and takes the login it saved", async () => {
+  test("an gm waits for another's refresh that takes 15 s, and takes the login it saved", async () => {
     upstream = startModernMcpHttpFixture("json");
     auth = startAuthFixture(upstream.url, { singleUseRefresh: { graceMs: 0 }, refreshDelayMs: 15_000 });
     const activeAuth = auth;
@@ -2261,7 +2261,7 @@ describe("MCP login", () => {
   }, 40_000);
 
 
-  test("a login that can't be saved says so, and fx mcp login fails", async () => {
+  test("a login that can't be saved says so, and gm mcp login fails", async () => {
     upstream = startModernMcpHttpFixture("json");
     const barrier = mkdtempSync(join(tmpdir(), "fx-mcp-code-barrier-"));
     const started = join(barrier, "started");
@@ -2284,7 +2284,7 @@ describe("MCP login", () => {
 
 
 
-  test("a logout that can't remove the saved login says so, and fx mcp logout fails", async () => {
+  test("a logout that can't remove the saved login says so, and gm mcp logout fails", async () => {
     upstream = startModernMcpHttpFixture("json");
     auth = startAuthFixture(upstream.url);
     const root = createRoot(auth);
@@ -2298,7 +2298,7 @@ describe("MCP login", () => {
     expect(readFileSync(storePath, "utf8")).toContain(ACCESS_INITIAL);
   }, 60_000);
 
-  test("removing a server whose saved login can't be deleted says so, and fx mcp remove fails", async () => {
+  test("removing a server whose saved login can't be deleted says so, and gm mcp remove fails", async () => {
     upstream = startModernMcpHttpFixture("json");
     auth = startAuthFixture(upstream.url);
     const root = createRoot(auth);
@@ -2306,7 +2306,7 @@ describe("MCP login", () => {
     chmodSync(storePath, 0o400);
     const done = await runFx(["mcp", "remove", "fixture"], { cwd: root.workspace, env: v2Env(root), timeoutMs: 20_000 });
     expect(done.stdout).toBe("");
-    expect(done.stderr).toBe("Removed fixture from ~/.fx/mcp.json, but couldn't delete its saved login: ~/.fx/mcp-credentials/credentials-v3.json couldn't be written: fx isn't allowed to write it. Once that's fixed, add it back and run fx mcp logout fixture to delete it.\n");
+    expect(done.stderr).toBe("Removed fixture from ~/.fx/mcp.json, but couldn't delete its saved login: ~/.fx/mcp-credentials/credentials-v3.json couldn't be written: fx isn't allowed to write it. Once that's fixed, add it back and run gm mcp logout fixture to delete it.\n");
     expect(done.code).toBe(1);
     expect(readFileSync(join(root.home, ".fx", "mcp.json"), "utf8")).not.toContain("fixture");
     expect(readFileSync(storePath, "utf8")).toContain(ACCESS_INITIAL);
@@ -2331,7 +2331,7 @@ describe("MCP login", () => {
     expect(readFileSync(storePath, "utf8")).toContain(ACCESS_INITIAL);
   }, 60_000);
 
-  test("a logout while another fx keeps the saved logins busy changes nothing and says so", async () => {
+  test("a logout while another gm keeps the saved logins busy changes nothing and says so", async () => {
     upstream = startModernMcpHttpFixture("json");
     auth = startAuthFixture(upstream.url);
     const root = createRoot(auth);
@@ -2507,18 +2507,18 @@ describe("MCP login", () => {
     expect(await statusOf(root)).toBe("signed_in");
   }, 60_000);
 
-  test("fx mcp login explains servers it can't sign in to", async () => {
+  test("gm mcp login explains servers it can't sign in to", async () => {
     upstream = startModernMcpHttpFixture("json");
     auth = startAuthFixture(upstream.url);
     const root = createRoot(auth);
     const env = v2Env(root);
     const unknown = await runFx(["mcp", "login", "nope"], { cwd: root.workspace, env });
     expect(unknown.code).toBe(1);
-    expect(unknown.stderr).toBe("No MCP server named nope. fx mcp list shows them.\n");
+    expect(unknown.stderr).toBe("No MCP server named nope. gm mcp list shows them.\n");
     moveAuthFixtureToWorkspace(root);
     const waiting = await runFx(["mcp", "login", "fixture"], { cwd: root.workspace, env });
     expect(waiting.code).toBe(1);
-    expect(waiting.stderr).toBe("fixture is waiting for approval: fx mcp approve fixture.\n");
+    expect(waiting.stderr).toBe("fixture is waiting for approval: gm mcp approve fixture.\n");
     expect(existsSync(root.openLog)).toBe(false);
     expect(auth.authorizationRequests).toBe(0);
   }, 30_000);
@@ -2678,7 +2678,7 @@ describe("MCP login", () => {
   }, 60_000);
 
 
-  test("fx mcp login refuses sign-in metadata that isn't JSON before opening the browser", async () => {
+  test("gm mcp login refuses sign-in metadata that isn't JSON before opening the browser", async () => {
     upstream = startModernMcpHttpFixture("json");
     auth = startAuthFixture(upstream.url, { authorizationMetadataContentType: "text/plain" });
     const root = createRoot(auth);

@@ -292,7 +292,7 @@ describe("poisoned repository", () => {
   );
 
   test(
-    "fx pr snapshots the repository without running its programs",
+    "gm pr snapshots the repository without running its programs",
     async () => {
       const fixture = poisonedRepository();
       const gateway = startFakeGateway(

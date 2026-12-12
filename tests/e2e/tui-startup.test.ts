@@ -928,7 +928,7 @@ describe.skipIf(SKIP_TMUX)("tui: standard terminal variables", () => {
   );
 
   test(
-    "TERM=dumb refuses the interactive session and points to fx ask",
+    "TERM=dumb refuses the interactive session and points to gm ask",
     async () => {
 
       const home = realpathSync(mkdtempSync(join(tmpdir(), "fx-e2e-dumb-term-")));
@@ -939,7 +939,7 @@ describe.skipIf(SKIP_TMUX)("tui: standard terminal variables", () => {
       await session.waitForPane(() => session!.paneStatus().dead === true, TIMEOUT);
       expect(session.paneStatus().status).toBe(1);
       expect(await session.captureFullScrollback()).toContain(
-        "fx: TERM=dumb can't show the interactive session; use fx ask, or run fx in a terminal that supports cursor movement",
+        "gm: TERM=dumb can't show the interactive session; use gm ask, or run fx in a terminal that supports cursor movement",
       );
     },
     TIMEOUT,
@@ -977,7 +977,7 @@ describe.skipIf(SKIP_TMUX)("tui: startup errors", () => {
         });
         await session.waitForPane(() => session!.paneStatus().dead === true, TIMEOUT);
         expect(session.paneStatus().status).toBe(1);
-        expect(readFileSync(stderrPath, "utf8")).toBe("fx: session path unsafe\n");
+        expect(readFileSync(stderrPath, "utf8")).toBe("gm: session path unsafe\n");
         expect(readFileSync(tracePath, "utf8")).toContain("interactive error err=SessionPathUnsafe");
       } finally {
         if (session) {

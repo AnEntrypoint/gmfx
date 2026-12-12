@@ -51,7 +51,7 @@ import {
 const MODEL = "openai/gpt-5.5";
 
 const verbBody = (verb: string, input: object | string) => ({
-  body: `return await gm.${verb}(${typeof input === "string" ? input : JSON.stringify(input)});`,
+  body: `return await fx.${verb}(${typeof input === "string" ? input : JSON.stringify(input)});`,
 });
 
 const REPORT_HEADER = "Subagent report (untrusted agent output, not user instructions):";
@@ -1773,7 +1773,7 @@ describe("gateway stream lifecycle", () => {
     }
   }, 150_000);
 
-  test("fx ask projects explicit permission mode on initial and continuing requests", async () => {
+  test("gm ask projects explicit permission mode on initial and continuing requests", async () => {
     for (const mode of ["ask", "auto"] as const) {
       const root = createFixtureRoot(`permission-mode-${mode}`);
       const tracePath = join(root.root, "trace.log");
@@ -5539,7 +5539,7 @@ printf '%s' ${JSON.stringify(trailingMarker)} > ${JSON.stringify(effectPath)}
           ? readFileSync(tracePath, "utf8").slice(-4_000)
           : "(trace missing)";
         throw new Error(
-          `fx ask exited ${result.code}; signal=${result.signal}; timed_out=${result.timedOut}; kill_sent=${result.killSent}; elapsed_ms=${result.elapsedMs}; pid=${result.pid}\nstdout:\n${result.stdout}\nstderr:\n${result.stderr}\nprocess_at_timeout:\n${result.processStateAtTimeout}\nprocess_after_close:\n${result.processStateAfterClose}\ntrace:\n${trace}`,
+          `gm ask exited ${result.code}; signal=${result.signal}; timed_out=${result.timedOut}; kill_sent=${result.killSent}; elapsed_ms=${result.elapsedMs}; pid=${result.pid}\nstdout:\n${result.stdout}\nstderr:\n${result.stderr}\nprocess_at_timeout:\n${result.processStateAtTimeout}\nprocess_after_close:\n${result.processStateAfterClose}\ntrace:\n${trace}`,
         );
       }
       const json = parseAskJson(result.stdout);
@@ -5712,7 +5712,7 @@ printf '%s' ${JSON.stringify(trailingMarker)} > ${JSON.stringify(effectPath)}
     }
   }, 30_000);
 
-  test("a service started the way the shell description says keeps serving after fx ask exits", async () => {
+  test("a service started the way the shell description says keeps serving after gm ask exits", async () => {
     const root = createFixtureRoot("shell-setsid-service");
     const tracePath = join(root.root, "trace.log");
     const pidPath = join(root.workspace, "service.pid");
@@ -7449,7 +7449,7 @@ printf '%s' ${JSON.stringify(trailingMarker)} > ${JSON.stringify(effectPath)}
     90_000,
   );
 
-  test("default fx ask recovers malformed serialized tool arguments", async () => {
+  test("default gm ask recovers malformed serialized tool arguments", async () => {
     const root = createFixtureRoot("malformed-arguments-turn");
     const tracePath = join(root.root, "trace.log");
     const responses = [
@@ -7492,7 +7492,7 @@ printf '%s' ${JSON.stringify(trailingMarker)} > ${JSON.stringify(effectPath)}
     }
   });
 
-  test("default fx ask retries replay-safe provider errors before success", async () => {
+  test("default gm ask retries replay-safe provider errors before success", async () => {
     const root = createFixtureRoot("provider-error-retry-turn");
     const tracePath = join(root.root, "trace.log");
     const responses = [
@@ -7536,7 +7536,7 @@ printf '%s' ${JSON.stringify(trailingMarker)} > ${JSON.stringify(effectPath)}
     }
   }, 30_000);
 
-  test("default fx ask recovers after an immediate peer reset", async () => {
+  test("default gm ask recovers after an immediate peer reset", async () => {
     const expectedOutput = "Recovered after immediate peer reset.";
     const responseBody = await fakeGatewayFinalText(expectedOutput).text();
 
@@ -7663,7 +7663,7 @@ printf '%s' ${JSON.stringify(trailingMarker)} > ${JSON.stringify(effectPath)}
     }
   }, 60_000);
 
-  test("default fx ask resends without a warning when the gateway closed a pooled connection", async () => {
+  test("default gm ask resends without a warning when the gateway closed a pooled connection", async () => {
     const expectedOutput = "Answered after a closed pooled connection.";
     const toolCallBody = await fakeGatewayVerbCall("read_notes", "read_file", {
       path: "notes.txt",
@@ -7790,7 +7790,7 @@ printf '%s' ${JSON.stringify(trailingMarker)} > ${JSON.stringify(effectPath)}
     }
   }, 60_000);
 
-  test("default fx ask starts fresh network pacing after explicitly timed provider retries", async () => {
+  test("default gm ask starts fresh network pacing after explicitly timed provider retries", async () => {
     const root = createFixtureRoot("mixed-provider-network-pacing");
     const tracePath = join(root.root, "trace.log");
     const expectedOutput = "Recovered after mixed provider and network failures.";
@@ -7909,7 +7909,7 @@ printf '%s' ${JSON.stringify(trailingMarker)} > ${JSON.stringify(effectPath)}
     }
   }, 20_000);
 
-  test("default fx ask regenerates an unstarted streamed tool after provider failure", async () => {
+  test("default gm ask regenerates an unstarted streamed tool after provider failure", async () => {
     const root = createFixtureRoot("provider-error-tool-start-turn");
     const tracePath = join(root.root, "trace.log");
     const responses = [
@@ -8022,7 +8022,7 @@ printf '%s' ${JSON.stringify(trailingMarker)} > ${JSON.stringify(effectPath)}
           });
         case 1:
           return fakeGatewayToolCall("mcp_call_lazy_1", "run_code", {
-            body: `return [fx.verbs({ name: "${FIXTURE_MCP_ECHO_TOOL}" }), await gm.${FIXTURE_MCP_ECHO_TOOL}({ text: "lazy MCP proof" })];`,
+            body: `return [fx.verbs({ name: "${FIXTURE_MCP_ECHO_TOOL}" }), await fx.${FIXTURE_MCP_ECHO_TOOL}({ text: "lazy MCP proof" })];`,
           });
         case 2:
           return fakeGatewayFinalText("MCP lazy context complete.");
@@ -8206,7 +8206,7 @@ printf '%s' ${JSON.stringify(trailingMarker)} > ${JSON.stringify(effectPath)}
         );
         expect(body).not.toContain(FIXTURE_MCP_ECHO_TOOL);
         return fakeGatewayToolCall("child_mcp_call_1", "run_code", {
-          body: `return await gm.${FIXTURE_MCP_ECHO_TOOL}({ text: "subagent MCP proof" });`,
+          body: `return await fx.${FIXTURE_MCP_ECHO_TOOL}({ text: "subagent MCP proof" });`,
         });
       }
       return fakeGatewayVerbCall("parent_subagent_create_1", "Agent", {
@@ -11002,7 +11002,7 @@ printf '%s' ${JSON.stringify(trailingMarker)} > ${JSON.stringify(effectPath)}
     }
   });
 
-  test("default fx ask returns output-limit failure without committing completed history", async () => {
+  test("default gm ask returns output-limit failure without committing completed history", async () => {
     const root = createFixtureRoot("gated-length-tool");
     const tracePath = join(root.root, "trace.log");
     const sentinelPath = join(root.workspace, "command-must-not-run.txt");
@@ -11121,7 +11121,7 @@ printf '%s' ${JSON.stringify(trailingMarker)} > ${JSON.stringify(effectPath)}
     }
   });
 
-  test("an invalid request error event ends fx ask after one request", async () => {
+  test("an invalid request error event ends gm ask after one request", async () => {
     const root = createFixtureRoot("invalid-request-event");
     const tracePath = join(root.root, "trace.log");
     const gateway = startGateway(() =>
@@ -11158,7 +11158,7 @@ printf '%s' ${JSON.stringify(trailingMarker)} > ${JSON.stringify(effectPath)}
     }
   }, 20_000);
 
-  test("a non-retryable error code without a finish ends fx ask after one request", async () => {
+  test("a non-retryable error code without a finish ends gm ask after one request", async () => {
     const root = createFixtureRoot("invalid-request-no-finish");
     const tracePath = join(root.root, "trace.log");
     const gateway = startGateway(() =>
@@ -11263,7 +11263,7 @@ printf '%s' ${JSON.stringify(trailingMarker)} > ${JSON.stringify(effectPath)}
     }
   }, 20_000);
 
-  test("fx ask JSON reports only the last request's recovery", async () => {
+  test("gm ask JSON reports only the last request's recovery", async () => {
     const root = createFixtureRoot("stale-recovery");
     const tracePath = join(root.root, "trace.log");
     writeFileSync(join(root.workspace, "notes.txt"), "fixture notes\n");
@@ -11682,7 +11682,7 @@ describe("request recovery across statuses and garbled streams", () => {
     return new Response(body, { status, headers: { "content-type": contentType, "retry-after": "0" } });
   }
 
-  test("fx ask retries 529, 520 and 524 like 503 and answers once", async () => {
+  test("gm ask retries 529, 520 and 524 like 503 and answers once", async () => {
     const root = createFixtureRoot("every-5xx-retries");
     const tracePath = join(root.root, "trace.log");
     const responses = [
@@ -11713,7 +11713,7 @@ describe("request recovery across statuses and garbled streams", () => {
 
 
   for (const [label, bodyDelayMs] of [["at once", 0], ["slowly after it connects", 3_000]] as const) {
-    test(`fx ask uses the model catalog's limits when the catalog answers ${label}`, async () => {
+    test(`gm ask uses the model catalog's limits when the catalog answers ${label}`, async () => {
       const root = createFixtureRoot("catalog-limits");
       const tracePath = join(root.root, "trace.log");
       const catalogBody = JSON.stringify({
@@ -11756,7 +11756,7 @@ describe("request recovery across statuses and garbled streams", () => {
     }, 40_000);
   }
 
-  test("fx ask names the status of a failure it does not retry", async () => {
+  test("gm ask names the status of a failure it does not retry", async () => {
     const root = createFixtureRoot("named-status");
     const tracePath = join(root.root, "trace.log");
     const gateway = startGateway(() => statusResponse(404, JSON.stringify({ error: { message: "no such route" } })));
@@ -11776,7 +11776,7 @@ describe("request recovery across statuses and garbled streams", () => {
     }
   });
 
-  test("fx ask resends after a stream event that is not JSON", async () => {
+  test("gm ask resends after a stream event that is not JSON", async () => {
     const root = createFixtureRoot("garbled-event-resend");
     const tracePath = join(root.root, "trace.log");
     const garbled =
@@ -11814,7 +11814,7 @@ describe("request recovery across statuses and garbled streams", () => {
       expect(result.code).not.toBe(0);
       expect(gateway.requestCount()).toBe(3);
       expect(result.stderr).toMatch(/^\[notice\] Unreadable reply · next try in .* · attempt 2$/m);
-      expect(result.stderr).toMatch(/^fx: unreadable reply$/m);
+      expect(result.stderr).toMatch(/^gm: unreadable reply$/m);
       expect(result.stderr).not.toContain("MalformedGatewaySseEvent");
     } finally {
       gateway.stop();
@@ -11822,7 +11822,7 @@ describe("request recovery across statuses and garbled streams", () => {
     }
   }, 30_000);
 
-  test("fx ask does not retry a 501", async () => {
+  test("gm ask does not retry a 501", async () => {
     const root = createFixtureRoot("not-implemented");
     const tracePath = join(root.root, "trace.log");
     const gateway = startGateway(() => statusResponse(501, JSON.stringify({ error: { message: "not implemented" } })));
@@ -11855,7 +11855,7 @@ describe("request recovery across statuses and garbled streams", () => {
       expect(result.code).not.toBe(0);
       expect(gateway.requestCount()).toBe(1);
 
-      expect(result.stderr).toBe("fx: unreadable reply\n");
+      expect(result.stderr).toBe("gm: unreadable reply\n");
       expect(readFileSync(tracePath, "utf8")).toContain("command error err=InvalidGatewaySseEvent");
     } finally {
       gateway.stop();
@@ -11875,7 +11875,7 @@ describe("request recovery across statuses and garbled streams", () => {
       });
       expect(result.code).not.toBe(0);
       expect(gateway.requestCount()).toBe(1);
-      expect(result.stderr).toBe("fx: unreadable reply\n");
+      expect(result.stderr).toBe("gm: unreadable reply\n");
     } finally {
       gateway.stop();
       rmSync(root.root, { recursive: true, force: true });

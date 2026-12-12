@@ -796,7 +796,7 @@ pub const Catalog = struct {
             else => if (s.held == .missing_env)
                 try alloc.print("MCP server '{s}' needs {s} set before gm starts.", .{ s.name, s.missing orelse "a variable" })
             else if (s.held == .invalid_env)
-                try alloc.print("MCP server '{s}' can't use {s}: its value holds a line break or another character a header can't carry. Fix it, then restart fx.", .{ s.name, s.missing orelse "a variable" })
+                try alloc.print("MCP server '{s}' can't use {s}: its value holds a line break or another character a header can't carry. Fix it, then restart gm.", .{ s.name, s.missing orelse "a variable" })
             else
                 null,
         };

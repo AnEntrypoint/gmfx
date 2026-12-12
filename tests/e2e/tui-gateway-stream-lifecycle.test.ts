@@ -61,7 +61,7 @@ const verbReply = (text: string) => {
 };
 
 const verbBody = (verb: string, input: object | string) => ({
-  body: `return await gm.${verb}(${typeof input === "string" ? input : JSON.stringify(input)});`,
+  body: `return await fx.${verb}(${typeof input === "string" ? input : JSON.stringify(input)});`,
 });
 
 
@@ -2538,7 +2538,7 @@ describe.skipIf(!tmuxAvailable())("TUI gateway stream lifecycle", () => {
   );
 
   test(
-    "HTTP restricted provider error shows its reason while fx waits for the user",
+    "HTTP restricted provider error shows its reason while gm waits for the user",
     async () => {
       const { queuedGateway, stderrPath } = await launchRouteRecoveryTui(
         "fx-tui-route-http-403-",
@@ -5624,7 +5624,7 @@ describe.skipIf(!tmuxAvailable())("TUI gateway stream lifecycle", () => {
         expect(observed.stderr).toBe(
           stage === "baseline-silent"
             ? ""
-            : "fx: lifecycle reconciliation collision\n",
+            : "gm: lifecycle reconciliation collision\n",
         );
         return;
       }

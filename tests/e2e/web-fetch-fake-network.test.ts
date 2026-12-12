@@ -44,7 +44,7 @@ function outerToolCalls(calls: Array<{ id: string; name: string; input: object }
       type: "tool-call",
       toolCallId: call.id,
       toolName: "run_code",
-      input: { body: `return await gm.${call.name}(${JSON.stringify(call.input)});` },
+      input: { body: `return await fx.${call.name}(${JSON.stringify(call.input)});` },
     })),
     {
       type: "finish",
@@ -425,7 +425,7 @@ describe("FetchURL Gateway fixture", () => {
   );
 
   test(
-    "default fx ask validates malformed web_fetch before transport",
+    "default gm ask validates malformed web_fetch before transport",
     async () => {
       const root = createIsolatedRoot();
       const gateway = startFakeGateway([

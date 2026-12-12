@@ -191,7 +191,7 @@ describe.skipIf(!tmuxAvailable())("tui: transcript window", () => {
 
 
         expect(walk.seen).toEqual([marker(3), marker(2), marker(0)]);
-        expect(walk.top).toContain("part of older history couldn't be read · fx doctor");
+        expect(walk.top).toContain("part of older history couldn't be read · gm doctor");
         expect(walk.top).not.toContain("couldn't load older history");
 
 

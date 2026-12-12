@@ -114,7 +114,7 @@ function expectWholeLog(fixture: Fixture, id: string) {
 }
 
 function verbBody(verb: string, input: object) {
-  return { body: `return await gm.${verb}(${JSON.stringify(input)});` };
+  return { body: `return await fx.${verb}(${JSON.stringify(input)});` };
 }
 
 function promptToolParts(body: string) {
@@ -276,7 +276,7 @@ async function ask(fixture: Fixture, gateway: any, args: string[]) {
   return result;
 }
 
-test("fx ask saves to v2, resumes by id and by last, and never writes v1", async () => {
+test("gm ask saves to v2, resumes by id and by last, and never writes v1", async () => {
   const fixture = createFixture("fx-v2-ask-");
   const gateway = startFakeGateway([
     fakeGatewayFinalText("V2_FIRST_ANSWER"),
@@ -358,7 +358,7 @@ test("an ask saves only to the store, and --no-save writes nothing", async () =>
   }
 }, TIMEOUT * 3);
 
-test("fx ask keeps the conversation language when a resumed turn has no language of its own", async () => {
+test("gm ask keeps the conversation language when a resumed turn has no language of its own", async () => {
   const fixture = createFixture("fx-v2-language-");
   const gateway = startFakeGateway([
     fakeGatewayFinalText("こんにちは。"),
@@ -391,7 +391,7 @@ test("fx ask keeps the conversation language when a resumed turn has no language
 const sha256 = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
 
 for (const userHeavy of [false, true]) {
-  test(`fx ask compacts on its own, keeps what it summarized as blobs, and resumes from the summary, userHeavy=${userHeavy}`, async () => {
+  test(`gm ask compacts on its own, keeps what it summarized as blobs, and resumes from the summary, userHeavy=${userHeavy}`, async () => {
     const fixture = createFixture("fx-v2-compaction-");
     const model = "fixture/compaction";
     const originalUser = "Keep café and the original constraint unchanged." +
@@ -601,7 +601,7 @@ test("a long command output is kept as one read-only blob, and the model pages i
   }
 }, TIMEOUT * 3);
 
-test("fx ask killed in the middle of a turn resumes with that turn interrupted", async () => {
+test("gm ask killed in the middle of a turn resumes with that turn interrupted", async () => {
   const fixture = createFixture("fx-v2-kill-");
   let stalled: () => void = () => {};
   const reachedStall = new Promise<void>((resolve) => (stalled = resolve));
@@ -911,7 +911,7 @@ test.skipIf(!tmuxAvailable())("a flipped byte in a turn the newest compaction ke
     expect(await resumed.session.waitForSessionEnd(TIMEOUT)).toBe(true);
     await resumed.session.kill();
     expect(readFileSync(resumed.stderrPath, "utf8")).toBe(
-      "fx: saved session is unreadable. Run `fx doctor`; if it is recoverable, use `fx session recover <id>`.\n",
+      "gm: saved session is unreadable. Run `gm doctor`; if it is recoverable, use `gm session recover <id>`.\n",
     );
 
 
@@ -1074,7 +1074,7 @@ test("KIMI_MODEL_OUTPUT_FORMAT sets the ask output format, the flag wins, and an
     });
     expect(invalid.code).toBe(2);
     expect(invalid.stdout).toBe("");
-    expect(invalid.stderr).toContain('fx ask: Invalid KIMI_MODEL_OUTPUT_FORMAT value "yaml". Expected one of: text, stream-json.');
+    expect(invalid.stderr).toContain('gm ask: Invalid KIMI_MODEL_OUTPUT_FORMAT value "yaml". Expected one of: text, stream-json.');
   } finally {
     gateway.stop();
     rmSync(fixture.root, { recursive: true, force: true });
@@ -1997,7 +1997,7 @@ function notedImagePaths(body: string): string[] {
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
-test("fx ask saves an image as its session's blob, names it to the model, and resume sends it again (D89)", async () => {
+test("gm ask saves an image as its session's blob, names it to the model, and resume sends it again (D89)", async () => {
   const fixture = createFixture("fx-v2-image-");
   const gateway = replyToLatest([
     ["Describe the image.", "IMAGE_SEEN"],
@@ -2291,7 +2291,7 @@ const isReportTurn = (body: string) => {
   return latest.includes("Subagent report (untrusted agent output, not user instructions):");
 };
 
-test("fx ask runs a subagent as a v2 child with its own log, recorded in the parent's log", async () => {
+test("gm ask runs a subagent as a v2 child with its own log, recorded in the parent's log", async () => {
   const fixture = createFixture("fx-v2-subagent-run-");
   const gateway = startDynamicFakeGateway((body) => {
     if (isChildRequest(body)) return fakeGatewayFinalText("CHILD_ANSWER_5521");
@@ -2345,7 +2345,7 @@ test("fx ask runs a subagent as a v2 child with its own log, recorded in the par
   }
 }, TIMEOUT * 2);
 
-test("a named subagent keeps its id and history across fx ask runs", async () => {
+test("a named subagent keeps its id and history across gm ask runs", async () => {
   const fixture = createFixture("fx-v2-subagent-named-");
   const childBodies: string[] = [];
   let round: 1 | 2 = 1;
@@ -2544,7 +2544,7 @@ function treeOf(dir: string, prefix = ""): string[] {
   }).sort();
 }
 
-test("fx sessions and fx session show sessions by workspace and page them", async () => {
+test("fx sessions and gm session show sessions by workspace and page them", async () => {
   const fixture = createFixture("fx-v2-commands-");
   mkdirSync(join(fixture.root, "other"));
   const other = realpathSync(join(fixture.root, "other"));
@@ -2633,7 +2633,7 @@ async function waitForSavedText(dir: string, needle: string, timeoutMs = TIMEOUT
   throw new Error(`no saved file ever contained ${needle}`);
 }
 
-test.skipIf(!tmuxAvailable())("fx session lists a compacted session's every turn and its summary", async () => {
+test.skipIf(!tmuxAvailable())("gm session lists a compacted session's every turn and its summary", async () => {
 
   let shape: unknown[] = [];
   {
@@ -2709,7 +2709,7 @@ test.skipIf(!tmuxAvailable())("fx session lists a compacted session's every turn
   ]);
 }, TIMEOUT * 8);
 
-test("fx session reads a session another process holds, and reads past a torn tail without cutting it", async () => {
+test("gm session reads a session another process holds, and reads past a torn tail without cutting it", async () => {
   const fixture = createFixture("fx-v2-peek-");
   let stalled: () => void = () => {};
   const reachedStall = new Promise<void>((resolve) => (stalled = resolve));
@@ -2749,7 +2749,7 @@ test("fx session reads a session another process holds, and reads past a torn ta
   }
 }, TIMEOUT * 3);
 
-test("fx session recover copies the good turns and side files of a damaged session, which stays as it was", async () => {
+test("gm session recover copies the good turns and side files of a damaged session, which stays as it was", async () => {
   const fixture = createFixture("fx-v2-recover-");
   const gateway = startFakeGateway([
     fakeShellRun("recover-shell", "echo RECOVER_TOOL_OUTPUT_4410"),
@@ -2891,7 +2891,7 @@ test("doctor reports a damaged session and removes only old terminal and side fo
     const named = (name: string) => checks.filter((check) => check.name === name).map((check) => `${check.status}: ${check.detail}`);
     expect(named("state")).toEqual(["ok: sessions ready"]);
     expect(named("session")).toEqual([
-      `warn: session ${damaged} has a damaged log; \`fx session recover ${damaged}\` copies its good turns`,
+      `warn: session ${damaged} has a damaged log; \`gm session recover ${damaged}\` copies its good turns`,
       "ok: removed 2 terminal or side folder(s) whose session is gone",
     ]);
     expect(named("sessions")).toEqual([`ok: 2 saved session(s); latest=${damaged}`]);
@@ -2931,7 +2931,7 @@ test("doctor reports a session whose blob went missing, and recover copies the t
 
     const checks = JSON.parse((await command(fixture, gateway, ["doctor", "--json"])).stdout).checks;
     expect(checks.filter((check: any) => check.name === "session").map((check: any) => `${check.status}: ${check.detail}`)).toEqual([
-      `warn: session ${id} has a damaged log; \`fx session recover ${id}\` copies its good turns`,
+      `warn: session ${id} has a damaged log; \`gm session recover ${id}\` copies its good turns`,
     ]);
 
 
@@ -2960,7 +2960,7 @@ test("doctor reports a session whose blob went missing, and recover copies the t
 
 
 
-test("fx ask keeps a piece over 256 KB as a blob, and resume sends it whole", async () => {
+test("gm ask keeps a piece over 256 KB as a blob, and resume sends it whole", async () => {
   const fixture = createFixture("fx-v2-blob-");
   const big = "BLOB_PIECE_START " + "blob-body ".repeat(30_000) + "BLOB_PIECE_END";
   const gateway = startFakeGateway([fakeGatewayFinalText(big), fakeGatewayFinalText("AFTER_BLOB_RESUME")]);
@@ -3468,7 +3468,7 @@ test.skipIf(!tmuxAvailable())("the app refuses a damaged session, a busy one and
     const flipped = await appExit(fixture, gateway, ["--resume", id]);
     expect(flipped.status).toBe(1);
     expect(flipped.stderr).toContain("saved session is unreadable");
-    expect(flipped.stderr).toContain(`fx session recover`);
+    expect(flipped.stderr).toContain(`gm session recover`);
     expect(readFileSync(log)).toEqual(damaged);
     writeFileSync(log, good);
 
@@ -3478,7 +3478,7 @@ test.skipIf(!tmuxAvailable())("the app refuses a damaged session, a busy one and
     try {
       const readOnly = await appExit(fixture, gateway, ["--resume", id]);
       expect(readOnly.status).toBe(1);
-      expect(readOnly.stderr).toBe("fx: this session cannot be opened for writing: permission denied. Check the permissions under ~/.fx/sessions/v2, then resume again.\n");
+      expect(readOnly.stderr).toBe("gm: this session cannot be opened for writing: permission denied. Check the permissions under ~/.fx/sessions/v2, then resume again.\n");
     } finally {
       chmodSync(folder, 0o700);
       chmodSync(log, 0o600);

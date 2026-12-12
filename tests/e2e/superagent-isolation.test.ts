@@ -248,7 +248,7 @@ function fxPidUnder(panePid: number): number {
 
 describe.skipIf(SKIP)("the superagent needs no process outside fx", () => {
   test(
-    "the superagent runs its roots inside fx: every child process is fx-owned and no open path is under /workspace/hyperagent",
+    "the superagent runs its roots inside gm: every child process is fx-owned and no open path is under /workspace/hyperagent",
     async () => {
       const layout = createLayout();
       const seen: string[] = [];
