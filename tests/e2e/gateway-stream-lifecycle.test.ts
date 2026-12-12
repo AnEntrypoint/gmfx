@@ -4912,7 +4912,7 @@ describe("gateway stream lifecycle", () => {
     writeFileSync(clipboardStub, "#!/bin/sh\nexit 1\n");
     chmodSync(clipboardStub, 0o755);
     const marker = join(root.workspace, "executions.txt");
-    const invalidInput = '{"body":"return gm.Bash({\\"command\\":\\"touch MUST_NOT_EXECUTE\\"})';
+    const invalidInput = '{"body":"return fx.Bash({\\"command\\":\\"touch MUST_NOT_EXECUTE\\"})';
     let step = 0;
     const gateway = startGateway((body) => {
       switch (step++) {
@@ -7164,7 +7164,7 @@ printf '%s' ${JSON.stringify(trailingMarker)} > ${JSON.stringify(effectPath)}
           expect(saved.startsWith(before)).toBe(true);
           expect(compactionCount(saved)).toBe(1);
           const savedTool = readFileSync(compactionRecordPath(root.home, sessionId, `compacted-${diagnosticHandle}.txt`)!, "utf8");
-          expect(savedTool.split("\n")[0]).toBe('T1 run_code: return await gm.Agent({"description":"Waiter","prompt":"Wait for further input without tools."});');
+          expect(savedTool.split("\n")[0]).toBe('T1 run_code: return await fx.Agent({"description":"Waiter","prompt":"Wait for further input without tools."});');
           expect(savedTool).toContain("\nResult:\naborted by user\n");
           expect(await tui.captureFullScrollback()).not.toContain("IncompleteCompactionResult");
           await tui.sendText("/quit");

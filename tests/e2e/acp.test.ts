@@ -1107,7 +1107,7 @@ for (const [name, finalText] of [
 test("ACP shell completed and replayed updates show the command output", async () => {
   const fixture = createConfiguredProviderFixture(body => body.messages.some((message: any) => message.role === "tool")
     ? configuredCompletion(body.model, "done")
-    : configuredToolCompletion(body.model, "run_code", { body: "return gm.Bash({ command: \"echo hello-$((6*7))\" });" }, "call_shell"));
+    : configuredToolCompletion(body.model, "run_code", { body: "return fx.Bash({ command: \"echo hello-$((6*7))\" });" }, "call_shell"));
   const shellText = (lines: any[], status: string) => lines
     .filter((message: any) => message.method === "session/update" && message.params?.update?.toolCallId === "call_shell")
     .map((message: any) => message.params.update)
@@ -1145,8 +1145,8 @@ test("ACP finishes tool calls that a cancel stopped before they ran", async () =
   const root = createIsolatedRoot("fx-acp-cancel-cards-");
   const gateway = startFakeGateway([
     fakeGatewaySse([
-      { type: "tool-call", toolCallId: "call_slow", toolName: "run_code", input: { body: "return gm.Bash({ command: \"sleep 5; echo slow\" });" } },
-      { type: "tool-call", toolCallId: "call_skipped", toolName: "run_code", input: { body: "return gm.Bash({ command: \"echo skipped\" });" } },
+      { type: "tool-call", toolCallId: "call_slow", toolName: "run_code", input: { body: "return fx.Bash({ command: \"sleep 5; echo slow\" });" } },
+      { type: "tool-call", toolCallId: "call_skipped", toolName: "run_code", input: { body: "return fx.Bash({ command: \"echo skipped\" });" } },
       { type: "finish", finishReason: { unified: "tool-calls", raw: "tool-calls" } },
     ]),
   ]);
@@ -5071,7 +5071,7 @@ describe("acp: model-independent", () => {
       const body = [
         "const refusals = [];",
         "for (const args of [{}, { skill: 5 }, { skill: \"x\", location: \"y\" }]) {",
-        "  try { refusals.push(String(await gm.Skill(args))); } catch (error) { refusals.push(String(error.message ?? error)); }",
+        "  try { refusals.push(String(await fx.Skill(args))); } catch (error) { refusals.push(String(error.message ?? error)); }",
         "}",
         "return refusals;",
       ].join("\n");

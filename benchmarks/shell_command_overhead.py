@@ -164,7 +164,7 @@ def main():
                 rc_loads_after_ls = line_count(rc_log)
             if index <= args.calls:
                 command = "ls" if index < args.calls else "printenv PATH"
-                body = "return await gm.Bash(" + json.dumps({"command": command, "description": "Run " + command}) + ");"
+                body = "return await fx.Bash(" + json.dumps({"command": command, "description": "Run " + command}) + ");"
                 events = [{"type": "tool-call", "toolCallId": f"shell_{index + 1}", "toolName": "run_code", "input": {"body": body}}]
                 reason = "tool-calls"
             else:

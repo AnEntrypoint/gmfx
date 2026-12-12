@@ -1960,7 +1960,7 @@ fn runPromptInternal(alloc: Allocator, prompt: []const u8, permission_override: 
     ask_deps.notify_user_enabled = startup.notify_user_enabled;
     ask_deps.sensitive_file_guard = startup.sensitive_file_guard;
     ask_deps.workspace_in_git_work_tree = startup.workspace_in_git_work_tree;
-    ask_deps.tool_set = builtin_tools.root_set;
+    if (startup.notify_user_enabled) ask_deps.tool_set = builtin_tools.advertisementSetFor(true, false, true);
     ask_deps.tool_set = try narrowAskTools(tool_arena.allocator(), ask_deps.tool_set, options.tools, options.disallowed_tools);
     var ctx = AskContext.init(alloc, cfg, ask_deps, startup.workspace_root);
     ctx.session_name = options.session_name;

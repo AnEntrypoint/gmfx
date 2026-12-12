@@ -7974,7 +7974,7 @@ while :; do sleep 1; done
         "resume-cancelled-command",
         "run_code",
         JSON.stringify({
-          body: `return gm.Bash(${JSON.stringify({ command: "./resume-cancel.sh" })});`,
+          body: `return fx.Bash(${JSON.stringify({ command: "./resume-cancel.sh" })});`,
         }),
         assistantMarker,
       ),

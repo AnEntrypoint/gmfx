@@ -30,7 +30,7 @@ test.skipIf(!tmuxAvailable())("an approved plan is saved and the approval report
             type: "tool-call",
             toolCallId: "exit-plan",
             toolName: "run_code",
-            input: { body: `return gm.ExitPlanMode(${JSON.stringify({ plan: PLAN, options: [{ label: "Ship it" }, { label: "Split work" }] })});` },
+            input: { body: `return fx.ExitPlanMode(${JSON.stringify({ plan: PLAN, options: [{ label: "Ship it" }, { label: "Split work" }] })});` },
           },
           {
             type: "finish",

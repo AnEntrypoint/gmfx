@@ -39,7 +39,7 @@ function env(fixture: Fixture, gateway: { baseUrl: string; chatUrl: string }) {
 }
 
 function updateGoalCall(id: string, status: string) {
-  return fakeGatewayToolCall(id, "run_code", { body: "return await gm.UpdateGoal({ status: \"" + status + "\" });" });
+  return fakeGatewayToolCall(id, "run_code", { body: "return await fx.UpdateGoal({ status: \"" + status + "\" });" });
 }
 
 test("a /goal ask runs one continuation turn and exits 0 when the model completes the goal", async () => {

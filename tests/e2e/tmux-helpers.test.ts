@@ -450,5 +450,5 @@ test("a fake model verb call is a run_code call whose body calls that verb", asy
   expect(verb).not.toContain('"toolName":"read_file"');
   const shell = await fakeShellRun("call-2", "echo hi").text();
   expect(shell).toContain('"toolName":"run_code"');
-  expect(shell).toContain("gm.Bash(");
+  expect(shell).toContain("fx.Bash(");
 });

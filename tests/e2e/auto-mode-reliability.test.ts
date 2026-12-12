@@ -206,13 +206,13 @@ describe("lean auto mode reliability", () => {
             type: "tool-call",
             toolCallId: "direct_pwd",
             toolName: "run_code",
-            input: { body: "return gm.Bash({ command: \"pwd\" });" },
+            input: { body: "return fx.Bash({ command: \"pwd\" });" },
           },
           {
             type: "tool-call",
             toolCallId: "direct_git_status",
             toolName: "run_code",
-            input: { body: "return gm.Bash({ command: \"git status --short\" });" },
+            input: { body: "return fx.Bash({ command: \"git status --short\" });" },
           },
           {
             type: "finish",
