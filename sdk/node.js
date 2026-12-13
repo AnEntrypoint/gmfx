@@ -614,12 +614,13 @@ function createNativeAgent(addon, options) {
   });
 }
 
-async function createWithFallback(surface, nativeMethod, options) {
+async function createWithFallback(surface, nativeMethod, options, defaults = {}) {
   const { nativeAddon, backend = "auto", ...unvalidatedOptions } = options ?? {};
   if (!new Set(["auto", "native", "wasm"]).has(backend)) {
     throw new TypeError('backend must be "auto", "native", or "wasm"');
   }
-  const runtimeOptions = surface === "agent" ? normalizeAgentOptions(unvalidatedOptions) : unvalidatedOptions;
+  const withDefaults = { ...defaults, ...unvalidatedOptions };
+  const runtimeOptions = surface === "agent" ? normalizeAgentOptions(withDefaults) : withDefaults;
 
   let native = null;
   let nativeError;
@@ -665,7 +666,7 @@ async function createWithFallback(surface, nativeMethod, options) {
  * runs durable sessions on these.
  */
 export async function createFxEngine(options = {}) {
-  return createWithFallback("agent", "createCore", { curlRunner: nodeCurlRunner, ...options });
+  return createWithFallback("agent", "createCore", options, { curlRunner: nodeCurlRunner });
 }
 
 // The durability a session gets when the caller names none: Vercel's World
