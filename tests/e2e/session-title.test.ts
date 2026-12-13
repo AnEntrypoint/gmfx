@@ -405,7 +405,7 @@ test.skipIf(SKIP_TMUX)("tui generates a title in the fresh session an upgrade re
       .map(line => line.split("\t"))
       .find(args => args[0] === installedFx && args[1] === "resume" && args[3] === "--upgrade-relaunch");
     expect(handed).toBeDefined();
-    await tui.waitForText("fx has been updated to ", 15000);
+    await tui.waitForText("gm has been updated to ", 15000);
 
     await tui.sendText("refactor the renderer loop to fix the crash");
     await tui.waitForText("MAIN_ANSWER_OK", 20000);
