@@ -1493,7 +1493,7 @@ async function waitForForkNotice(session: TmuxSession, source: string, prompt: s
   return session.waitForPane((pane) => {
     const lines = pane.split("\n");
     const label = lines.lastIndexOf(FORK_RESUME_LABEL);
-    return label >= 0 && lines[label + 1] === `fx --resume ${source}` && lines[label + 2] === "" && composerContains(pane, prompt);
+    return label >= 0 && lines[label + 1] === `gm --resume ${source}` && lines[label + 2] === "" && composerContains(pane, prompt);
   }, TIMEOUT);
 }
 
@@ -1504,10 +1504,10 @@ function expectForkNoticeAfterReplay(lines: string[], lastReplayed: string, titl
   expect(replayed).toBeGreaterThanOrEqual(0);
   expect(notice).toBeGreaterThan(replayed);
   expect(label).toBeGreaterThan(notice);
-  expect(lines[label + 1]).toBe(`fx --resume ${source}`);
+  expect(lines[label + 1]).toBe(`gm --resume ${source}`);
 
   expect(lines[label + 2]).toBe("");
-  expect(lines.some((line) => line.includes("original session fx --resume"))).toBe(false);
+  expect(lines.some((line) => line.includes("original session gm --resume"))).toBe(false);
 }
 
 async function forkMenuRows(session: TmuxSession) {
@@ -1581,7 +1581,7 @@ test.skipIf(!tmuxAvailable())(forkTest, async () => {
 
     const continued = (await app.session.captureFullScrollback()).split("\n");
     const label = continued.lastIndexOf(FORK_RESUME_LABEL);
-    expect(continued.slice(label, label + 4)).toEqual([FORK_RESUME_LABEL, `fx --resume ${source}`, "", "┃ A new second prompt in the fork."]);
+    expect(continued.slice(label, label + 4)).toEqual([FORK_RESUME_LABEL, `gm --resume ${source}`, "", "┃ A new second prompt in the fork."]);
     await quitApp(app);
     expect(readFileSync(join(storeRoot(fixture.home), fork, "log.jsonl"), "utf8")).toContain("A new second prompt in the fork.");
     expect(readFileSync(sourcePath).equals(sourceAfterFork)).toBe(true);

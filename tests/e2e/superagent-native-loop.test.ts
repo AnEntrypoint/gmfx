@@ -635,7 +635,7 @@ describe.skipIf(SKIP)("the superagent loop runs in fx's own code", () => {
   );
 
   test(
-    "an instruct to a root that fx stopped resumes it on its saved session",
+    "an instruct to a root that gm stopped resumes it on its saved session",
     async () => {
       const layout = createLayout();
       const seen: string[] = [];

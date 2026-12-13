@@ -162,7 +162,7 @@ export class Profile {
     return saved;
   }
 
-  /// Whether a later fx opens session `id`, as `fx --resume <id>` would.
+  /// Whether a later fx opens session `id`, as `gm --resume <id>` would.
   async resumable(id: string): Promise<boolean> {
     const result = Bun.spawnSync([this.bin, "session", "--id", id, "--json"], {
       cwd: this.workspace,
@@ -330,7 +330,7 @@ export class Shell {
     await this.session.sendText("/quit");
     await this.waitUntil(() => this.session.paneStatus().dead, "fx to exit");
     const text = await this.session.captureFullScrollback();
-    const named = [...text.matchAll(/^Resume this session with:\nfx --resume (\S+)$/gm)].map((match) => match[1]!);
+    const named = [...text.matchAll(/^Resume this session with:\ngm --resume (\S+)$/gm)].map((match) => match[1]!);
     if (named.length > 1) throw new Error(`the exit lines named ${named.length} sessions: ${named}`);
     if (named.length === 0 && text.includes("Resume this session with:")) throw new Error(`an exit hint fx printed did not parse:\n${text}`);
     return named[0] ?? null;

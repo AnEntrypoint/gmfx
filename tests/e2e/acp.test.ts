@@ -3112,8 +3112,8 @@ describe("acp: model-independent", () => {
         expect(resp.jsonrpc).toBe("2.0");
         expect(resp.id).toBe(1);
         expect(resp.result.protocolVersion).toBe(1);
-        expect(resp.result.agentInfo.name).toBe("fx");
-        expect(resp.result.agentInfo.version).toBe(version.stdout.trim());
+        expect(resp.result.agentInfo.name).toBe("gm");
+        expect(resp.result.agentInfo.version).toBe(version.stdout.trim().replace(/^gm v/, ""));
         expect(resp.result.agentCapabilities.loadSession).toBe(true);
         expect(resp.result.agentCapabilities.promptCapabilities.image).toBe(true);
 
@@ -3129,7 +3129,7 @@ describe("acp: model-independent", () => {
             id: "login",
             type: "terminal",
             name: "Sign in to fx",
-            description: "Open the fx sign-in flow in a terminal.",
+            description: "Open the gm sign-in flow in a terminal.",
             args: ["--login"],
             env: {},
           },
@@ -3776,7 +3776,7 @@ describe("acp: model-independent", () => {
         );
         expect(firstSystem.indexOf("# Identity and context")).toBeLessThan(firstSystem.indexOf(marker));
         expect(firstSystem).toContain("A client application hosts this conversation");
-        expect(firstSystem).not.toContain("which fx renders in the terminal");
+        expect(firstSystem).not.toContain("which gm renders in the terminal");
         expect(userText(gateway.requests[0]!.body)).not.toContain(marker);
         await client.close();
 
@@ -3796,7 +3796,7 @@ describe("acp: model-independent", () => {
         const secondSystem = systemText(gateway.requests[1]!.body);
         expect(secondSystem).toContain(`<client_instructions>\nYou are the assistant inside Mini, a macOS browser. ${marker}`);
 
-        expect(secondSystem).toContain("which fx renders in the terminal");
+        expect(secondSystem).toContain("which gm renders in the terminal");
 
         expect(client.stderr).toBe("");
         await client.close();
@@ -8118,7 +8118,7 @@ describe("acp: model-independent", () => {
         expect(resp.error).toBeDefined();
         expect(resp.error.message).toContain("gm login");
         expect(resp.error.message).toContain("gm login vercel --api-key");
-        expect(resp.error.message).not.toContain("fx setup");
+        expect(resp.error.message).not.toContain("gm setup");
         expect(resp.error.message).toContain("AI_GATEWAY_API_KEY");
         expect(client.stderr).toBe("");
       } finally {

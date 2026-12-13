@@ -630,7 +630,7 @@ type ShellResult = {
   error?: string;
 };
 
-const RESUME_HINT = /To resume this session: fx -r [A-Za-z0-9_-]+\n$/;
+const RESUME_HINT = /To resume this session: gm -r [A-Za-z0-9_-]+\n$/;
 
 function withoutResumeHint(stderr: string): string {
   expect(stderr).toMatch(RESUME_HINT);
@@ -7933,7 +7933,7 @@ printf '%s' ${JSON.stringify(trailingMarker)} > ${JSON.stringify(effectPath)}
       expect(result.stdout).toContain("Recovered without executing the unstarted tool.");
       expect(result.stderr).toMatch(/^\[notice\] Gateway error · next try in 1s · attempt 1$/m);
       expect(gateway.requestCount()).toBe(2);
-      expect(gateway.requests[1]!.body).toContain("fx did not execute that call");
+      expect(gateway.requests[1]!.body).toContain("gm did not execute that call");
       expect(trace).toContain("event=route_failure");
       expect(trace).toContain("saw_tool_start=true");
       expect(trace).toContain("retry=true");

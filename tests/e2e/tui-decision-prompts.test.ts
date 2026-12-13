@@ -2426,7 +2426,7 @@ describe.skipIf(SKIP)("tui: decision prompt input isolation", () => {
 
 
         await ctx.session.sendText("/launch");
-        await ctx.session.waitForPane((pane) => pane.includes("fx 2/2"), TIMEOUT);
+        await ctx.session.waitForPane((pane) => pane.includes("gm 2/2"), TIMEOUT);
         await ctx.session.waitForComposer(TIMEOUT);
         await ctx.session.sendText("Answer right away.");
         await ctx.session.waitForText("HERDR_SECOND_DONE", TIMEOUT);

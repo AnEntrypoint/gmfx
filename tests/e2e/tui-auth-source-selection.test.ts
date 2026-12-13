@@ -4919,7 +4919,7 @@ tmuxTest(
 );
 
 tmuxTest(
-  "fx --provider grok overrides the configured provider for the launch",
+  "gm --provider grok overrides the configured provider for the launch",
   async () => {
     home = mkdtempSync(join(tmpdir(), "fx-launch-provider-"));
     stderrPath = join(home, "stderr.log");

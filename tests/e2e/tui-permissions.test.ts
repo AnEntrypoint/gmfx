@@ -954,7 +954,7 @@ describe.skipIf(!tmuxAvailable())("tui: file permissions", () => {
         },
       );
       expect(resumed.code).toBe(0);
-      expect(resumed.stderr).toMatch(/^(To resume this session: fx -r \S+\n)?$/);
+      expect(resumed.stderr).toMatch(/^(To resume this session: gm -r \S+\n)?$/);
       expect(resumedGateway.requests).toHaveLength(1);
       const resumedRequest = resumedGateway.requests[0]!.body;
       expect(resumedRequest.indexOf('"role":"tool"')).toBeGreaterThanOrEqual(0);

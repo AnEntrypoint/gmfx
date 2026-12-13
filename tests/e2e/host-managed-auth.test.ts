@@ -164,7 +164,7 @@ describe("host-managed authentication", () => {
       const result = await runFx(command, { cwd: workspace, env: childEnv });
       expect(result.code).toBe(0);
 
-      expect(result.stderr).toBe(command[0] === "setup" ? "fx setup is deprecated and stops working in fx 0.0.18; use gm login vercel --api-key\n" : "");
+      expect(result.stderr).toBe(command[0] === "setup" ? "gm setup is deprecated and stops working in gm 0.0.18; use gm login vercel --api-key\n" : "");
       expect(result.stdout).toBe("Authentication is managed by the host.\n");
     }
     expect(existsSync(join(home, ".fx", "auth.json"))).toBe(false);

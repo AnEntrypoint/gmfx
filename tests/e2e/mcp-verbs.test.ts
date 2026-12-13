@@ -310,7 +310,7 @@ describe("gm mcp", () => {
     expect(profile.code).toBe(1);
 
     expect(profile.stderr).toBe(
-      "gm mcp remove: --profile is deprecated and stops working in fx 0.0.18; use --global\nNo MCP server named twin in ~/.fx/mcp.json.\n",
+      "gm mcp remove: --profile is deprecated and stops working in gm 0.0.18; use --global\nNo MCP server named twin in ~/.fx/mcp.json.\n",
     );
   });
 

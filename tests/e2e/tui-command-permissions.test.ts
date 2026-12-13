@@ -855,7 +855,7 @@ describe("effect-aware command permissions", () => {
         { cwd: root.workspace, env: gatewayEnv(root, cliResumeGateway) },
       );
       expect(cliResume.code, cliResume.stdout + cliResume.stderr).toBe(0);
-      expect(cliResume.stderr).toMatch(/^(To resume this session: fx -r \S+\n)?$/);
+      expect(cliResume.stderr).toMatch(/^(To resume this session: gm -r \S+\n)?$/);
       expect(cliResumeGateway.requests).toHaveLength(1);
       expectGroupedContinuationRequest(cliResumeGateway.requests[0]!.body, feedback);
 

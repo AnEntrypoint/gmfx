@@ -52,7 +52,7 @@ const SESSION_PICKER_META_RE = /\bturns?\b/;
 const SELECTED_COMPLETION_SGR = "\x1b[1m\x1b[38;5;255m";
 
 const RESUME_LABEL = "Resume this session with:";
-const RESUME_COMMAND = "fx --resume";
+const RESUME_COMMAND = "gm --resume";
 
 function sessionIdFromHome(home: string): string {
   return onlySessionId(home);
@@ -8844,7 +8844,7 @@ test.skipIf(!tmuxAvailable())(
       const pane = await active.waitForText("RESUMED_ANSWER_7310", TIMEOUT);
       expect(pane).toContain("Resuming the interrupted request");
 
-      expect(pane).toContain("system: fx stopped before this turn finished");
+      expect(pane).toContain("system: gm stopped before this turn finished");
       expect(pane).not.toContain("system: failed");
 
       expect(pane).not.toContain(RESUME_NOTE);
@@ -9030,7 +9030,7 @@ test.skipIf(!tmuxAvailable())(
       const pane = await active.capturePane();
       expect(pane).not.toContain("crashed fx twice");
 
-      expect(pane).toContain("system: fx stopped before this turn finished");
+      expect(pane).toContain("system: gm stopped before this turn finished");
       expect(pane).not.toContain("system: cancelled");
       expect(readFileSync(third.stderrPath, "utf8")).toBe("");
     } finally {
@@ -9072,7 +9072,7 @@ test.skipIf(!tmuxAvailable())(
       expect(resumed).toBeTruthy();
 
 
-      expect(resumed!.body).toContain("fx stopped while this tool was running");
+      expect(resumed!.body).toContain("gm stopped while this tool was running");
 
       expect(resumed!.body).toContain("A tool that was running may have partly run.");
       expect(readFileSync(second.stderrPath, "utf8")).toBe("");

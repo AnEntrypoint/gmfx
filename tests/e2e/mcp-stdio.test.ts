@@ -2337,7 +2337,7 @@ exec "$FX_MCP_FIXTURE_RUNTIME" "$FX_MCP_FIXTURE_PATH"`,
     expect(JSON.parse(result.stdout).output).toContain("Operation timeout complete.");
     expect(activeGateway.requests).toHaveLength(3);
     const toolResult = toolResultText(activeGateway.requests[2]?.body ?? "", "call_mcp");
-    expect(toolResult).toStartWith("fx stopped waiting for MCP server 'fixture': it did not answer within its operation timeout.");
+    expect(toolResult).toStartWith("gm stopped waiting for MCP server 'fixture': it did not answer within its operation timeout.");
     expect(toolResult).toContain("Raise toolTimeoutMs for this server in its MCP config if it needs longer.");
     expect(toolResult).not.toContain("Cancelled");
     const wire = readWire(root.wireLogPath);

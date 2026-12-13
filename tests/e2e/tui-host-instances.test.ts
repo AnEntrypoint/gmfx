@@ -279,7 +279,7 @@ async function quitWith(session: TmuxSession, command: string): Promise<string> 
   await session.sendText(command);
   const deadline = Date.now() + 15_000;
   while (!session.paneStatus().dead) {
-    if (Date.now() > deadline) throw new Error(`fx did not exit after ${command}`);
+    if (Date.now() > deadline) throw new Error(`gm did not exit after ${command}`);
     await Bun.sleep(50);
   }
   return (await session.captureFullScrollback()).replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "");
@@ -326,7 +326,7 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
             await switchAgent(session, index + 1);
             await session.waitForPane((pane) => pane.includes(`fx ${index + 1}/3`), 15_000);
           } else {
-            await session.waitForPane((pane) => pane.includes("fx 1/3"), 15_000);
+            await session.waitForPane((pane) => pane.includes("gm 1/3"), 15_000);
           }
           await session.waitForComposer(15_000);
           await session.sendText(`HOST_${letter} hello`);
@@ -340,11 +340,11 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
         }
 
         await switchAgent(session, 1);
-        const first = await session.waitForPane((pane) => pane.includes("fx 1/3"), 15_000);
+        const first = await session.waitForPane((pane) => pane.includes("gm 1/3"), 15_000);
         expect(shownAnswers(first)).toEqual(["HOST_ANSWER_A"]);
 
         await switchAgent(session, 3);
-        const last = await session.waitForPane((pane) => pane.includes("fx 3/3"), 15_000);
+        const last = await session.waitForPane((pane) => pane.includes("gm 3/3"), 15_000);
         expect(shownAnswers(last)).toEqual(["HOST_ANSWER_C"]);
       });
 
@@ -362,12 +362,12 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
     "--instances starts several, /launch adds one and shows it, /close closes it",
     async () => {
       await withHost(answerByLetter, { args: "--instances 2" }, async ({ session }) => {
-        await session.waitForPane((pane) => pane.includes("fx 1/2"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 1/2"), 15_000);
         await session.sendText("HOST_A first");
         await session.waitForText("HOST_ANSWER_A", 30_000);
 
         await session.sendText("/launch");
-        const launched = await session.waitForPane((pane) => pane.includes("fx 3/3"), 15_000);
+        const launched = await session.waitForPane((pane) => pane.includes("gm 3/3"), 15_000);
         expect(launched).toContain("Run /help for commands");
         expect(shownAnswers(launched)).toEqual([]);
         await session.waitForComposer(15_000);
@@ -376,10 +376,10 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
 
 
         await session.sendText("/close");
-        const after = await session.waitForPane((pane) => pane.includes("fx 1/2"), 15_000);
+        const after = await session.waitForPane((pane) => pane.includes("gm 1/2"), 15_000);
         expect(shownAnswers(after)).toEqual(["HOST_ANSWER_A"]);
         await switchAgent(session, "next");
-        const second = await session.waitForPane((pane) => pane.includes("fx 2/2"), 15_000);
+        const second = await session.waitForPane((pane) => pane.includes("gm 2/2"), 15_000);
         expect(shownAnswers(second)).toEqual([]);
 
 
@@ -387,7 +387,7 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
         const refused = await session.waitForPane((pane) => pane.includes("no profile named 'nosuch'"), 15_000);
         expect(refused).toContain("Couldn't start another fx instance: no profile named 'nosuch'. Profiles:");
         expect(refused).not.toContain("ProfileNotFound");
-        expect(refused).toContain("fx 2/2");
+        expect(refused).toContain("gm 2/2");
       });
     },
     TIMEOUT,
@@ -400,21 +400,21 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
         await session.sendText("HOST_A first");
         await session.waitForText("HOST_ANSWER_A", 30_000);
         await switchAgent(session, "next");
-        await session.waitForPane((pane) => pane.includes("fx 2/2"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 2/2"), 15_000);
         await session.waitForComposer(15_000);
         await session.sendText("HOST_B before new");
         await session.waitForText("HOST_ANSWER_B", 30_000);
 
 
         await session.sendText("/new");
-        await session.waitForPane((pane) => !pane.includes("HOST_ANSWER_B") && pane.includes("fx 2/2"), 15_000);
+        await session.waitForPane((pane) => !pane.includes("HOST_ANSWER_B") && pane.includes("gm 2/2"), 15_000);
         expect(await session.capturePane()).not.toContain("works on main's screen");
         await session.waitForComposer(15_000);
         await session.sendText("HOST_C after new");
         await session.waitForText("HOST_ANSWER_C", 30_000);
 
         await switchAgent(session, "previous");
-        const first = await session.waitForPane((pane) => pane.includes("fx 1/2"), 15_000);
+        const first = await session.waitForPane((pane) => pane.includes("gm 1/2"), 15_000);
         expect(shownAnswers(first)).toEqual(["HOST_ANSWER_A"]);
       });
 
@@ -442,7 +442,7 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
         await session.sendText("HOST_A slow");
 
         await switchAgent(session, "next");
-        await session.waitForPane((pane) => pane.includes("fx 2/2"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 2/2"), 15_000);
         await session.waitForComposer(15_000);
         await session.sendText("HOST_B fast");
         await session.waitForText("HOST_ANSWER_B", 30_000);
@@ -464,7 +464,7 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
       await withHost(runThenAnswer, { instances: 2, env: { FX_PERMISSION_MODE: "ask" } }, async ({ workspace, session }) => {
 
         await switchAgent(session, "next");
-        await session.waitForPane((pane) => pane.includes("fx 2/2"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 2/2"), 15_000);
         await session.waitForComposer(15_000);
         await session.sendText("/permissions yolo");
         await session.waitForText("mode set to yolo", 15_000);
@@ -473,7 +473,7 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
 
 
         await switchAgent(session, "previous");
-        await session.waitForPane((pane) => pane.includes("fx 1/2"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 1/2"), 15_000);
         expect(await runTurn(session, 2, "touch first-ran")).toBe("asked");
         expect(existsSync(join(workspace, "first-ran"))).toBe(false);
         await approve(session, 2, "1");
@@ -499,7 +499,7 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
 
 
         await switchAgent(session, "next");
-        await session.waitForPane((pane) => pane.includes("fx 2/2"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 2/2"), 15_000);
         expect(await runTurn(session, 3, "touch shared-marker")).toBe("asked");
         await approve(session, 3, "1");
         rmSync(marker);
@@ -507,9 +507,9 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
 
         await session.waitForComposer(15_000);
         await session.sendText("/new");
-        await session.waitForPane((pane) => !pane.includes("PERM_DONE_3") && pane.includes("fx 2/2"), 15_000);
+        await session.waitForPane((pane) => !pane.includes("PERM_DONE_3") && pane.includes("gm 2/2"), 15_000);
         await switchAgent(session, "previous");
-        await session.waitForPane((pane) => pane.includes("fx 1/2"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 1/2"), 15_000);
         expect(await runTurn(session, 4, "touch shared-marker")).toBe("done");
         expect(existsSync(marker)).toBe(true);
       });
@@ -521,34 +521,34 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
     "/close on the first instance hands over to the next, and the host keeps running",
     async () => {
       await withHost(answerByLetter, { instances: 3 }, async ({ home, session }) => {
-        await session.waitForPane((pane) => pane.includes("fx 1/3"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 1/3"), 15_000);
         await session.sendText("HOST_A first");
         await session.waitForText("HOST_ANSWER_A", 30_000);
         await switchAgent(session, "next");
-        await session.waitForPane((pane) => pane.includes("fx 2/3"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 2/3"), 15_000);
         await session.waitForComposer(15_000);
         await session.sendText("HOST_B second");
         await session.waitForText("HOST_ANSWER_B", 30_000);
 
 
         await switchAgent(session, 1);
-        await session.waitForPane((pane) => pane.includes("fx 1/3"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 1/3"), 15_000);
         await session.waitForComposer(15_000);
         await session.sendText("/close");
-        const after = await session.waitForPane((pane) => pane.includes("fx 1/2"), 15_000);
+        const after = await session.waitForPane((pane) => pane.includes("gm 1/2"), 15_000);
         expect(shownAnswers(after)).toEqual(["HOST_ANSWER_B"]);
 
         await switchAgent(session, "next");
-        const third = await session.waitForPane((pane) => pane.includes("fx 2/2"), 15_000);
+        const third = await session.waitForPane((pane) => pane.includes("gm 2/2"), 15_000);
         expect(shownAnswers(third)).toEqual([]);
         await switchAgent(session, "next");
-        const wrapped = await session.waitForPane((pane) => pane.includes("fx 1/2"), 15_000);
+        const wrapped = await session.waitForPane((pane) => pane.includes("gm 1/2"), 15_000);
         expect(shownAnswers(wrapped)).toEqual(["HOST_ANSWER_B"]);
 
 
         await session.waitForComposer(15_000);
         await session.sendText("/launch");
-        await session.waitForPane((pane) => pane.includes("fx 3/3"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 3/3"), 15_000);
         await session.waitForComposer(15_000);
         await session.sendText("HOST_C launched");
         await session.waitForText("HOST_ANSWER_C", 30_000);
@@ -568,15 +568,15 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
         await session.sendText("HOST_A first");
         await session.waitForText("HOST_ANSWER_A", 30_000);
         await switchAgent(session, "next");
-        await session.waitForPane((pane) => pane.includes("fx 2/2"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 2/2"), 15_000);
         await session.waitForComposer(15_000);
         await session.sendText("HOST_B second");
         await session.waitForText("HOST_ANSWER_B", 30_000);
         const printed = await quitWith(session, "/exit");
         const second = sessionHolding(home, "HOST_ANSWER_B");
         expect(second).not.toBeNull();
-        expect(printed).toContain(`Resume this session with:\nfx --resume ${second}\n`);
-        expect(printed).not.toContain(`fx --resume ${sessionHolding(home, "HOST_ANSWER_A")}`);
+        expect(printed).toContain(`Resume this session with:\ngm --resume ${second}\n`);
+        expect(printed).not.toContain(`gm --resume ${sessionHolding(home, "HOST_ANSWER_A")}`);
       });
     },
     TIMEOUT,
@@ -597,13 +597,13 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
 
           expect(hostRecords(home)).toEqual([]);
           await switchAgent(session, "next");
-          await session.waitForPane((pane) => pane.includes("fx 2/3"), 15_000);
+          await session.waitForPane((pane) => pane.includes("gm 2/3"), 15_000);
           await session.waitForComposer(15_000);
           printed = await quitWith(session, "/exit");
         });
         const saved = sessionHolding(home, "HOST_ANSWER_A");
         expect(saved).not.toBeNull();
-        expect(printed).toContain(`Resume this session with:\nfx --resume ${saved}\n`);
+        expect(printed).toContain(`Resume this session with:\ngm --resume ${saved}\n`);
 
         await withHost(answerByLetter, { args: `--resume ${saved}`, reuse: { home, workspace } }, async ({ session }) => {
           const pane = await session.waitForPane((value) => value.includes("HOST_ANSWER_A"), 30_000);
@@ -630,7 +630,7 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
         const printed = await quitWith(session, "/close");
         const last = sessionHolding(home, "HOST_ANSWER_B");
         expect(last).not.toBeNull();
-        expect(printed).toContain(`Resume this session with:\nfx --resume ${last}\n`);
+        expect(printed).toContain(`Resume this session with:\ngm --resume ${last}\n`);
       });
     },
     TIMEOUT,
@@ -660,17 +660,17 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
 
 
         const bodies = await withHost(answerByLetter, { args: `--resume ${b}`, reuse: { home, workspace } }, async ({ session }) => {
-          const first = await session.waitForPane((pane) => pane.includes("fx 1/3") && pane.includes("HOST_ANSWER_B"), 30_000);
+          const first = await session.waitForPane((pane) => pane.includes("gm 1/3") && pane.includes("HOST_ANSWER_B"), 30_000);
           expect(shownAnswers(first)).toEqual(["HOST_ANSWER_B"]);
           await switchAgent(session, 2);
-          const second = await session.waitForPane((pane) => pane.includes("fx 2/3") && pane.includes("HOST_ANSWER_A"), 15_000);
+          const second = await session.waitForPane((pane) => pane.includes("gm 2/3") && pane.includes("HOST_ANSWER_A"), 15_000);
           expect(shownAnswers(second)).toEqual(["HOST_ANSWER_A"]);
           await switchAgent(session, 3);
-          const third = await session.waitForPane((pane) => pane.includes("fx 3/3") && pane.includes("HOST_ANSWER_C"), 15_000);
+          const third = await session.waitForPane((pane) => pane.includes("gm 3/3") && pane.includes("HOST_ANSWER_C"), 15_000);
           expect(shownAnswers(third)).toEqual(["HOST_ANSWER_C"]);
 
           await switchAgent(session, 2);
-          await session.waitForPane((pane) => pane.includes("fx 2/3"), 15_000);
+          await session.waitForPane((pane) => pane.includes("gm 2/3"), 15_000);
           await session.waitForComposer(15_000);
           await session.sendText("HOST_D carries on A");
           await session.waitForText("HOST_ANSWER_D", 30_000);
@@ -699,7 +699,7 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
           await session.waitForText("HOST_ANSWER_A", 30_000);
           expect(hostRecords(home)).toEqual([]);
           await session.sendText("/launch");
-          await session.waitForPane((pane) => pane.includes("fx 2/2"), 15_000);
+          await session.waitForPane((pane) => pane.includes("gm 2/2"), 15_000);
           await session.waitForComposer(15_000);
 
           await Bun.sleep(500);
@@ -741,10 +741,10 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
           await session.sendLiteralText("HOST_B");
           await session.waitForPane((pane) => pane.includes("Sessions 1"), 15_000);
           await session.sendKeys("Enter");
-          const first = await session.waitForPane((pane) => pane.includes("fx 1/3") && pane.includes("HOST_ANSWER_B"), 30_000);
+          const first = await session.waitForPane((pane) => pane.includes("gm 1/3") && pane.includes("HOST_ANSWER_B"), 30_000);
           expect(shownAnswers(first)).toEqual(["HOST_ANSWER_B"]);
           await switchAgent(session, 2);
-          await session.waitForPane((pane) => pane.includes("fx 2/3") && pane.includes("HOST_ANSWER_A"), 15_000);
+          await session.waitForPane((pane) => pane.includes("gm 2/3") && pane.includes("HOST_ANSWER_A"), 15_000);
           await quitWith(session, "/exit").catch(() => "");
         });
 
@@ -766,10 +766,10 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
 
         rmSync(join(home, ".fx", "sessions", "v2", a), { recursive: true, force: true });
         await withHost(answerByLetter, { args: `--resume ${b}`, reuse: { home, workspace } }, async ({ session }) => {
-          const pane = await session.waitForPane((value) => value.includes("fx 1/2") && value.includes("HOST_ANSWER_B"), 30_000);
+          const pane = await session.waitForPane((value) => value.includes("gm 1/2") && value.includes("HOST_ANSWER_B"), 30_000);
           expect(pane).not.toContain("Couldn't bring back");
           await switchAgent(session, "next");
-          await session.waitForPane((value) => value.includes("fx 2/2") && value.includes("HOST_ANSWER_C"), 15_000);
+          await session.waitForPane((value) => value.includes("gm 2/2") && value.includes("HOST_ANSWER_C"), 15_000);
           await session.waitForPane(() => hostRecords(home).some((ids) => ids.length === 2 && !ids.includes(a!)), 15_000);
         });
         expect(c).not.toBeNull();
@@ -819,9 +819,9 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
         }
         return answerByLetter(body);
       }, { instances: 2, env: { FX_PERMISSION_MODE: "yolo" } }, async ({ workspace, session }) => {
-        await session.waitForPane((pane) => pane.includes("fx 1/2"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 1/2"), 15_000);
         await switchAgent(session, "next");
-        await session.waitForPane((pane) => pane.includes("fx 2/2"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 2/2"), 15_000);
         await session.waitForComposer(15_000);
         await session.sendText("TREE_USER start a helper");
         await session.waitForText("TREE_MAIN_FINAL", 45_000);
@@ -863,12 +863,12 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
       try {
         let closedId = "";
         await withHost(respond, { instances: 2, env: { FX_PERMISSION_MODE: "yolo" }, reuse: { home, workspace } }, async ({ session }) => {
-          await session.waitForPane((pane) => pane.includes("fx 1/2"), 15_000);
+          await session.waitForPane((pane) => pane.includes("gm 1/2"), 15_000);
           await session.waitForComposer(15_000);
           await session.sendText("HOST_A saved");
           await session.waitForText("HOST_ANSWER_A", 30_000);
           await switchAgent(session, "next");
-          await session.waitForPane((pane) => pane.includes("fx 2/2"), 15_000);
+          await session.waitForPane((pane) => pane.includes("gm 2/2"), 15_000);
           await session.waitForComposer(15_000);
           await session.sendText("CLOSE_USER start a slow helper");
           await session.waitForText("CLOSE_MAIN_FINAL", 45_000);
@@ -924,12 +924,12 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
       };
       try {
         await withHost(respond, { instances: 2, env: { FX_PERMISSION_MODE: "yolo" }, reuse: { home, workspace } }, async ({ session }) => {
-          await session.waitForPane((pane) => pane.includes("fx 1/2"), 15_000);
+          await session.waitForPane((pane) => pane.includes("gm 1/2"), 15_000);
           await session.waitForComposer(15_000);
           await session.sendText("HOST_A saved");
           await session.waitForText("HOST_ANSWER_A", 30_000);
           await switchAgent(session, "next");
-          await session.waitForPane((pane) => pane.includes("fx 2/2"), 15_000);
+          await session.waitForPane((pane) => pane.includes("gm 2/2"), 15_000);
           await session.waitForComposer(15_000);
           await session.sendText("KEEP_USER start a keeper");
           await session.waitForText("KEEP_MAIN_FINAL", 45_000);
@@ -943,11 +943,11 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
 
 
         await withHost(respond, { args: `--resume ${group![0]}`, reuse: { home, workspace } }, async ({ session }) => {
-          await session.waitForPane((pane) => pane.includes("fx 1/2") && pane.includes("HOST_ANSWER_A"), 30_000);
+          await session.waitForPane((pane) => pane.includes("gm 1/2") && pane.includes("HOST_ANSWER_A"), 30_000);
           await switchAgent(session, "next");
-          await session.waitForPane((pane) => pane.includes("fx 2/2") && pane.includes("KEEP_MAIN_FINAL"), 15_000);
+          await session.waitForPane((pane) => pane.includes("gm 2/2") && pane.includes("KEEP_MAIN_FINAL"), 15_000);
           await switchAgent(session, "next");
-          const keeper = await session.waitForPane((pane) => pane.includes("KEEP_CHILD_DONE") && !pane.includes("fx 1/2"), 15_000);
+          const keeper = await session.waitForPane((pane) => pane.includes("KEEP_CHILD_DONE") && !pane.includes("gm 1/2"), 15_000);
           expect(keeper).toContain("KEEP_TASK");
         });
       } finally {
@@ -980,7 +980,7 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
         writeProfile(home, "noshell", { description: "Everything but the shell", tools: ["*", "!Bash"] });
         writeProfile(home, "builder", { description: "Builds things by reading and running", tools: ["read_file", "Bash"] });
         await session.sendText("/launch noshell");
-        await session.waitForPane((pane) => pane.includes("fx 2/2"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 2/2"), 15_000);
         await session.waitForComposer(15_000);
         await session.sendText("TREE_USER_PLAIN start a plain helper");
         await session.waitForText("TREE_PLAIN_FINAL", 45_000);
@@ -1035,9 +1035,9 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
         return answerByLetter(body);
       }, { instances: 2 }, async ({ home, workspace, session }) => {
         writeProfile(home, "writer", { description: "Writes one file", tools: ["read_file", "write_file"], permission_mode: "ask" });
-        await session.waitForPane((pane) => pane.includes("fx 1/2"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 1/2"), 15_000);
         await switchAgent(session, "next");
-        await session.waitForPane((pane) => pane.includes("fx 2/2"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 2/2"), 15_000);
         await session.waitForComposer(15_000);
         await session.sendText("TREE_LEND_USER write the file");
 
@@ -1046,7 +1046,7 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
 
 
         await switchAgent(session, 1);
-        const first = await session.waitForPane((pane) => pane.includes("fx 1/2") && pane.includes("agent-lend-sub-1 needs approval"), 15_000);
+        const first = await session.waitForPane((pane) => pane.includes("gm 1/2") && pane.includes("agent-lend-sub-1 needs approval"), 15_000);
         expect(first).not.toContain("Subagent agent-lend-sub-1 needs permission");
 
 
@@ -1128,14 +1128,14 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
           } else {
             await session.sendText("/launch");
           }
-          await session.waitForPane((pane) => pane.includes("fx 2/2"), 15_000);
+          await session.waitForPane((pane) => pane.includes("gm 2/2"), 15_000);
           await session.waitForComposer(15_000);
           await session.sendText("/model other/model low normal");
           await session.waitForText("Switched to other/model", 15_000);
           await session.waitForComposer(15_000);
           await promptMarker(session, "SECOND_AFTER");
           await switchAgent(session, "previous");
-          await session.waitForPane((pane) => pane.includes("fx 1/2"), 15_000);
+          await session.waitForPane((pane) => pane.includes("gm 1/2"), 15_000);
           await session.waitForComposer(15_000);
           await promptMarker(session, "FIRST_AFTER");
         });
@@ -1157,14 +1157,14 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
         requests,
       }, async ({ session }) => {
         await switchAgent(session, "next");
-        await session.waitForPane((pane) => pane.includes("fx 2/2"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 2/2"), 15_000);
         await session.waitForComposer(15_000);
         await session.sendText("/effort low");
         await session.waitForText("Reasoning effort set to", 15_000);
         await session.waitForComposer(15_000);
         await promptMarker(session, "EFFORT_SECOND");
         await switchAgent(session, "previous");
-        await session.waitForPane((pane) => pane.includes("fx 1/2"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 1/2"), 15_000);
         await session.waitForComposer(15_000);
         await promptMarker(session, "EFFORT_FIRST");
       });
@@ -1182,7 +1182,7 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
         await withHost(echoMarker, { env: { FX_MODEL: fxModel }, models: PREFERENCE_MODELS, requests }, async ({ home, session }) => {
           writeProfile(home, "chooser", { description: "Chooses a model", model: "profile/model", effort: "high" });
           await session.sendText("/launch chooser");
-          await session.waitForPane((pane) => pane.includes("fx 2/2"), 15_000);
+          await session.waitForPane((pane) => pane.includes("gm 2/2"), 15_000);
           await session.waitForComposer(15_000);
           await promptMarker(session, "PROFILE_LAUNCH");
         });
@@ -1195,7 +1195,7 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
   );
 
   test(
-    "/launch <profile> under fx --profile starts in the launched profile's model and effort",
+    "/launch <profile> under gm --profile starts in the launched profile's model and effort",
     async () => {
       const home = createIsolatedTestHome();
       const workspace = realpathSync(mkdtempSync(join(tmpdir(), "fx-host-launch-in-profile-")));
@@ -1246,7 +1246,7 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
         await withHost(echoMarker, { args: "--profile first --effort medium", env: { FX_MODEL: undefined }, models: PREFERENCE_MODELS, requests: before, remainOnExit: true, reuse: { home, workspace } }, async ({ session }) => {
           await promptMarker(session, "SAVED_FIRST");
           await session.sendText("/launch chooser");
-          await session.waitForPane((pane) => pane.includes("fx 2/2"), 15_000);
+          await session.waitForPane((pane) => pane.includes("gm 2/2"), 15_000);
           await session.waitForComposer(15_000);
           await promptMarker(session, "SAVED_CHOOSER");
           await quitWith(session, "/exit");
@@ -1277,7 +1277,7 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
   );
 
   test(
-    "/new under fx --profile keeps a /model choice, and its session resumes in it",
+    "/new under gm --profile keeps a /model choice, and its session resumes in it",
     async () => {
       const home = createIsolatedTestHome();
       const workspace = realpathSync(mkdtempSync(join(tmpdir(), "fx-host-new-in-profile-")));
@@ -1325,11 +1325,11 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
         const before: Array<{ body: string; headers: Headers }> = [];
         await withHost(echoMarker, { env: { FX_MODEL: undefined }, models: PREFERENCE_MODELS, requests: before, remainOnExit: true, reuse: { home, workspace } }, async ({ session }) => {
           await session.sendText("/launch chooser");
-          await session.waitForPane((pane) => pane.includes("fx 2/2"), 15_000);
+          await session.waitForPane((pane) => pane.includes("gm 2/2"), 15_000);
           await session.waitForComposer(15_000);
           await promptMarker(session, "LAUNCHED_TURN");
           await session.sendText("/new");
-          await session.waitForPane((pane) => !pane.includes("DONE_LAUNCHED_TURN") && pane.includes("fx 2/2"), 15_000);
+          await session.waitForPane((pane) => !pane.includes("DONE_LAUNCHED_TURN") && pane.includes("gm 2/2"), 15_000);
           await session.waitForComposer(15_000);
           await promptMarker(session, "NEW_TURN");
           await quitWith(session, "/exit");
@@ -1361,11 +1361,11 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
         const before: Array<{ body: string; headers: Headers }> = [];
         await withHost(echoMarker, { env: { FX_MODEL: "other/model" }, models: PREFERENCE_MODELS, requests: before, remainOnExit: true, reuse: { home, workspace } }, async ({ session }) => {
           await session.sendText("/launch");
-          await session.waitForPane((pane) => pane.includes("fx 2/2"), 15_000);
+          await session.waitForPane((pane) => pane.includes("gm 2/2"), 15_000);
           await session.waitForComposer(15_000);
           await promptMarker(session, "LAUNCHED_TURN");
           await session.sendText("/new");
-          await session.waitForPane((pane) => !pane.includes("DONE_LAUNCHED_TURN") && pane.includes("fx 2/2"), 15_000);
+          await session.waitForPane((pane) => !pane.includes("DONE_LAUNCHED_TURN") && pane.includes("gm 2/2"), 15_000);
           await session.waitForComposer(15_000);
           await promptMarker(session, "NEW_TURN");
           await quitWith(session, "/exit");
@@ -1390,7 +1390,7 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
   );
 
   test(
-    "fx --profile <name> uses the profile's model unless the process chose one",
+    "gm --profile <name> uses the profile's model unless the process chose one",
     async () => {
       for (const [args, fxModel, expected] of [
         ["--profile chooser", undefined, "profile/model"],
@@ -1476,7 +1476,7 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
           await session.waitForText("HOST_ANSWER_A", 30_000);
           await session.waitForComposer(15_000);
           await session.sendText("/launch limited");
-          await session.waitForPane((pane) => pane.includes("fx 2/2"), 15_000);
+          await session.waitForPane((pane) => pane.includes("gm 2/2"), 15_000);
           await session.waitForComposer(15_000);
           await session.sendText("HOST_B first run");
           await session.waitForText("HOST_ANSWER_B", 30_000);
@@ -1489,13 +1489,13 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
 
 
         const bodies = await withHost(answerAfterVerbs, { args: `--resume ${b}`, reuse: { home, workspace } }, async ({ session }) => {
-          await session.waitForPane((pane) => pane.includes("fx 1/2") && pane.includes("HOST_ANSWER_B"), 30_000);
+          await session.waitForPane((pane) => pane.includes("gm 1/2") && pane.includes("HOST_ANSWER_B"), 30_000);
           await session.waitForComposer(15_000);
           await session.sendText("HOST_C on the limited one");
           await session.waitForText("HOST_ANSWER_C", 30_000);
           await session.waitForComposer(15_000);
           await switchAgent(session, "next");
-          await session.waitForPane((pane) => pane.includes("fx 2/2") && pane.includes("HOST_ANSWER_A"), 15_000);
+          await session.waitForPane((pane) => pane.includes("gm 2/2") && pane.includes("HOST_ANSWER_A"), 15_000);
           await session.waitForComposer(15_000);
           await session.sendText("HOST_D on the main one");
           await session.waitForText("HOST_ANSWER_D", 30_000);
@@ -1554,22 +1554,22 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
         if (answered(body)) return text("note_done", "NOTE_DONE");
         return fakeGatewayVerbCall("note_shell", "Bash", { command: "rm -rf ./nothing-here", description: "Remove nothing" });
       }, { instances: 3, env: { FX_PERMISSION_MODE: "ask" } }, async ({ session }) => {
-        await session.waitForPane((pane) => pane.includes("fx 1/3"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 1/3"), 15_000);
         await switchAgent(session, "previous");
-        await session.waitForPane((pane) => pane.includes("fx 3/3"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 3/3"), 15_000);
         await session.waitForComposer(15_000);
         await session.sendText("NOTE_THREE go");
         await session.waitForPane((pane) => pane.includes("rm -rf"), 15_000);
 
         await switchAgent(session, "next");
-        await session.waitForPane((pane) => pane.includes("fx 3 needs approval · fx 1/3 \u2193"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 3 needs approval · gm 1/3 \u2193"), 15_000);
         await session.waitForComposer(15_000);
         await session.sendText("NOTE_ONE go");
         await session.waitForPane((pane) => pane.includes("rm -rf"), 15_000);
 
         await switchAgent(session, "next");
-        const pane = await session.waitForPane((value) => value.includes("fx 2/3") && value.includes("need you"), 15_000);
-        expect(pane).toContain("fx 1 and 1 more need you · fx 2/3 \u2193");
+        const pane = await session.waitForPane((value) => value.includes("gm 2/3") && value.includes("need you"), 15_000);
+        expect(pane).toContain("gm 1 and 1 more need you · gm 2/3 \u2193");
         expect(pane).not.toContain("main");
       });
     },
@@ -1581,28 +1581,28 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
     "/agents lists the open agents, and Enter keeps the one shown",
     async () => {
       await withHost(answerByLetter, { instances: 3 }, async ({ session }) => {
-        await session.waitForPane((pane) => pane.includes("fx 1/3"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 1/3"), 15_000);
 
 
         await session.sendText("/status");
         await session.waitForPane((pane) => pane.includes("Step limit"), 15_000);
         await session.sendKeys("C-x");
-        const list = await session.waitForPane((pane) => pane.includes("fx 3 ·"), 15_000);
+        const list = await session.waitForPane((pane) => pane.includes("gm 3 ·"), 15_000);
         expect(list).not.toContain("Step limit");
-        expect(list).toContain("fx 1 (on screen) ·");
-        expect(list).toContain("fx 2 · new session · main · idle");
-        expect(list).toContain("fx 3 · new session · main · idle");
+        expect(list).toContain("gm 1 (on screen) ·");
+        expect(list).toContain("gm 2 · new session · main · idle");
+        expect(list).toContain("gm 3 · new session · main · idle");
         expect(list).toContain(LIST_HINT);
 
         await session.sendKeys("Escape");
-        await session.waitForPane((pane) => !pane.includes("fx 3 ·"), 15_000);
+        await session.waitForPane((pane) => !pane.includes("gm 3 ·"), 15_000);
 
         await session.sendText("/agents");
-        await session.waitForPane((pane) => pane.includes("fx 3 ·"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 3 ·"), 15_000);
         await session.sendKeys("Down");
         await session.sendKeys("Down");
         await session.sendKeys("Enter");
-        await session.waitForPane((pane) => pane.includes("fx 3/3") && !pane.includes("fx 3 ·"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 3/3") && !pane.includes("gm 3 ·"), 15_000);
         await session.waitForComposer(15_000);
       });
     },
@@ -1615,22 +1615,22 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
       await withHost(answerByLetter, {}, async ({ session }) => {
         await session.sendKeys("Down");
         await Bun.sleep(500);
-        expect(await session.capturePane()).not.toContain("fx 1 (on screen)");
+        expect(await session.capturePane()).not.toContain("gm 1 (on screen)");
         await session.sendText("/launch");
-        await session.waitForPane((pane) => pane.includes("fx 2/2 \u2193"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 2/2 \u2193"), 15_000);
         await session.waitForComposer(15_000);
         await session.sendKeys("Down");
-        const list = await session.waitForPane((pane) => pane.includes("fx 2 (on screen) ·"), 15_000);
-        expect(list).toContain("fx 1 ·");
+        const list = await session.waitForPane((pane) => pane.includes("gm 2 (on screen) ·"), 15_000);
+        expect(list).toContain("gm 1 ·");
         await session.sendKeys("Escape");
-        await session.waitForPane((pane) => !pane.includes("fx 2 (on screen) ·"), 15_000);
+        await session.waitForPane((pane) => !pane.includes("gm 2 (on screen) ·"), 15_000);
 
 
 
         await session.sendLiteral("first");
         await session.sendKeys("M-Enter");
         await session.sendLiteral("second");
-        await session.waitForPane((pane) => pane.includes("second") && pane.includes("fx 2/2 · ctrl+x"), 10_000);
+        await session.waitForPane((pane) => pane.includes("second") && pane.includes("gm 2/2 · ctrl+x"), 10_000);
         await session.sendKeys("Down");
         await session.sendKeys("M-Up");
         await session.sendLiteral("Z");
@@ -1654,7 +1654,7 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
         }
         return answerByLetter(body);
       }, { instances: 2, env: { FX_PERMISSION_MODE: "yolo" } }, async ({ session }) => {
-        await session.waitForPane((pane) => pane.includes("fx 1/2"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 1/2"), 15_000);
         await session.waitForComposer(15_000);
         await session.sendText("LIST_USER start a helper");
         await session.waitForText("LIST_MAIN_FINAL", 30_000);
@@ -1665,9 +1665,9 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
         await session.sendKeys("C-x");
         const list = await session.waitForPane((pane) => pane.includes("agent-list-sub-1 (on screen) ·"), 15_000);
         const rows = list.split("\n");
-        const first = rows.findIndex((row) => row.includes("fx 1 ·"));
+        const first = rows.findIndex((row) => row.includes("gm 1 ·"));
         const helper = rows.findIndex((row) => row.includes("    agent-list-sub-1 (on screen) ·"));
-        const second = rows.findIndex((row) => row.includes("fx 2 ·"));
+        const second = rows.findIndex((row) => row.includes("gm 2 ·"));
         expect(first).toBeGreaterThanOrEqual(0);
         expect(helper).toBe(first + 1);
         expect(second).toBe(helper + 1);
@@ -1685,23 +1685,23 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
         if (userTexts(body).join("\n").includes("HOST_S")) await Bun.sleep(1500);
         return answerByLetter(body);
       }, { instances: 2 }, async ({ session }) => {
-        await session.waitForPane((pane) => pane.includes("fx 1/2"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 1/2"), 15_000);
         await switchAgent(session, "next");
-        await session.waitForPane((pane) => pane.includes("fx 2/2"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 2/2"), 15_000);
         await session.waitForComposer(15_000);
         await session.sendText("HOST_S slow work");
         await switchAgent(session, "previous");
-        await session.waitForPane((pane) => pane.includes("fx 1/2"), 15_000);
-        await session.waitForPane((pane) => pane.includes("fx 2 finished · fx 1/2 \u2193"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 1/2"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 2 finished · gm 1/2 \u2193"), 15_000);
         await session.sendText("/agents");
-        const list = await session.waitForPane((pane) => pane.includes("fx 2 ·"), 15_000);
+        const list = await session.waitForPane((pane) => pane.includes("gm 2 ·"), 15_000);
         expect(list).toMatch(/fx 2 · .* · main · finished/);
         await session.sendKeys("Escape");
 
         await switchAgent(session, "next");
-        await session.waitForPane((pane) => pane.includes("fx 2/2") && pane.includes("HOST_ANSWER_S"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 2/2") && pane.includes("HOST_ANSWER_S"), 15_000);
         await switchAgent(session, "previous");
-        await session.waitForPane((pane) => pane.includes("fx 1/2"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 1/2"), 15_000);
         await Bun.sleep(300);
         expect(await session.capturePane()).not.toContain("finished ·");
       });
@@ -1716,26 +1716,26 @@ describe.skipIf(!tmuxAvailable())("TUI host instances", () => {
         if (userTexts(body).join("\n").includes("HOST_R")) return rejected();
         return answerByLetter(body);
       }, { instances: 2 }, async ({ session }) => {
-        await session.waitForPane((pane) => pane.includes("fx 1/2"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 1/2"), 15_000);
         await switchAgent(session, "next");
-        await session.waitForPane((pane) => pane.includes("fx 2/2"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 2/2"), 15_000);
         await session.waitForComposer(15_000);
         await session.sendText("HOST_R refused");
 
         await session.waitForText("The provider rejected this request · press Esc", 30_000);
         await switchAgent(session, "previous");
-        await session.waitForPane((pane) => pane.includes("fx 1/2") && pane.includes("fx 2 needs you · fx 1/2 \u2193"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 1/2") && pane.includes("gm 2 needs you · gm 1/2 \u2193"), 15_000);
         await session.sendText("/agents");
-        const list = await session.waitForPane((pane) => pane.includes("fx 2 ·"), 15_000);
+        const list = await session.waitForPane((pane) => pane.includes("gm 2 ·"), 15_000);
         expect(list).toMatch(/fx 2 · .* · main · needs you/);
         await session.sendKeys("Escape");
 
         await switchAgent(session, "next");
-        await session.waitForPane((pane) => pane.includes("fx 2/2") && pane.includes("press Esc"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 2/2") && pane.includes("press Esc"), 15_000);
         await session.sendKeys("Escape");
         await session.waitForPane((pane) => !pane.includes("The provider rejected this request"), 15_000);
         await switchAgent(session, "previous");
-        await session.waitForPane((pane) => pane.includes("fx 1/2"), 15_000);
+        await session.waitForPane((pane) => pane.includes("gm 1/2"), 15_000);
         await Bun.sleep(300);
         expect(await session.capturePane()).not.toContain("needs you");
       });

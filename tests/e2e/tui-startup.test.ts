@@ -308,7 +308,7 @@ describe.skipIf(SKIP_TMUX)("tui: fresh-session commands", () => {
       mkdirSync(home, { recursive: true });
       writeFileSync(stderrPath, "");
 
-      const version = execFileSync(FX_BIN, ["--version"], { encoding: "utf8" }).trim();
+      const version = execFileSync(FX_BIN, ["--version"], { encoding: "utf8" }).trim().replace(/^gm v/, "");
       const banner = `gm v${version} · Run /help for commands`;
 
       try {
@@ -368,7 +368,7 @@ describe.skipIf(SKIP_TMUX)("tui: fresh-session commands", () => {
       const tapePath = join(root, "session.fxtape");
       mkdirSync(home, { recursive: true });
       writeFileSync(stderrPath, "");
-      const version = execFileSync(FX_BIN, ["--version"], { encoding: "utf8" }).trim();
+      const version = execFileSync(FX_BIN, ["--version"], { encoding: "utf8" }).trim().replace(/^gm v/, "");
       const banner = `gm v${version} · Run /help for commands`;
 
       try {
@@ -428,7 +428,7 @@ describe.skipIf(SKIP_TMUX)("tui: fresh-session commands", () => {
       mkdirSync(home, { recursive: true });
       writeFileSync(stderrPath, "");
       const gateway = startDynamicFakeGateway(() => fakeGatewayFinalText("FIXTURE_REPLY_OK"));
-      const version = execFileSync(FX_BIN, ["--version"], { encoding: "utf8" }).trim();
+      const version = execFileSync(FX_BIN, ["--version"], { encoding: "utf8" }).trim().replace(/^gm v/, "");
       const banner = `gm v${version} · Run /help for commands`;
 
       try {
@@ -606,7 +606,7 @@ describe.skipIf(SKIP_TMUX)("tui: fresh-session commands", () => {
       const tapePath = join(root, "resize.fxtape");
       mkdirSync(home, { recursive: true });
       writeFileSync(stderrPath, "");
-      const version = execFileSync(FX_BIN, ["--version"], { encoding: "utf8" }).trim();
+      const version = execFileSync(FX_BIN, ["--version"], { encoding: "utf8" }).trim().replace(/^gm v/, "");
       const banner = `gm v${version} · Run /help for commands`;
 
       try {
@@ -939,7 +939,7 @@ describe.skipIf(SKIP_TMUX)("tui: standard terminal variables", () => {
       await session.waitForPane(() => session!.paneStatus().dead === true, TIMEOUT);
       expect(session.paneStatus().status).toBe(1);
       expect(await session.captureFullScrollback()).toContain(
-        "gm: TERM=dumb can't show the interactive session; use gm ask, or run fx in a terminal that supports cursor movement",
+        "gm: TERM=dumb can't show the interactive session; use gm ask, or run gm in a terminal that supports cursor movement",
       );
     },
     TIMEOUT,
@@ -1021,7 +1021,7 @@ describe.skipIf(SKIP_TMUX)("tui: credential onboarding", () => {
       expect(picker).not.toContain("Credential source");
 
 
-      expect(await session.captureFullScrollback()).toContain("/setup is deprecated and stops working in fx 0.0.18; use /login");
+      expect(await session.captureFullScrollback()).toContain("/setup is deprecated and stops working in gm 0.0.18; use /login");
 
       await session.sendKeys("Enter");
       await session.waitForPane(
